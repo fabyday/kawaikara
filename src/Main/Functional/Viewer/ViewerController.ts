@@ -251,10 +251,15 @@ export class ViewerController {
             visible: (reason) => this.refreshActiveContentSurface(reason),
             focused: () => {
                 this.host.refreshExternalFullscreenState();
-                if (this.host.logViewer.focusEmbedded()) return;
-                // Restore keyboard focus to the active Video view after host activation.
-                if (!this.internalVideoVisible || this.overlayVisible) return;
-                setTimeout(() => this.host.focusInternalVideoView(), 0);
+                // Native activation can replace the focus assigned while returning
+                // a WebContentsView from PiP. Restore the active surface after that
+                // activation completes, for both Provider pages and internal video.
+                setTimeout(() => {
+                    const viewer = this.host.viewerWindow;
+                    if (!viewer || viewer.isDestroyed() || !viewer.isFocused()) return;
+                    if (!this.host.logViewer.focusEmbedded())
+                        this.focusUnderlyingLogViewer();
+                }, 0);
             },
             navigate: (direction) =>
                 this.host.navigateVideoDirectory(direction),

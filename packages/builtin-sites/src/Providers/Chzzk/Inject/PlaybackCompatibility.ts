@@ -2065,14 +2065,20 @@ function installChzzkAdSkipper(): void {
     );
     if (knownAdSource) return knownAdSource;
     const sourceSignature = sources.filter(Boolean).join('|') || 'media-source';
+    // A player may reuse the same element and blob URL after a mid-roll.
+    // Cached identity alone must not keep content in the ad fast-forward loop.
+    const adContainer = getComposedClosest(video, adContainerSelector);
+    const activeAdUi = hasActiveAdUi(video);
     if (confirmedAdSources.get(video) === sourceSignature) {
-      return `chzzk-ad-container:${sourceSignature}`;
+      if ((adContainer && isVisibleAdUi(adContainer)) || activeAdUi)
+        return `chzzk-ad-container:${sourceSignature}`;
+      confirmedAdSources.delete(video);
+      return '';
     }
 
     // The current CHZZK player can feed an ad through MediaSource/blob URLs.
     // In that case its explicit adVideoContainer is stronger evidence than a
     // CDN hostname and avoids confusing the separate content video with an ad.
-    const adContainer = getComposedClosest(video, adContainerSelector);
     const adIdentity = [
       video.className,
       video.getAttribute('data-role'),
@@ -2082,9 +2088,8 @@ function installChzzkAdSkipper(): void {
     const adUiText = String(adContainer?.textContent ?? '')
       .replace(/\s+/g, ' ')
       .trim();
-    const activeAdUi = hasActiveAdUi(video);
     if (
-      (adContainer || activeAdUi) &&
+      ((adContainer && isVisibleAdUi(adContainer)) || activeAdUi) &&
       (/\b(?:ad|advertisement)\b/i.test(adIdentity) ||
         /(?:광고|advertisement|sponsored)/i.test(adUiText) ||
         (adContainer && findNativeSkipButtons(adContainer).length > 0) ||
@@ -2441,6 +2446,12 @@ function installChzzkAdSkipper(): void {
             )}`,
           );
         }
+      }
+      // Seeking can finish the ad or synchronously switch the player's source.
+      // Never restart an ended ad or act on its replacement content.
+      if (video.ended || !video.isConnected || getAdSource(video) !== runtime.source) {
+        clearAdRuntime(video);
+        return;
       }
       void video.play().catch(() => undefined);
     } catch {

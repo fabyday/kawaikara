@@ -1,9 +1,9 @@
 # *KAWAIKARA*
 
 <p align="center">
-  <a href="./README.en.md"><img alt="English" src="https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge"></a>
-  <a href="./README.ko.md"><img alt="한국어" src="https://img.shields.io/badge/언어-한국어-EA580C?style=for-the-badge"></a>
-  <a href="./README.ja.md"><img alt="日本語" src="https://img.shields.io/badge/言語-日本語-DC2626?style=for-the-badge"></a>
+  <a href="./README.MD"><img alt="English" src="https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge"></a>
+  <a href="./docs/README/KR.MD"><img alt="한국어" src="https://img.shields.io/badge/언어-한국어-EA580C?style=for-the-badge"></a>
+  <a href="./docs/README/JP.MD"><img alt="日本語" src="https://img.shields.io/badge/言語-日本語-DC2626?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -46,6 +46,12 @@ Watching streaming services directly in a browser can be an alternative, but bro
 That's why I decided to build Kawaikara — a super-duper tight & fit viewer for OTT and streaming services.
 
 Over time, Kawaikara has grown beyond a simple OTT viewer. It's becoming a more flexible media platform, with local video playback, Discord-friendly streaming, browser integration, and an extensible Bundle & Plugin system — while keeping the original goal simple: just the content, without the clutter.
+
+
+<p align="center">
+  <img src="./imgs/v3Example0.png" />
+  <img src="./imgs/v3Example1.png" />
+</p>
 
 <!-- Intorudction End -->
 ## Features
