@@ -1,42 +1,26 @@
 {
-    // See https://go.microsoft.com/fwlink/?LinkId=733558
-    // for the documentation about the tasks.json format
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build kawaikara",
+            "label": "Kawaikara: Build for debugging",
             "type": "shell",
-            // `dev` keeps running in the background
-            // ideally you should also configure a `problemMatcher`
-            // see https://code.visualstudio.com/docs/editor/tasks#_can-a-background-task-be-used-as-a-prelaunchtask-in-launchjson
-            // "isBackground": true,
-            // change this to your `beforeDevCommand`:
-            "command": "yarn",
-            "problemMatcher": ["$tsc"],
-            "args": ["compile:local"]
-        },
-        {
-            "label": "start react dev server",
-            "type": "shell",
-            "problemMatcher": [],
-            // `dev` keeps running in the background
-            // ideally you should also configure a `problemMatcher`
-            // see https://code.visualstudio.com/docs/editor/tasks#_can-a-background-task-be-used-as-a-prelaunchtask-in-launchjson
-            // "isBackground": true,
-            // change this to your `beforeDevCommand`:
-            "options": { "env": { "IS_DEV": "true" } },
-            "command": "yarn",
-            "args": ["web"],
-            "isBackground": true
-        },
-        {
-            "label": "stop react dev server",
-            "type": "shell",
-            "command": "node",
+            "command": "pnpm",
             "args": [
-                "${workspaceFolder}/scripts/stop-dev-server.js" // universal kill switch
+                "build:dev"
             ],
-            "problemMatcher": []
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "KAWAIKARA_BUILD_CHANNEL": "nightly",
+                    "KAWAIKARA_DISTRIBUTION_BUILD": "0",
+                    "KAWAIKARA_UPDATE_TEST_BUILD": "0"
+                }
+            },
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
         }
     ]
 }

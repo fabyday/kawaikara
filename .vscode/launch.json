@@ -1,62 +1,129 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Electron: Main",
-            "type": "node", //use the node debugger that comes with VS Code
+            "name": "Kawaikara: Main",
+            "type": "node",
             "request": "launch",
             "cwd": "${workspaceFolder}",
             "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron",
-            "env": { "IS_DEV": "true" },
+            "windows": {
+                "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron.cmd"
+            },
             "runtimeArgs": [
-                "--remote-debugging-port=9223", //open debugging port for renderer process
-                "--inspect=9229"
+                "--remote-debugging-address=127.0.0.1",
+                "--remote-debugging-port=9223"
             ],
-            "args": ["."],
-            "outputCapture": "std",
+            "args": [
+                "."
+            ],
+            "env": {
+                "KAWAI_DEV": "true",
+                "KAWAIKARA_DISTRIBUTION_BUILD": "0",
+                "KAWAIKARA_UPDATE_TEST_BUILD": "0",
+                "ELECTRON_RUN_AS_NODE": null
+            },
+            "preLaunchTask": "Kawaikara: Build for debugging",
             "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/dist/**/*.js",
+                "${workspaceFolder}/packages/*/dist/**/*.js"
+            ],
             "resolveSourceMapLocations": [
-                "${workspaceFolder}/**", //use source maps for files in workspace folder
-                "!**/node_modules/**" //but ignore everything in the node_modules folder
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
             ],
-            // "preLaunchTask": "build kawaikara",   //recompile before debugging (execute the compile script defined in package.json)
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
             "console": "integratedTerminal",
-            "preLaunchTask": "build kawaikara",
-
+            "outputCapture": "std"
         },
         {
-            "name": "Electron: Renderer",
-            "type": "chrome", //use the Chrome debugger that comes with VS Code
-            "request": "attach",
-            // "request": "launch",
-            "port": 9223, //use debug port opened in Electron: Main configuration
-            "webRoot": "${workspaceFolder}",
-            "timeout": 30000
-        },
-        {
-            "name": "Electron Renderer Process",
+            "name": "Kawaikara: Renderer (select target)",
             "type": "chrome",
-            "request": "launch",
-            "url": "http://localhost:3000/preference.html",
-            "webRoot": "${workspaceFolder}/react_src",
+            "request": "attach",
+            "address": "127.0.0.1",
+            "port": 9223,
+            "webRoot": "${workspaceFolder}",
             "sourceMaps": true,
-            "preLaunchTask": "start react dev server",
-
+            "timeout": 60000,
+            "targetSelection": "pick"
+        },
+        {
+            "name": "Kawaikara: Overlay",
+            "type": "chrome",
+            "request": "attach",
+            "address": "127.0.0.1",
+            "port": 9223,
+            "webRoot": "${workspaceFolder}",
+            "sourceMaps": true,
+            "timeout": 60000,
+            "targetSelection": "automatic",
+            "urlFilter": "file://*/dist/renderer/index.html"
+        },
+        {
+            "name": "Attach to Kawaikara Bundle",
+            "type": "node",
+            "request": "attach",
+            "address": "127.0.0.1",
+            "port": 9230,
+            "restart": true,
+            "sourceMaps": true,
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        },
+        {
+            "name": "Kawaikara: Main (already built)",
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron",
+            "windows": {
+                "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron.cmd"
+            },
+            "runtimeArgs": [
+                "--remote-debugging-address=127.0.0.1",
+                "--remote-debugging-port=9223"
+            ],
+            "args": [
+                "."
+            ],
+            "env": {
+                "KAWAI_DEV": "true",
+                "KAWAIKARA_DISTRIBUTION_BUILD": "0",
+                "KAWAIKARA_UPDATE_TEST_BUILD": "0",
+                "ELECTRON_RUN_AS_NODE": null
+            },
+            "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/dist/**/*.js",
+                "${workspaceFolder}/packages/*/dist/**/*.js"
+            ],
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ],
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "console": "integratedTerminal",
+            "outputCapture": "std",
+            "presentation": {
+                "hidden": true
+            }
         }
     ],
     "compounds": [
-        //launch multiple configurations concurrently
         {
-            "name": "Electron: All",
-            "configurations": ["Electron: Main"],
-            "preLaunchTask": "build kawaikara"
-        },
-        {
-            "name": "Electron: All2",
-            "configurations": ["Electron: Main", "Electron Renderer Process"],
+            "name": "Kawaikara: Main + Overlay",
+            "configurations": [
+                "Kawaikara: Main (already built)",
+                "Kawaikara: Overlay"
+            ],
+            "stopAll": true,
+            "preLaunchTask": "Kawaikara: Build for debugging"
         }
     ]
 }
