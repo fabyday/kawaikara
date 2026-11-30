@@ -1,25 +1,29 @@
 {
   "compilerOptions": {
-    "target": "ES5", 
-    // "rootDir": "./typescript_src",
-    "outDir" : "./public",
-    "allowJs": true,
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "electron-mpv-video/preload": [
+        "node_modules/electron-mpv-video/dist/preload/index.d.cts"
+      ],
+      "electron-mpv-video/renderer": [
+        "node_modules/electron-mpv-video/dist/renderer/index.d.ts"
+      ]
+    },
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react-jsx",
+    "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "module": "commonjs",
-    "moduleResolution": "node",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": false,
-    "sourceMap": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
-
+    "noEmit": true,
+    "types": ["node", "electron", "react", "react-dom"]
   },
-  "include": [ "typescript_src/**/*.ts" ], 
-
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

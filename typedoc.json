@@ -1,17 +1,35 @@
 {
-    "entryPoints": ["typescript_src"],
-    "entryPointStrategy": "expand",
-    "out": "docs/astro/src/content/api",
-    "cleanOutputDir": true,
-    "readme": "none",
-    "tsconfig": "./tsconfig.json",
-    "excludePrivate": true,
-    "excludeProtected": true,
-    "excludeExternals": false,
-    "includeVersion": true,
-    "disableSources": false,
-    "categorizeByGroup": true,
-    "searchInComments": false,
-    "skipErrorChecking": true,
-    "plugin": ["typedoc-plugin-markdown"]
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Kawaikara Source Reference",
+  "entryPoints": [
+    "src",
+    "packages/site-api/src",
+    "packages/builtin-sites/src"
+  ],
+  "entryPointStrategy": "expand",
+  "plugin": [
+    "typedoc-plugin-missing-exports"
+  ],
+  "tsconfig": "tsconfig.docs.json",
+  "out": "docs/Reference",
+  "readme": "none",
+  "excludePrivate": false,
+  "excludeProtected": false,
+  "excludeInternal": false,
+  "excludeExternals": true,
+  "includeVersion": true,
+  "categorizeByGroup": true,
+  "cleanOutputDir": true,
+  "validation": true,
+  "treatValidationWarningsAsErrors": true,
+  "externalPattern": [
+    "**/node_modules/**",
+    "**/locales/*.json"
+  ],
+  "intentionallyNotExported": [
+    "__object.update"
+  ],
+  "exclude": [
+    "**/Upscaling/Browser/**/*.mts"
+  ]
 }

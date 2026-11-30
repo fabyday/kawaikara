@@ -161,12 +161,32 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Restore pinned Windows libmpv archive
+        if: matrix.platform == 'windows'
+        id: libmpv-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/kawaikara-libmpv/libmpv.7z
+          key: windows-libmpv-archive-v1-${{ hashFiles('scripts/windows-libmpv.lock.json') }}
       - name: Install libmpv SDK on Windows
         if: matrix.platform == 'windows'
         shell: pwsh
         run: ./scripts/setup-windows-libmpv.ps1
+      - name: Cache verified Windows libmpv archive
+        if: matrix.platform == 'windows' && steps.libmpv-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/kawaikara-libmpv/libmpv.7z
+          key: ${{ steps.libmpv-cache.outputs.cache-primary-key }}
       - run: pnpm install --frozen-lockfile
+      - name: Cache pinned video-effect assets
+        uses: actions/cache@v4
+        with:
+          path: .cache/video-effects
+          key: video-effects-v1-${{ runner.os }}-${{ hashFiles('scripts/video-effects-assets.lock.json') }}
       - run: pnpm typecheck
+      - name: Test Netflix login and VMP packaging regressions
+        run: node --test tests/Integration/external-login.test.cjs tests/Packaging/widevine-packaging.test.cjs tests/Packaging/windows-libmpv-cache.test.cjs
       - name: Authenticate Widevine signing
         env:
           KAWAIKARA_EVS_ACCOUNT: ${{ secrets.ACCOUNT }}
@@ -182,6 +202,8 @@ jobs:
           KAWAIKARA_REQUIRE_CODE_SIGNING: '1'
           KAWAIKARA_RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: pnpm dist:stable
+      - name: Verify final Widevine VMP signatures
+        run: pnpm widevine:verify "builds/stable/${{ matrix.output_os }}"
       - name: Verify macOS update signature
         if: matrix.platform == 'mac'
         run: |
