@@ -38,6 +38,8 @@ The documentation distinguishes shipped behavior from incomplete design work. A 
 
 ## Build and UI development
 
+- [Contributing](../../CONTRIBUTING.md) ([한국어](../CONTRIBUTING.ko.md)): setup, validation, and pull request guidelines
+
 - [Build and release guide](../build/1.BuildAndRelease.md): prerequisites, development commands, Storybook, Widevine, packaging, and release channels
 - Run `pnpm storybook` to open the component and view stories on port `6006`.
 

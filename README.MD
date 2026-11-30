@@ -103,6 +103,11 @@ curl -fsSL https://raw.githubusercontent.com/Kawaikara/install-mac/main/install.
 
 ## [Docs](./docs/INDEX.MD)
 
+## Contributing
+
+See the [contribution guide](./CONTRIBUTING.md) ([한국어](./docs/CONTRIBUTING.ko.md))
+for development setup, validation, and pull requests. Target `dev` for development contributions.
+
 ## MIT License
 
 Copyright (c) 2024 fabyday

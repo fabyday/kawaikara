@@ -100,6 +100,11 @@ curl -fsSL https://raw.githubusercontent.com/Kawaikara/install-mac/main/install.
 
 ## [문서](../INDEX.MD)
 
+## 기여하기
+
+개발 환경, 검증 방법, PR 작성 기준은 [기여 가이드](../CONTRIBUTING.ko.md)를
+참고하세요. 개발 기여 PR은 `dev`를 대상으로 합니다.
+
 ## MIT 라이선스
 
 Copyright (c) 2024 fabyday

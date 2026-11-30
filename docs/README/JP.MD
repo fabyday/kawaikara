@@ -100,6 +100,11 @@ curl -fsSL https://raw.githubusercontent.com/Kawaikara/install-mac/main/install.
 
 ## [ドキュメント](../INDEX.MD)
 
+## コントリビューション
+
+開発環境、検証、PR の作成については [Contributing](../../CONTRIBUTING.md)
+を参照してください。開発用 PR の対象ブランチは `dev` です。
+
 ## MITライセンス
 
 Copyright (c) 2024 fabyday
