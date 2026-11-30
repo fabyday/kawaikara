@@ -13,15 +13,17 @@ async function main() {
   await fs.mkdir(cache, { recursive: true });
   const assets = {};
   for (const [name, asset] of Object.entries(lock)) {
-    const target = path.join(cache, `${asset.sha256}-${name}`);
-    let bytes = await fs.readFile(target).catch(() => null);
+    const target = asset.path ? path.join(root, asset.path) : path.join(cache, `${asset.sha256}-${name}`);
+    const read = fs.readFile(target);
+    let bytes = asset.path ? await read : await read.catch(() => null);
     if (!bytes) {
       const response = await fetch(asset.url, { signal: AbortSignal.timeout(120000) });
       if (!response.ok) throw new Error(`Video-effect asset unavailable (${response.status}); no automatic retry: ${name}`);
       bytes = Buffer.from(await response.arrayBuffer());
     }
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== asset.sha256) throw new Error(`Asset SHA-256 mismatch: ${name}`);
-    await fs.writeFile(target, bytes); assets[name] = target;
+    if (!asset.path) await fs.writeFile(target, bytes);
+    assets[name] = target;
   }
   const ort = path.dirname(require.resolve('onnxruntime-web'));
   const fsr = path.join(root, 'node_modules/@pmndrs/upscaler/src/shaders');

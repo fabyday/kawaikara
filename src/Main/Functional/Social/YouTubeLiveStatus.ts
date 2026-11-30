@@ -1,3 +1,4 @@
+import { session } from 'electron';
 import type { DeveloperYouTubeStatus } from '../../../Common/IPC';
 
 /** Determines whether the you tube live page condition applies. */
@@ -38,9 +39,6 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const YOUTUBE_PAGE_HEADERS = {
     /** The accept language value. */
     'accept-language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
-    /** The user agent value. */
-    'user-agent':
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
 };
 
 /** Fetches a channel's live page without retaining state between calls. */
@@ -49,7 +47,10 @@ export async function fetchYouTubeLiveStatus(
 ): Promise<DeveloperYouTubeStatus> {
     try {
         const response = await fetch(url, {
-            headers: YOUTUBE_PAGE_HEADERS,
+            headers: {
+                ...YOUTUBE_PAGE_HEADERS,
+                'user-agent': session.defaultSession.getUserAgent(),
+            },
             redirect: 'follow',
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });

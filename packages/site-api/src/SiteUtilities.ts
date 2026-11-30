@@ -90,12 +90,14 @@ export function createChromiumUserAgent(userAgent: string): string {
   return userAgent.replace(/\s(?:Electron|kawaikara)\/[^\s]+/gi, '').trim();
 }
 
-/** Creates the chromium client hints. */
+/** Builds Kawaikara's default Sec-CH-UA header using the supplied UA's Chrome major version. */
 export function createChromiumClientHints(userAgent: string): string | undefined {
-  const major = /(?:Chrome|Chromium)\/(\d+)/.exec(userAgent)?.[1];
-  return major
-    ? `"Google Chrome";v="${major}", "Chromium";v="${major}", "Not_A Brand";v="24"`
-    : undefined;
+  const match = /(?:Chrome|Chromium)\/(\d+)/.exec(userAgent);
+  if (!match) return undefined;
+  const major = Number(match[1]);
+  if (!Number.isSafeInteger(major)) return undefined;
+
+  return `"Google Chrome";v="${major}", "Chromium";v="${major}", "Not_A Brand";v="24"`;
 }
 
 /** Resolves the locale variant. */

@@ -1,4 +1,5 @@
 import { configureCaptureCompatibleGraphics } from '../../Platform/Graphics';
+import { createPlatformChromeUserAgent } from '../../Platform/Runtime';
 import { app, Menu } from 'electron';
 import path from 'node:path';
 import { readStartupGraphicsMode } from './Preferences';
@@ -18,6 +19,10 @@ export interface PreInitializedApplication {
 
 /** Configure process-wide Electron behavior that must be set before ready. */
 export function preInitializeApplication(): PreInitializedApplication {
+    app.userAgentFallback = createPlatformChromeUserAgent(
+        process.versions.chrome,
+        process.platform,
+    );
     configureUserDataPaths();
     Menu.setApplicationMenu(null);
 

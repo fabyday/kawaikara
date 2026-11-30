@@ -157,21 +157,6 @@
         "chzzk.naver.com"
       ]
     },
-    "browserIdentity": {
-      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-      "clientHints": "auto",
-      "requestHosts": [
-        "chzzk.naver.com",
-        "naver.com",
-        "pstatic.net",
-        "akamaized.net",
-        "ntruss.com",
-        "naver.net"
-      ],
-      "exemptHosts": [
-        "nid.naver.com"
-      ]
-    },
     "shortcut": {
       "defaultKey": "Control+Alt+Z"
     },

@@ -14,6 +14,26 @@ import type { BrowserProfileInfo } from '../../../../Common/IPC';
 import { validateFileDropDescriptor } from './FileDropDescriptors';
 import { validateExternalAppManifests } from './ExternalAppDescriptors';
 
+/** Checks that a Provider has supplied a nonempty UA that fits in one header. */
+export function isValidBrowserUserAgent(value: unknown): value is string {
+    return (
+        typeof value === 'string' &&
+        Boolean(value.trim()) &&
+        value.length <= 1_000 &&
+        !/[\r\n]/.test(value)
+    );
+}
+
+/** Validates literal HTTP fields and rejects duplicate names with different casing. */
+export function isValidRequestHeaderOverrides(value: unknown): boolean {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const fields = Object.entries(value);
+    const names = new Set(fields.map(([name]) => name.toLowerCase()));
+    return fields.length > 0 && names.size === fields.length && fields.every(([name, header]) =>
+        /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) &&
+        typeof header === 'string' && !/[^\t\x20-\x7e\x80-\xff]/.test(header));
+}
+
 /** Describes the registered provider contract. */
 export interface RegisteredProvider {
     /** The bundle ID value. */
@@ -211,15 +231,14 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
     const identity = metadata.browserIdentity;
     if (
         identity &&
-        (typeof identity.userAgent !== 'string' ||
-            !identity.userAgent.trim() ||
-            identity.userAgent.length > 1_000 ||
+        ((identity.userAgent === undefined && identity.requestHeaderOverrides === undefined) ||
+            (identity.userAgent !== undefined && !isValidBrowserUserAgent(identity.userAgent)) ||
+            (identity.requestHeaderOverrides !== undefined && !isValidRequestHeaderOverrides(identity.requestHeaderOverrides)) ||
             (identity.clientHints !== undefined &&
                 (typeof identity.clientHints !== 'string' ||
                     !identity.clientHints.trim() ||
                     identity.clientHints.length > 1_000)) ||
-            !isOptionalBoundedStringArray(identity.requestHosts, 100, 253) ||
-            !isOptionalBoundedStringArray(identity.exemptHosts, 100, 253))
+            !isOptionalBoundedStringArray(identity.requestHosts, 100, 253))
     ) {
         throw new Error(
             `Provider ${metadata.id} has invalid browser identity metadata.`,

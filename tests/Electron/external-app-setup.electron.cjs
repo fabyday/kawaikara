@@ -314,19 +314,6 @@ app.whenReady()
             assert.equal(dropdown.clickable,true, 'all options remain hit-testable outside card clipping');
             if(height===440) assert.equal(dropdown.upward,true,'small window exercises upward placement');
         }
-        const preloadSource=readFileSync(path.join(root,'src/Preload/ViewerPreload.ts'),'utf8');
-        const start=preloadSource.indexOf('        .ytp-contextmenu, .ytp-contextmenu * {');
-        const end=preloadSource.indexOf('        *::-webkit-scrollbar {',start);
-        assert.ok(start>=0&&end>start);
-        const firstMenu=await win.webContents.executeJavaScript(`(()=>{
-            const style=document.createElement('style');style.textContent=${JSON.stringify(preloadSource.slice(start,end))};document.head.append(style);
-            const menu=document.createElement('div');menu.className='ytp-contextmenu';menu.style.cssText='height:100px;overflow:auto';
-            document.body.append(menu);const before=getComputedStyle(menu).scrollbarWidth;
-            const item=document.createElement('div');item.style.height='200px';menu.append(item);
-            const after=getComputedStyle(menu).scrollbarWidth;menu.scrollTop=30;
-            return {before,after,scrollable:menu.scrollTop===30};
-        })()`);
-        assert.deepEqual(firstMenu,{before:'none',after:'none',scrollable:true});
         win.destroy();
         clearTimeout(watchdog);
         app.exit(0);

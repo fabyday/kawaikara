@@ -4,11 +4,11 @@
     "sha256": "28f9853f8a4640dbc2bef0617e8dc5929590f46c16c5a5fd50a9de2502f8724b"
   },
   "onnxruntime-license.txt": {
-    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.30.0/LICENSE",
+    "path": "scripts/licenses/onnxruntime-1.30.0/LICENSE",
     "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
   },
   "onnxruntime-notices.txt": {
-    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.30.0/ThirdPartyNotices.txt",
+    "path": "scripts/licenses/onnxruntime-1.30.0/ThirdPartyNotices.txt",
     "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3"
   },
   "realesrgan-license.txt": {

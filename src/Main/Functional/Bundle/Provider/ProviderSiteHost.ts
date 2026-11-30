@@ -33,12 +33,8 @@ import {
     type SiteNavigationState,
     type VideoOpenRequest,
 } from '../../../../Common/IPC';
-import {
-    createPlatformChromeUserAgent,
-    isBrowserIdentityExemptUrl,
-} from './BrowserIdentityExemption';
 import { createSitePagePipeline } from './SitePagePipeline';
-import type { SiteRuntimeProfile } from './SiteRuntime';
+import { isValidBrowserUserAgent, isValidRequestHeaderOverrides, type SiteRuntimeProfile } from './SiteRuntime';
 import { getExternalLoginViewData } from '../../Localization/Locale';
 import { createVideoEffectsHost } from '../../Video/VideoEffectsHost';
 import { DetachableWindowSurface } from '../../Window/DetachableWindowSurface';
@@ -194,13 +190,13 @@ export class ProviderSiteHost {
     /** The site browser identity value. */
     siteBrowserIdentity?: {
         /** The user agent value. */
-        readonly userAgent: string;
+        readonly userAgent?: string;
         /** The request hosts value. */
         readonly requestHosts?: readonly string[];
         /** The client hints value. */
         readonly clientHints?: string;
-        /** True while the main frame shows a web-authentication page. */
-        suspended?: boolean;
+        /** Snapshot of literal overrides for the active Provider. */
+        readonly overrides: ReadonlyMap<string, string>;
     };
 
     /** Sets the site handlers. */
@@ -601,37 +597,38 @@ export class ProviderSiteHost {
             });
             callback(transformed ?? {});
         });
+        const defaultClientHints = createChromiumClientHints(siteSession.getUserAgent());
         siteSession.webRequest.onBeforeSendHeaders((details, callback) => {
             if (!this.isActiveSiteRequest(siteSession, details.webContentsId)) {
                 callback({ requestHeaders: details.requestHeaders });
                 return;
             }
-            let requestHeaders =
-                this.requestHeadersTransformer?.({
-                    url: details.url,
-                    method: details.method,
-                    requestHeaders: details.requestHeaders,
-                }) ?? details.requestHeaders;
             const identity = this.siteBrowserIdentity;
-            if (
-                identity &&
-                !identity.suspended &&
-                /^https:\/\//i.test(details.url) &&
-                (!identity.requestHosts?.length ||
-                    matchesSiteUrlHost(details.url, identity.requestHosts))
-            ) {
+            const https = /^https:\/\//i.test(details.url);
+            const applies = https && identity &&
+                (!identity.requestHosts?.length || matchesSiteUrlHost(details.url, identity.requestHosts));
+            let requestHeaders = details.requestHeaders;
+            if (!identity?.userAgent && !(applies && identity.overrides.has('user-agent')) && https && defaultClientHints) {
                 requestHeaders = { ...requestHeaders };
-                setRequestHeader(
-                    requestHeaders,
-                    'User-Agent',
-                    identity.userAgent,
-                );
+                setRequestHeader(requestHeaders, 'Sec-CH-UA', defaultClientHints);
+            }
+            requestHeaders = this.requestHeadersTransformer?.({
+                url: details.url,
+                method: details.method,
+                requestHeaders,
+            }) ?? requestHeaders;
+            if (applies) {
+                requestHeaders = Object.assign(Object.create(null), requestHeaders);
+                if (identity.userAgent) setRequestHeader(requestHeaders, 'User-Agent', identity.userAgent);
                 if (identity.clientHints) {
                     setRequestHeader(
                         requestHeaders,
                         'Sec-Ch-Ua',
                         identity.clientHints,
                     );
+                }
+                for (const [name, value] of identity.overrides) {
+                    setRequestHeader(requestHeaders, name, value);
                 }
             }
             callback({ requestHeaders });
@@ -768,7 +765,7 @@ export class ProviderSiteHost {
     ): Disposable {
         this.requireCurrentSiteContext(webContents);
         if (
-            [...(options.requestHosts ?? []), ...(options.exemptHosts ?? [])].some(
+            options.requestHosts?.some(
                 (host) =>
                     !/^[a-z0-9.-]+$/i.test(host) ||
                     host.startsWith('.') ||
@@ -779,17 +776,25 @@ export class ProviderSiteHost {
                 'Browser identity contains an invalid request host.',
             );
         }
+        if ((options.userAgent === undefined && options.requestHeaderOverrides === undefined) ||
+            (options.requestHeaderOverrides !== undefined && !isValidRequestHeaderOverrides(options.requestHeaderOverrides))) {
+            throw new Error('Browser identity requires a user agent or valid request header overrides.');
+        }
+        if (options.userAgent !== undefined && !isValidBrowserUserAgent(options.userAgent)) {
+            throw new Error('Browser identity contains an invalid user agent.');
+        }
         const defaultUserAgent = webContents.getUserAgent();
         const userAgent =
             options.userAgent === 'chromium'
                 ? createChromiumUserAgent(defaultUserAgent)
-                : options.userAgent.trim();
-        if (!userAgent || /[\r\n]/.test(userAgent)) {
-            throw new Error('Browser identity contains an invalid user agent.');
-        }
+                : options.userAgent?.trim();
+        const overrides = new Map(Object.entries(options.requestHeaderOverrides ?? {}).map(
+            ([name, value]) => [name.toLowerCase(), value] as const,
+        ));
+        const requestUserAgent = overrides.get('user-agent') ?? userAgent;
         const clientHints =
-            options.clientHints === 'auto'
-                ? createChromiumClientHints(userAgent)
+            options.clientHints === undefined || options.clientHints === 'auto'
+                ? createChromiumClientHints(requestUserAgent ?? '')
                 : options.clientHints;
         if (clientHints && /[\r\n]/.test(clientHints)) {
             throw new Error('Browser identity contains invalid Client Hints.');
@@ -798,64 +803,16 @@ export class ProviderSiteHost {
             userAgent,
             requestHosts: options.requestHosts,
             clientHints,
-            suspended: false,
+            overrides,
         };
         this.siteBrowserIdentity = identity;
-        webContents.setUserAgent(userAgent);
-        // Declared exempt hosts (typically login pages that fingerprint the real
-        // platform) receive this platform's Chrome UA instead of the identity.
-        const authenticationUserAgent = createPlatformChromeUserAgent(
-            process.versions.chrome,
-            process.platform,
-        );
-        /** Suspends or restores the identity for a main-frame destination. */
-        const syncAuthentication = (url: string): void => {
-            if (this.siteBrowserIdentity !== identity) return;
-            const suspended = isBrowserIdentityExemptUrl(
-                url,
-                options.exemptHosts,
-            );
-            if (suspended === identity.suspended) return;
-            identity.suspended = suspended;
-            if (webContents.isDestroyed()) return;
-            webContents.setUserAgent(
-                suspended ? authenticationUserAgent : userAgent,
-            );
-            this.logger.info(
-                suspended
-                    ? 'Browser identity suspended for an authentication page.'
-                    : 'Browser identity restored after an authentication page.',
-            );
-        };
-        /** Handles a renderer-initiated or redirected main-frame navigation. */
-        const onNavigate = (_event: Electron.Event, url: string): void =>
-            syncAuthentication(url);
-        /** Handles every main-frame navigation start, including history. */
-        const onStartNavigation = (
-            _event: Electron.Event,
-            url: string,
-            _isInPlace: boolean,
-            isMainFrame: boolean,
-        ): void => {
-            if (isMainFrame) syncAuthentication(url);
-        };
-        const watchesExemptHosts = Boolean(options.exemptHosts?.length);
-        if (watchesExemptHosts) {
-            webContents.on('will-navigate', onNavigate);
-            webContents.on('will-redirect', onNavigate);
-            webContents.on('did-start-navigation', onStartNavigation);
-        }
+        if (userAgent) webContents.setUserAgent(userAgent);
         return {
             /** The dispose value. */
             dispose: () => {
-                if (watchesExemptHosts && !webContents.isDestroyed()) {
-                    webContents.off('will-navigate', onNavigate);
-                    webContents.off('will-redirect', onNavigate);
-                    webContents.off('did-start-navigation', onStartNavigation);
-                }
                 if (this.siteBrowserIdentity !== identity) return;
                 this.siteBrowserIdentity = undefined;
-                if (!webContents.isDestroyed())
+                if (userAgent && !webContents.isDestroyed())
                     webContents.setUserAgent(defaultUserAgent);
             },
         };

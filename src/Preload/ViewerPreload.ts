@@ -13,15 +13,17 @@ import {
   type VideoPathOpenResult,
   type RendererMessages,
 } from '../Common/IPC';
+import { trackViewportMedia } from './ViewportMedia';
 import { installDragDropTarget } from './DragDrop';
 import { installEditableFocusReporter } from './EditableFocus';
 import { subscribeDirectoryNavigation } from './VideoDirectoryNavigation';
 
 installDragDropTarget();
 installEditableFocusReporter();
-installScrollbarTheme();
+trackScrollbarActivity();
 
 if (window.location.protocol === 'file:') {
+  installScrollbarTheme();
   exposeMpvApi();
   const api: KawaikaraVideoApi = {
     application: {
@@ -208,6 +210,7 @@ if (window.location.protocol === 'file:') {
   };
   contextBridge.exposeInMainWorld('kawaikaraVideo', Object.freeze(api));
 } else {
+  trackViewportMedia();
   installExternalLoginGate();
   installYouTubeDownloadMenu();
 }
@@ -305,7 +308,6 @@ function installYouTubeDownloadMenu(): void {
 /** Installs the scrollbar theme. */
 function installScrollbarTheme(): void {
   const styleId = 'kawaikara-scrollbar-theme';
-  let fadeTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Installs the operation. */
   const install = () => {
@@ -316,17 +318,6 @@ function installScrollbarTheme(): void {
         :root {
           scrollbar-color: transparent transparent !important;
           scrollbar-width: auto !important;
-        }
-        /* Player menus remain wheel/keyboard scrollable on short windows, but
-           inserted Provider items must not flash a scrollbar on first opening. */
-        .ytp-contextmenu, .ytp-contextmenu * {
-          scrollbar-width: none !important;
-        }
-        .ytp-contextmenu::-webkit-scrollbar,
-        .ytp-contextmenu *::-webkit-scrollbar {
-          display: none !important;
-          width: 0 !important;
-          height: 0 !important;
         }
         *::-webkit-scrollbar {
           width: 12px !important;
@@ -365,6 +356,17 @@ function installScrollbarTheme(): void {
     }
   };
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', install, { once: true
+    });
+  } else {
+    install();
+  }
+}
+
+/** Lets site and local scrollbar thumbs follow scroll activity without changing layout. */
+function trackScrollbarActivity(): void {
+  let fadeTimer: ReturnType<typeof setTimeout> | undefined;
   /** Performs the show scrollbar operation. */
   const showScrollbar = () => {
     document.documentElement?.setAttribute('data-kawaikara-scrolling', 'true');
@@ -375,12 +377,6 @@ function installScrollbarTheme(): void {
     }, 850);
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', install, { once: true
-    });
-  } else {
-    install();
-  }
   document.addEventListener('scroll', showScrollbar, true);
 }
 

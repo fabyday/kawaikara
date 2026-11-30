@@ -66,19 +66,22 @@
     "browserIdentity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["userAgent"],
+      "anyOf": [{ "required": ["userAgent"] }, { "required": ["requestHeaderOverrides"] }],
       "properties": {
         "userAgent": {
-          "description": "Use chromium to remove Electron product tokens, or provide a complete user agent.",
+          "description": "Use a complete UA on every OS, or chromium to strip application tokens from the runtime UA.",
           "type": "string",
           "minLength": 1,
-          "default": "chromium"
+          "maxLength": 1000
+        },
+        "requestHeaderOverrides": {
+          "description": "Literal header values keyed by HTTP header name, applied after the Provider request hook.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" },
+          "additionalProperties": { "type": "string", "pattern": "^[\\t\\x20-\\x7e\\x80-\\xff]*$" }
         },
         "requestHosts": {
-          "$ref": "definitions.schema.json#/definitions/stringArray"
-        },
-        "exemptHosts": {
-          "description": "Main-frame hosts (and subdomains) where the identity is suspended, such as login pages that fingerprint the real platform.",
           "$ref": "definitions.schema.json#/definitions/stringArray"
         },
         "clientHints": {

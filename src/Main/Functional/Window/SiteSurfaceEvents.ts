@@ -39,43 +39,20 @@ export interface SiteSurfaceEvents {
     logger: Pick<SiteLogger, 'debug' | 'warn' | 'error'>;
 }
 
-/** Defines the shared remote scrollbar CSS constant. */
-const REMOTE_SCROLLBAR_CSS = `
+/** Suppress gutters only along the viewport player's ancestor chain, including HTML fullscreen. */
+const PROVIDER_SCROLLBAR_CSS = `
   :root {
-    scrollbar-color: transparent transparent !important;
-    scrollbar-width: auto !important;
+    scrollbar-color: transparent transparent;
   }
-  *::-webkit-scrollbar {
-    width: 12px !important;
-    height: 12px !important;
+  :root[data-kawaikara-scrolling="true"] {
+    scrollbar-color: rgb(161 161 170 / 58%) transparent;
   }
-  *::-webkit-scrollbar-track {
-    background: transparent !important;
-  }
-  *::-webkit-scrollbar-button,
-  *::-webkit-scrollbar-button:single-button {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    -webkit-appearance: none !important;
-    background: transparent !important;
-  }
-  *::-webkit-scrollbar-corner {
-    background: transparent !important;
-  }
-  *::-webkit-scrollbar-thumb {
-    border: 2px solid transparent !important;
-    border-radius: 999px !important;
-    background: transparent !important;
-    background-clip: padding-box !important;
-    transition: background-color 180ms ease !important;
-  }
-  html[data-kawaikara-scrolling="true"] {
-    scrollbar-color: rgb(161 161 170 / 58%) transparent !important;
-  }
-  html[data-kawaikara-scrolling="true"]::-webkit-scrollbar-thumb,
-  html[data-kawaikara-scrolling="true"] *::-webkit-scrollbar-thumb {
-    background-color: rgb(161 161 170 / 58%) !important;
+  :root:has(video:fullscreen, iframe:fullscreen, :fullscreen video, :fullscreen iframe),
+  :fullscreen:is(video, iframe), :fullscreen:has(video, iframe), :fullscreen :has(video, iframe),
+  :has([data-kawaikara-viewport-media]), [data-kawaikara-viewport-media],
+  .ytp-contextmenu, .ytp-contextmenu * {
+    scrollbar-width: none !important;
+    scrollbar-gutter: auto !important;
   }
 `;
 
@@ -91,10 +68,10 @@ export function bindSiteSurfaceEvents(
             events.ready();
             events.applyTheme(webContents);
             void webContents
-                .insertCSS(REMOTE_SCROLLBAR_CSS, { cssOrigin: 'user' })
+                .insertCSS(PROVIDER_SCROLLBAR_CSS, { cssOrigin: 'user' })
                 .catch((error: unknown) => {
                     events.logger.debug(
-                        'The site scrollbar theme could not be applied.',
+                        'The player scrollbar rules could not be applied.',
                         error,
                     );
                 });
@@ -240,7 +217,10 @@ export function bindSiteSurfaceEvents(
             events.popupOpened(popupWindow);
             // A site-specific browser UA must also be visible to popup JavaScript.
             // Session request interception covers the initial navigation headers.
-            popupWindow.webContents.setUserAgent(webContents.getUserAgent());
+            const viewerUserAgent = webContents.getUserAgent();
+            if (popupWindow.webContents.getUserAgent() !== viewerUserAgent) {
+                popupWindow.webContents.setUserAgent(viewerUserAgent);
+            }
             popupWindow.webContents.on('dom-ready', () => {
                 events.applyTheme(popupWindow.webContents);
             });

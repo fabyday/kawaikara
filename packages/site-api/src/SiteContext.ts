@@ -116,17 +116,13 @@ export interface SiteActions {
 
 /** Describes the site browser identity options contract. */
 export interface SiteBrowserIdentityOptions {
-  /** `chromium` removes Electron/application product tokens from the current UA. */
-  readonly userAgent: 'chromium' | string;
+  /** A complete UA used on every OS, or `chromium` to strip app tokens from the runtime UA. */
+  readonly userAgent?: string;
+  /** Literal HTTP header overrides applied to matching HTTPS requests. Names are case-insensitive. */
+  readonly requestHeaderOverrides?: Readonly<Record<string, string>>;
   /** HTTPS hosts receiving the identity headers. Omit to cover every HTTPS request. */
   readonly requestHosts?: readonly string[];
-  /**
-   * Main-frame hosts that suspend the identity while displayed. Use this for
-   * login pages that fingerprint the real platform and reject a mismatched UA;
-   * they receive the platform's own Chrome UA without header rewriting.
-   */
-  readonly exemptHosts?: readonly string[];
-  /** `auto` derives a matching Chromium Client Hint from the UA. */
+  /** Omit or use `auto` for the Chrome UA’s brand list, or supply a literal Sec-CH-UA header. */
   readonly clientHints?: 'auto' | string;
 }
 

@@ -44,10 +44,6 @@ app.whenReady()
             },
         });
         win.webContents.setAudioMuted(true);
-        const manifest = require('../../packages/builtin-sites/src/Providers/Chzzk/manifest.json');
-        win.webContents.setUserAgent(
-            manifest.descriptors.browserIdentity.userAgent,
-        );
         const logs = [];
         win.webContents.on('console-message', (event) => {
             if (event.message.includes('[video-effects]')) {
