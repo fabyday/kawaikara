@@ -1,3 +1,5 @@
+import { isBrowserExtensionOrigin, isInlinePngIcon, isBridgeRequestId } from './ConnectionValidation';
+import { isLowercaseHex256, isConnectionInstanceId } from '../../../Common/TextValidation';
 import {
     connectionPage,
     connectionPageCss,
@@ -187,7 +189,7 @@ export class WebExtensionBridge {
                 const clients = Array.isArray(saved.clients)
                     ? saved.clients
                     : typeof saved.client === 'string' &&
-                        /^[a-f0-9]{64}$/.test(saved.token)
+                        isLowercaseHex256(saved.token)
                       ? [
                             {
                                 id: randomBytes(16).toString('hex'),
@@ -209,7 +211,7 @@ export class WebExtensionBridge {
                             c &&
                             typeof c.id === 'string' &&
                             typeof c.client === 'string' &&
-                            /^[a-f0-9]{64}$/.test(c.token) &&
+                            isLowercaseHex256(c.token) &&
                             Array.isArray(c.grants),
                     ),
                 };
@@ -446,9 +448,7 @@ export class WebExtensionBridge {
         const origin = request.headers.origin;
         const validClient =
             typeof client === 'string' &&
-            /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-zA-Z0-9-]{1,80})$/.test(
-                client,
-            );
+            isBrowserExtensionOrigin(client);
         // No web-page CORS grants, wildcard origins, DNS hostnames, cookies or query tokens.
         if (
             request.headers.host !== `127.0.0.1:${request.socket.localPort}` ||
@@ -461,7 +461,7 @@ export class WebExtensionBridge {
         const instanceValue = request.headers['x-kawaikara-instance'];
         const instance =
             typeof instanceValue === 'string' &&
-            /^[a-f0-9-]{36}$/.test(instanceValue)
+            isConnectionInstanceId(instanceValue)
                 ? instanceValue
                 : undefined;
         const discovery = new URL(request.url || '/', 'http://127.0.0.1');
@@ -479,7 +479,7 @@ export class WebExtensionBridge {
                     (c) => c.client === client && !c.instance,
                 );
             const proof =
-                /^[a-f0-9]{64}$/.test(nonce) && known
+                isLowercaseHex256(nonce) && known
                     ? createHmac('sha256', known.token)
                           .update(`${nonce}\n${url}\n${client}`)
                           .digest('hex')
@@ -499,8 +499,8 @@ export class WebExtensionBridge {
             request.headers.authorization?.replace(/^Bearer /, '') ?? '';
         /** Performs the matches operation. */
         const matches = (secret: string) =>
-            /^[a-f0-9]{64}$/.test(secret) &&
-            /^[a-f0-9]{64}$/.test(token) &&
+            isLowercaseHex256(secret) &&
+            isLowercaseHex256(token) &&
             timingSafeEqual(Buffer.from(secret), Buffer.from(token));
         const authenticated = this.state.clients.find(
             (c) => c.client === client && matches(c.token),
@@ -518,7 +518,7 @@ export class WebExtensionBridge {
         if (authenticated?.revoked) {
             const nonce = request.headers['x-kawaikara-nonce'];
             const proof =
-                typeof nonce === 'string' && /^[a-f0-9-]{36}$/.test(nonce)
+                typeof nonce === 'string' && isConnectionInstanceId(nonce)
                     ? createHmac('sha256', authenticated.token)
                           .update(`revoked\n${nonce}\n${client}`)
                           .digest('hex')
@@ -594,7 +594,7 @@ export class WebExtensionBridge {
                     const ticket = this.handoff;
                     const appInitiated =
                         typeof data.handoff === 'string' &&
-                        /^[a-f0-9]{64}$/.test(data.handoff) &&
+                        isLowercaseHex256(data.handoff) &&
                         ticket &&
                         ticket.expires >= Date.now() &&
                         timingSafeEqual(
@@ -639,7 +639,7 @@ export class WebExtensionBridge {
                         connectionMode: data.extension?.development === true ? "development" : "production",
                         ...Object.fromEntries(['name', 'browserVersion', 'os', 'osVersion', 'cpu'].flatMap(key =>
                             typeof data.extension?.[key] === 'string' ? [[key, data.extension[key].slice(0, 160)]] : [])),
-                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.extension.icon) ? { icon: data.extension.icon } : {}),
+                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && isInlinePngIcon(data.extension.icon) ? { icon: data.extension.icon } : {}),
                         version:
                             typeof data.extension?.version === 'string'
                                 ? data.extension.version.slice(0, 64)
@@ -696,7 +696,7 @@ export class WebExtensionBridge {
                         connectionMode: data.extension?.development === true ? "development" : "production",
                         ...Object.fromEntries(['name', 'browserVersion', 'os', 'osVersion', 'cpu'].flatMap(key =>
                             typeof data.extension?.[key] === 'string' ? [[key, data.extension[key].slice(0, 160)]] : [])),
-                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.extension.icon) ? { icon: data.extension.icon } : {}),
+                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && isInlinePngIcon(data.extension.icon) ? { icon: data.extension.icon } : {}),
                         version:
                             typeof data.extension?.version === 'string'
                                 ? data.extension.version.slice(0, 64)
@@ -943,7 +943,7 @@ export class WebExtensionBridge {
                         resolveWebExtensionProvider([provider], data.url)
                             ?.id !== provider.id ||
                         typeof data.requestId !== 'string' ||
-                        !/^[a-zA-Z0-9-]{16,80}$/.test(data.requestId)
+                        !isBridgeRequestId(data.requestId)
                     ) {
                         reply(403, { error: 'permission-denied' });
                         return;

@@ -1,3 +1,4 @@
+import { isProviderIdentifier } from '../../../Common/TextValidation';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
@@ -23,7 +24,7 @@ export function validateExternalAppDescriptor(
     /** Accepts bounded stable identifiers, never executable paths or arbitrary code. */
     const identifier = (id: unknown) =>
         typeof id === 'string' &&
-        /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/.test(id);
+        isProviderIdentifier(id);
     if (
         descriptor.schemaVersion !== 1 ||
         !identifier(descriptor.id) ||
@@ -388,28 +389,7 @@ export class ExternalAppPermissions {
         if (
             epoch !== this.resourceEpoch(descriptor.id, grant?.providerId) ||
             !record ||
-            !grant ||
-            typeof grant.providerId !== 'string' ||
-            typeof grant.enabled !== 'boolean' ||
-            !Array.isArray(grant.grants) ||
-            !grant.cookies ||
-            typeof grant.cookies !== 'object' ||
-            Array.isArray(grant.cookies) ||
-            grant.grants.some(
-                (id) =>
-                    !descriptor.permissions.some(
-                        (item) =>
-                            item.id === id && item.kind === 'resource.url',
-                    ),
-            ) ||
-            Object.entries(grant.cookies).some(
-                ([id, mode]) =>
-                    !['ask', 'allow', 'deny'].includes(mode) ||
-                    !descriptor.permissions.some(
-                        (item) =>
-                            item.id === id && item.kind === 'cookies.read',
-                    ),
-            )
+            !isProviderGrantAllowed(descriptor, grant)
         )
             throw new Error('Invalid external app Provider policy.');
         const key = `${descriptor.id}\0${grant.providerId}`;
@@ -684,4 +664,19 @@ export class ExternalAppPermissions {
             registrations: [...this.registrations.values()],
         });
     }
+}
+
+/** Validates resource and cookie grants against the current descriptor without granting new authority. */
+function isProviderGrantAllowed(descriptor: ExternalAppDescriptor, grant: ExternalAppProviderGrant): boolean {
+    if (!grant || typeof grant.providerId !== 'string' || typeof grant.enabled !== 'boolean') return false;
+    if (!Array.isArray(grant.grants) || !grant.cookies || typeof grant.cookies !== 'object' || Array.isArray(grant.cookies)) return false;
+    const hasDeclaredResources = grant.grants.every(id => descriptor.permissions.some(
+        permission => permission.id === id && permission.kind === 'resource.url',
+    ));
+    const hasValidCookiePolicies = Object.entries(grant.cookies).every(([id, mode]) =>
+        ['ask', 'allow', 'deny'].includes(mode) && descriptor.permissions.some(
+            permission => permission.id === id && permission.kind === 'cookies.read',
+        ),
+    );
+    return hasDeclaredResources && hasValidCookiePolicies;
 }

@@ -1,3 +1,4 @@
+import { isWindowsDriveAbsolutePath } from '../../../Common/TextValidation';
 import { readFileSync, statSync } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -63,8 +64,8 @@ function validateWindowsDataRoot(
     const normalized = path.win32.normalize(selected);
     const installDirectory = path.win32.dirname(executablePath);
     if (
-        !/^[a-z]:\\/i.test(selected) ||
-        /[\x00-\x1f<>"|?*]/.test(selected) ||
+        !isWindowsDriveAbsolutePath(selected) ||
+        containsInvalidWindowsPathCharacters(selected) ||
         selected.slice(2).includes(':') ||
         path.win32.basename(normalized).toLowerCase() !==
             productName.toLowerCase() ||
@@ -83,7 +84,7 @@ export function resolveWindowsDataRootSelection(
     activeRoot: string,
 ): string {
     const value = input.trim();
-    if (!/^[a-z]:\\/i.test(value))
+    if (!isWindowsDriveAbsolutePath(value))
         throw new Error('An absolute local directory is required.');
     const base = path.win32.normalize(value);
     const selected =
@@ -121,7 +122,7 @@ export async function writeWindowsDataRoot(
     activeRoot: string,
     executablePath: string,
 ): Promise<void> {
-    if (!/^[a-z0-9.-]+$/i.test(appId))
+    if (!isWindowsAppDataDirectoryName(appId))
         throw new Error('Invalid application identity.');
     // Validate before creating directories, including callers other than the settings UI.
     const productName = path.win32.basename(activeRoot);
@@ -168,4 +169,14 @@ export async function writeWindowsDataRoot(
         await output.close();
     }
     await rename(temporary, path.join(directory, `${appId}.ini`));
+}
+
+/** Detects control and reserved characters excluded from a Windows data path. */
+function containsInvalidWindowsPathCharacters(value: string): boolean {
+    return /[\x00-\x1f<>"|?*]/.test(value);
+}
+
+/** Recognizes app data directory names; this is independent of network host policy. */
+function isWindowsAppDataDirectoryName(value: string): boolean {
+    return /^[a-z0-9.-]+$/i.test(value);
 }

@@ -1,3 +1,5 @@
+import { isLowercaseHex256 } from '../../../Common/TextValidation';
+import { isBase64IconPayload } from './ConnectionValidation';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -16,22 +18,20 @@ function pngBytes(base64: unknown): Buffer {
     if (
         typeof base64 !== 'string' ||
         base64.length > Math.ceil(LIMIT / 3) * 4 ||
-        !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)
+        !isBase64IconPayload(base64)
     )
         throw new Error('Invalid app icon.');
     const data = Buffer.from(base64, 'base64');
-    if (
-        data.length < 33 ||
-        data.length > LIMIT ||
-        data.toString('base64') !== base64 ||
-        data.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
-        data.subarray(12, 16).toString() !== 'IHDR' ||
-        data.readUInt32BE(16) < 1 ||
-        data.readUInt32BE(20) < 1 ||
-        data.readUInt32BE(16) > 512 ||
-        data.readUInt32BE(20) > 512
-    )
+    if (data.length < 33 || data.length > LIMIT) throw new Error('Unsupported app icon.');
+    const hasCanonicalEncoding = data.toString('base64') === base64;
+    const hasPngHeader = data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+        && data.subarray(12, 16).toString() === 'IHDR';
+    const width = data.readUInt32BE(16);
+    const height = data.readUInt32BE(20);
+    const hasSafeDimensions = width >= 1 && height >= 1 && width <= 512 && height <= 512;
+    if (!hasCanonicalEncoding || !hasPngHeader || !hasSafeDimensions) {
         throw new Error('Unsupported app icon.');
+    }
     return data;
 }
 
@@ -75,7 +75,7 @@ export class ExternalAppIconCache {
                 )) {
                     const icon = value as ExternalAppIcon;
                     try {
-                        if (!/^[a-f0-9]{64}$/.test(icon.hash)) continue;
+                        if (!isLowercaseHex256(icon.hash)) continue;
                         const png = this.normalize(pngBytes(icon.png)).toString(
                             'base64',
                         );
@@ -110,7 +110,7 @@ export class ExternalAppIconCache {
         }
         return (
             typeof hash === 'string' &&
-            /^[a-f0-9]{64}$/.test(hash) &&
+            isLowercaseHex256(hash) &&
             this.records[appId]?.hash !== hash
         );
     }

@@ -52,7 +52,7 @@ export class WebExtensionManager {
                 const file = (
                     await readdir(assets).catch(() => [] as string[])
                 ).find((name) =>
-                    /^kawaikara_banner2\.[a-f0-9]+\.png$/.test(name),
+                    isBundledBannerFileName(name),
                 );
                 return readFile(
                     file
@@ -208,4 +208,9 @@ export class WebExtensionManager {
         this.unsubscribe();
         return this.bridge.dispose();
     }
+}
+
+/** Recognizes the content-hashed application banner asset. */
+function isBundledBannerFileName(value: string): boolean {
+    return /^kawaikara_banner2\.[a-f0-9]+\.png$/.test(value);
 }

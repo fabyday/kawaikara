@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '../../../Common/Validation';
 import { IPC_CHANNELS } from '../../../Common/IPC';
 import type { PreferenceManager } from '../../Manager/PreferenceManager';
 import type { ProviderManager } from '../../Manager/ProviderManager';
@@ -165,7 +166,7 @@ export function connectVideoIpc({
         ipc.handle(
             IPC_CHANNELS.video.setVolumePreference,
             async (_event, value: unknown) => {
-                if (typeof value !== 'number' || !Number.isFinite(value)) {
+                if (!isFiniteNumber(value)) {
                     throw new TypeError(
                         'Video volume must be a finite number.',
                     );

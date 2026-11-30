@@ -1,3 +1,4 @@
+import { isCredentialFreeLoopbackHttpUrl } from '../../../Common/UrlValidation';
 /** Accepts an explicit loopback-only feed for packaged update testing. */
 export function resolveLocalUpdateFeed(
     value: string | undefined,
@@ -10,10 +11,7 @@ export function resolveLocalUpdateFeed(
         throw new Error('KAWAIKARA_LOCAL_UPDATE_URL must be a valid URL.');
     }
     if (
-        url.protocol !== 'http:' ||
-        url.hostname !== '127.0.0.1' ||
-        url.username ||
-        url.password ||
+        !isCredentialFreeLoopbackHttpUrl(url) ||
         url.search ||
         url.hash ||
         url.pathname !== '/'

@@ -1,3 +1,4 @@
+import { isDistributionAppId } from '../../../../Common/TextValidation';
 import path from 'node:path';
 import {
     cp,
@@ -17,7 +18,7 @@ import type { DistributionFormat } from '../../../../Common/ExternalAppDistribut
 export function installationTestPaths(appId: string) {
     if (process.env.KAWAIKARA_EXTERNAL_APP_INSTALL_TEST !== '1')
         return undefined;
-    if (!/^[a-z0-9]+(?:[.-][a-z0-9-]+)+$/.test(appId))
+    if (!isDistributionAppId(appId))
         throw new Error('Invalid installation test identity.');
     const root = __KAWAIKARA_EXTERNAL_APP_INSTALL_TEST_ROOT__;
     if (!root || !path.isAbsolute(root))

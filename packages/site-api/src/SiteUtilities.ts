@@ -1,3 +1,4 @@
+import { isBlankPopupUrl, hasHttpScheme } from './TextValidation';
 import type { NewWindowPolicy } from './SiteContext';
 
 /** Defines the shared web authentication hosts constant. */
@@ -18,8 +19,8 @@ export function webPopupPolicy(url: string): NewWindowPolicy {
   // handle is returned. Electron reports that first request as an empty URL,
   // not about:blank. Denying it makes Google report "Prompt dismissed"
   // without ever rendering an authentication window.
-  if (url === '' || /^about:blank(?:[?#]|$)/i.test(url)) return 'popup';
-  return /^https?:\/\//i.test(url) ? 'popup' : 'deny';
+  if (url === '' || isBlankPopupUrl(url)) return 'popup';
+  return hasHttpScheme(url) ? 'popup' : 'deny';
 }
 
 /**
@@ -31,7 +32,7 @@ export function webAuthenticationPolicy(
   url: string,
   fallback: NewWindowPolicy = 'viewer',
 ): NewWindowPolicy {
-  if (url === '' || /^about:blank(?:[?#]|$)/i.test(url)) return 'popup';
+  if (url === '' || isBlankPopupUrl(url)) return 'popup';
   return matchesSiteUrlHost(url, WEB_AUTHENTICATION_HOSTS)
     ? 'popup'
     : fallback;

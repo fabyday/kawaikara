@@ -1,3 +1,4 @@
+const { loadSourceModule } = require('../Helpers/SourceModule.cjs');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const path = require('node:path');
@@ -5,7 +6,7 @@ const vm = require('node:vm');
 const { buildSync } = require('esbuild');
 const {
     resolveWindowsDataRootSelection,
-} = require('../../src/Main/Platform/Windows/DataLocation.ts');
+} = loadSourceModule('src/Main/Platform/Windows/DataLocation.ts');
 const product = 'Kawaikara Nightly',
     executable = 'C:\\Apps\\Kawaikara Nightly\\app.exe',
     active = 'C:\\Profiles\\Kawaikara Nightly';

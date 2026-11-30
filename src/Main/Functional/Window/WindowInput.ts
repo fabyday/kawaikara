@@ -1,3 +1,4 @@
+import { hasNativeKeyboardModifiers } from '../../../Common/KeyboardInput';
 import type { OverlayView } from '../../../Common/IPC';
 import { ownEventConnections } from './EventConnections';
 import type { Input, WebContents } from 'electron';
@@ -37,7 +38,7 @@ export function resolveWindowInput(
     if (!state.active || state.surface === 'devtools') return 'renderer';
     const down =
         input.type === 'keyDown' && !input.isAutoRepeat && !input.isComposing;
-    const plain = !input.control && !input.meta && !input.alt && !input.shift;
+    const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
     if (state.surface === 'overlay') {
         if (

@@ -1,3 +1,4 @@
+import { isDigitKeyCode, isApplePlatformName } from '../../../../Common/TextValidation';
 import {
   type KeyboardEvent
 } from 'react';
@@ -116,8 +117,8 @@ export function createAccelerator(event: KeyboardEvent<HTMLInputElement>): strin
   if (isModifierKey(event.key)) return modifiers.join('+');
 
   let key = event.key;
-  if (/^Key[A-Z]$/.test(event.code)) key = event.code.slice(3);
-  else if (/^Digit[0-9]$/.test(event.code)) key = event.code.slice(5);
+  if (isLetterKeyCode(event.code)) key = event.code.slice(3);
+  else if (isDigitKeyCode(event.code)) key = event.code.slice(5);
   else {
     const aliases: Record<string, string> = {
       ArrowLeft: 'Left',
@@ -139,5 +140,10 @@ export function isModifierKey(key: string): boolean {
 
 /** Determines whether the mac platform condition applies. */
 export function isMacPlatform(): boolean {
-  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+  return isApplePlatformName(navigator.platform);
+}
+
+/** Recognizes case-sensitive DOM letter-key codes. */
+function isLetterKeyCode(value: string): boolean {
+    return /^Key[A-Z]$/.test(value);
 }

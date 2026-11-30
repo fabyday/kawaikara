@@ -1,3 +1,4 @@
+import { isPointerOutsideBounds } from '../../../Common/PointerInput';
 import { useLayoutEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from '@kawaikara/kawai-ui';
 import '../../Styles/ExternalAppSetup.css';
@@ -50,10 +51,7 @@ export function ExternalAppSetupPanel({
                 if (event.target !== event.currentTarget) return;
                 const bounds = event.currentTarget.getBoundingClientRect();
                 if (
-                    event.clientX < bounds.left ||
-                    event.clientX > bounds.right ||
-                    event.clientY < bounds.top ||
-                    event.clientY > bounds.bottom
+                    isPointerOutsideBounds(event, bounds)
                 ) {
                     event.preventDefault();
                     event.stopPropagation();

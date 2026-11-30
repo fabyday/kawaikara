@@ -1,3 +1,4 @@
+import { isBundleIdentifier } from '../../../../Common/TextValidation';
 import type { BundleDefinition } from '@kawaikara/site-api';
 import type {
     BrowserProfileInfo,
@@ -28,7 +29,7 @@ export function createBundleBrowserProfiles(
     return (bundle.browserProfiles ?? []).map((profile) => {
         const id = profile.id.trim();
         const name = profile.name.trim();
-        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id)) {
+        if (!isBundleIdentifier(id)) {
             throw new Error(
                 `Bundle ${bundle.id} has invalid browser profile id ${id}.`,
             );

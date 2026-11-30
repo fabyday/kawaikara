@@ -70,7 +70,7 @@ export function matchVideoAccelerator(
     precision: 1,
   };
 
-  const isMac = /mac/i.test(navigator.platform);
+  const isMac = isMacPlatformName(navigator.platform);
   let needsControl = false;
   let needsMeta = false;
   let needsAlt = false;
@@ -164,4 +164,9 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   );
   if (!editable) return false;
   return !(editable instanceof HTMLInputElement && editable.type === 'range');
+}
+
+/** Recognizes the Mac platform label for playback shortcut matching. */
+function isMacPlatformName(value: string): boolean {
+    return /mac/i.test(value);
 }

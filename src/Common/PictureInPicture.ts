@@ -1,3 +1,4 @@
+import { isFiniteNumber } from './Validation';
 /** Common subtitle multiplier; original site typography is preserved at 100%. */
 export const DEFAULT_PICTURE_IN_PICTURE_SUBTITLE_SCALE = 1;
 
@@ -13,7 +14,7 @@ export const PICTURE_IN_PICTURE_SUBTITLE_SCALE_LIMITS = {
 
 /** Reject invalid persisted values and clamp finite values to the supported range. */
 export function validatePictureInPictureSubtitleScale(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (!isFiniteNumber(value)) {
     return DEFAULT_PICTURE_IN_PICTURE_SUBTITLE_SCALE;
   }
   return Math.max(
@@ -270,8 +271,7 @@ export function resolvePictureInPictureSize(
 /** Determines whether the usable aspect ratio condition applies. */
 function isUsableAspectRatio(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
+    isFiniteNumber(value) &&
     value >= 0.1 &&
     value <= 10
   );
@@ -422,10 +422,8 @@ function validateLastPlacement(
   if (
     typeof candidate.displayId !== 'string' ||
     !candidate.displayId.trim() ||
-    typeof candidate.xRatio !== 'number' ||
-    !Number.isFinite(candidate.xRatio) ||
-    typeof candidate.yRatio !== 'number' ||
-    !Number.isFinite(candidate.yRatio)
+    !isFiniteNumber(candidate.xRatio) ||
+    !isFiniteNumber(candidate.yRatio)
   ) {
     return {};
   }
@@ -438,8 +436,8 @@ function validateLastPlacement(
       xRatio: Math.min(1, Math.max(0, candidate.xRatio)),
       /** The y ratio value. */
       yRatio: Math.min(1, Math.max(0, candidate.yRatio)),
-      ...(typeof candidate.x === 'number' && Number.isFinite(candidate.x) &&
-        typeof candidate.y === 'number' && Number.isFinite(candidate.y)
+      ...(isFiniteNumber(candidate.x) &&
+        isFiniteNumber(candidate.y)
         ? { x: Math.round(candidate.x), y: Math.round(candidate.y) } : {}),
     },
   };

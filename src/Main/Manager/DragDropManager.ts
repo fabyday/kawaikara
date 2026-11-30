@@ -59,18 +59,7 @@ export class DragDropManager {
                 /** Keep the current handoff exclusive. */
                 status: 'busy',
             };
-        if (
-            !Array.isArray(value) ||
-            value.length === 0 ||
-            value.length > 256 ||
-            value.some(
-                (item) =>
-                    typeof item !== 'string' ||
-                    item.length > 32768 ||
-                    item.includes('\0') ||
-                    !path.isAbsolute(item),
-            )
-        )
+        if (!isAbsoluteFileDropBatch(value))
             return {
                 /** Malformed paths never reach Provider code. */
                 status: 'unsupported',
@@ -141,4 +130,11 @@ export class DragDropManager {
             this.pending = false;
         }
     }
+}
+
+/** Accepts bounded native paths before any Provider receives a dropped file batch. */
+function isAbsoluteFileDropBatch(value: unknown): value is string[] {
+    if (!Array.isArray(value) || value.length === 0 || value.length > 256) return false;
+    return value.every(item => typeof item === 'string' && item.length <= 32768
+        && !item.includes('\0') && path.isAbsolute(item));
 }

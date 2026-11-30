@@ -1,3 +1,4 @@
+import { isPointerOutsideBounds } from '../../../../Common/PointerInput';
 import { CopyIconButton } from '../../../Component/CopyIconButton';
 import { BrowserIcon } from '../../../Component/BrowserIcon';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -253,7 +254,7 @@ export function WebExtensionControl({
                 </AnimatePresence>
                 <dialog ref={clientDialog} className="web-extension-dialog" aria-label={messages.clientDetails}
                     onClose={() => { setSelectedClient(undefined); setCopyNotice(''); clearTimeout(copyTimer.current); }}
-                    onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); if (event.target === event.currentTarget && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) event.currentTarget.close(); }}>
+                    onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); if (event.target === event.currentTarget && (isPointerOutsideBounds(event, rect))) event.currentTarget.close(); }}>
                     <div className="web-extension-dialog-header">
                         <h2>{messages.clientDetails}</h2>
                         <Button className="web-extension-icon-button" variant="secondary" aria-label={messages.close} onClick={() => clientDialog.current?.close()}>×</Button>

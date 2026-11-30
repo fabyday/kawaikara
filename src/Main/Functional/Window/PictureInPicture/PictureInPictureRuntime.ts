@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '../../../../Common/Validation';
 import { clamp } from '../../../Math/Scalar';
 import {
     screen,
@@ -279,10 +280,8 @@ export function resolveGlobalMousePoint(input: Electron.MouseInputEvent): {
     readonly y: number;
 } {
     if (
-        typeof input.globalX === 'number' &&
-        Number.isFinite(input.globalX) &&
-        typeof input.globalY === 'number' &&
-        Number.isFinite(input.globalY)
+        isFiniteNumber(input.globalX) &&
+        isFiniteNumber(input.globalY)
     ) {
         return {
             /** The x value. */
@@ -302,8 +301,7 @@ export function parseVideoCandidate(
     const candidate = value as { score?: unknown; status?: unknown };
     if (
         (candidate.status !== 'ready' && candidate.status !== 'not-ready') ||
-        typeof candidate.score !== 'number' ||
-        !Number.isFinite(candidate.score)
+        !isFiniteNumber(candidate.score)
     ) {
         return undefined;
     }

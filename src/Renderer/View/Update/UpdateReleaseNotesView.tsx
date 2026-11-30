@@ -79,18 +79,18 @@ export function ReleaseNotesContent({ notes }: {
     <div className="update-release-notes-copy">
       {notes.split(/\r?\n/).map((line, index) => {
         const trimmed = line.trim();
-        const heading = /^#{1,6}\s+(.+)$/.exec(trimmed);
-        if (heading) return <h2 key={index}>{plainMarkdown(heading[1])}</h2>;
-        const bullet = /^[-*+]\s+(.+)$/.exec(trimmed);
+        const heading = parseMarkdownHeading(trimmed);
+        if (heading) return <h2 key={index}>{plainMarkdown(heading)}</h2>;
+        const bullet = parseMarkdownBullet(trimmed);
         if (bullet) {
           return (
             <div className="update-release-note-bullet" key={index}>
               <span aria-hidden="true">•</span>
-              <span>{plainMarkdown(bullet[1])}</span>
+              <span>{plainMarkdown(bullet)}</span>
             </div>
           );
         }
-        if (!trimmed || /^-{3,}$/.test(trimmed)) {
+        if (!trimmed || isMarkdownSeparator(trimmed)) {
           return <div className="update-release-note-space" key={index} />;
         }
         return <p key={index}>{plainMarkdown(trimmed)}</p>;
@@ -105,4 +105,19 @@ export function plainMarkdown(value: string): string {
     .replace(/\[([^\]]+)]\([^)]+\)/g, '$1')
     .replace(/[*_`~]/g, '')
     .trim();
+}
+
+/** Recognizes a release-note separator composed of at least three hyphens. */
+function isMarkdownSeparator(value: string): boolean {
+    return /^-{3,}$/.test(value);
+}
+
+/** Extracts the text of a supported Markdown heading. */
+function parseMarkdownHeading(value: string): string | undefined {
+    return /^#{1,6}\s+(.+)$/.exec(value)?.[1];
+}
+
+/** Extracts the text of an unordered Markdown list item. */
+function parseMarkdownBullet(value: string): string | undefined {
+    return /^[-*+]\s+(.+)$/.exec(value)?.[1];
 }

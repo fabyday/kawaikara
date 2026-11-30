@@ -1,8 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const {
-    resolveLocalUpdateFeed,
-} = require('../../src/Main/Functional/Update/LocalUpdateFeed.ts');
+const { loadSourceModule } = require('../Helpers/SourceModule.cjs');
+const { resolveLocalUpdateFeed } = loadSourceModule('src/Main/Functional/Update/LocalUpdateFeed.ts');
 
 test('accepts only an explicit loopback update feed', () => {
     assert.equal(resolveLocalUpdateFeed(undefined), undefined);

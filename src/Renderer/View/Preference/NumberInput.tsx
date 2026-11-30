@@ -143,7 +143,7 @@ export function NumberInput({
             }}
             onChange={(event) => {
               const next = event.currentTarget.value;
-              if (/^-?(?:\d+(?:\.\d*)?|\.\d*)?$/.test(next)) {
+              if (isDecimalInputDraft(next)) {
                 setDraft(next);
                 const candidate = Number(next);
                 const invalidRange = Boolean(
@@ -229,4 +229,9 @@ function decimalPlaces(value: number): number {
     /^(?:\d+)(?:\.(\d+))?(?:e-?(\d+))?$/i,
   ) ?? [];
   return Math.max(fraction.length, Number(exponent) || 0);
+}
+
+/** Accepts intermediate decimal edits, including an empty value, sign, or decimal point. */
+function isDecimalInputDraft(value: string): boolean {
+    return /^-?(?:\d+(?:\.\d*)?|\.\d*)?$/.test(value);
 }

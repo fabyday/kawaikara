@@ -1,3 +1,5 @@
+import { isDistributionAppId } from '../../../../Common/TextValidation';
+import { isCredentialFreeLoopbackHttpUrl } from '../../../../Common/UrlValidation';
 /** One explicit loopback fixture replaces a single Provider-declared app source for this process. */
 export interface LocalDistributionTest {
     /** Exact HTTP loopback origin; arbitrary local networks remain inaccessible. */
@@ -21,16 +23,13 @@ export function localDistributionTest(
     if (value === undefined) return undefined;
     const separator = value.indexOf('=');
     const appId = value.slice(0, separator);
-    if (separator < 1 || !/^[a-z0-9]+(?:[.-][a-z0-9-]+)+$/.test(appId))
+    if (separator < 1 || !isDistributionAppId(appId))
         throw new Error('Invalid local distribution app ID.');
     const url = new URL(value.slice(separator + 1));
     if (
-        url.protocol !== 'http:' ||
-        url.hostname !== '127.0.0.1' ||
+        !isCredentialFreeLoopbackHttpUrl(url) ||
         Number(url.port) < 1024 ||
         !url.port ||
-        url.username ||
-        url.password ||
         url.hash
     )
         throw new Error(

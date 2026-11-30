@@ -1,3 +1,4 @@
+import { isResourceIdentifier, hasWindowsDrivePrefix } from '../../../Common/TextValidation';
 import type {
     ProviderLocaleResource,
     SiteLocaleDescriptor,
@@ -82,9 +83,7 @@ export function validateProviderLocaleResource(
                         Object.fromEntries(
                             messages.map(([key, text]) => {
                                 if (
-                                    !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(
-                                        key,
-                                    )
+                                    !isResourceIdentifier(key)
                                 ) {
                                     throw new Error(
                                         `Provider locale ${locale} has invalid message key ${key}.`,
@@ -163,7 +162,7 @@ export function requireSafeRelativePath(value: unknown, field: string): string {
     if (
         normalized.includes('\\') ||
         path.posix.isAbsolute(normalized) ||
-        /^[A-Za-z]:/.test(normalized) ||
+        hasWindowsDrivePrefix(normalized) ||
         segments.some(
             (segment) => !segment || segment === '..' || segment === '.',
         )

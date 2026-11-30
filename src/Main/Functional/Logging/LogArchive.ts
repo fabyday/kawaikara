@@ -1,3 +1,7 @@
+import { isLowercaseHex256 } from '../../../Common/TextValidation';
+import { isArchiveLogPath, isLogDeviceId } from './LogValidation';
+import { isRecord, isBoundedString, isFiniteNumber } from '../../../Common/Validation';
+import { isLogRuntime } from './LogValidation';
 import { createHash, randomUUID } from 'node:crypto';
 import {
     lstat,
@@ -361,7 +365,7 @@ function validateArchiveEntryName(fileName: string): void {
     ) {
         return;
     }
-    if (/^logs\/[^/]+\.log$/i.test(fileName)) return;
+    if (isArchiveLogPath(fileName)) return;
     throw new KawaiLogArchiveError('unsafe-file');
 }
 
@@ -462,34 +466,13 @@ function requireArchiveMetadata(value: unknown): {
     /** The validated manifest file values. */
     readonly files: readonly ArchiveManifestFile[];
 } {
-    if (
-        !isRecord(value) ||
-        value.format !== 'kawaikara-log-archive' ||
-        value.schemaVersion !== 1 ||
-        !isBoundedString(value.archiveId, 80) ||
-        !isBoundedString(value.alias, 120) ||
-        typeof value.createdAt !== 'string' ||
-        !isBoundedString(value.createdAt, 80) ||
-        typeof value.deviceId !== 'string' ||
-        !/^KAWA-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(value.deviceId) ||
-        !isRecord(value.creator) ||
-        !isBoundedString(value.creator.applicationName, 120) ||
-        !isBoundedString(value.creator.version, 120) ||
-        !isReleaseChannel(value.creator.channel) ||
-        !isBoundedString(value.creator.platform, 160) ||
-        !isBoundedString(value.creator.arch, 40) ||
-        typeof value.creator.siteApiVersion !== 'number' ||
-        !Number.isFinite(value.creator.siteApiVersion) ||
-        value.creator.deviceId !== value.deviceId ||
-        !isRecord(value.creator.runtime) ||
-        !isBoundedString(value.creator.runtime.electron, 80) ||
-        !isBoundedString(value.creator.runtime.chrome, 80) ||
-        !isBoundedString(value.creator.runtime.node, 80) ||
-        !isBoundedString(value.creator.runtime.v8, 80) ||
-        !Array.isArray(value.files) ||
-        value.files.length === 0 ||
-        value.files.length > ARCHIVE_LOG_COUNT_LIMIT
-    ) {
+    if (!isRecord(value) || !isArchiveEnvelope(value)) {
+        throw new KawaiLogArchiveError('invalid-format');
+    }
+    if (!isArchiveCreator(value.creator, value.deviceId)) {
+        throw new KawaiLogArchiveError('invalid-format');
+    }
+    if (!Array.isArray(value.files) || value.files.length === 0 || value.files.length > ARCHIVE_LOG_COUNT_LIMIT) {
         throw new KawaiLogArchiveError('invalid-format');
     }
     const files = value.files.filter(isArchiveManifestFile);
@@ -511,7 +494,7 @@ function isArchiveManifestFile(value: unknown): value is ArchiveManifestFile {
     return (
         isRecord(value) &&
         typeof value.path === 'string' &&
-        /^logs\/[^/]+\.log$/i.test(value.path) &&
+        isArchiveLogPath(value.path) &&
         isBoundedString(value.originalName, 255) &&
         value.originalName.toLowerCase().endsWith('.log') &&
         typeof value.size === 'number' &&
@@ -519,7 +502,7 @@ function isArchiveManifestFile(value: unknown): value is ArchiveManifestFile {
         value.size >= 0 &&
         value.size <= ARCHIVE_LOG_SIZE_LIMIT &&
         typeof value.sha256 === 'string' &&
-        /^[a-f0-9]{64}$/.test(value.sha256)
+        isLowercaseHex256(value.sha256)
     );
 }
 
@@ -614,20 +597,35 @@ function normalizeArchiveText(value: string, maximumLength: number): string {
         .slice(0, maximumLength);
 }
 
-/** Determines whether a value is a plain record. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Determines whether a value is a bounded string. */
-function isBoundedString(
-    value: unknown,
-    maximumLength: number,
-): value is string {
-    return typeof value === 'string' && value.length <= maximumLength;
-}
-
 /** Determines whether a value is a supported release channel. */
 function isReleaseChannel(value: unknown): value is ReleaseChannel {
     return value === 'stable' || value === 'staging' || value === 'nightly';
+}
+
+/** Checks creator compatibility and device ownership before accepting archive files. */
+function isArchiveCreator(creator: unknown, deviceId: string): boolean {
+    if (!isRecord(creator)) return false;
+    const hasApplicationIdentity = isBoundedString(creator.applicationName, 120)
+        && isBoundedString(creator.version, 120)
+        && isReleaseChannel(creator.channel);
+    const hasPlatformIdentity = isBoundedString(creator.platform, 160)
+        && isBoundedString(creator.arch, 40)
+        && isFiniteNumber(creator.siteApiVersion);
+    return hasApplicationIdentity && hasPlatformIdentity
+        && creator.deviceId === deviceId && isLogRuntime(creator.runtime, 80);
+}
+
+/** Recognizes archive identity and bounded display metadata, before examining creator or files. */
+function isArchiveEnvelope(value: Record<string, unknown>): value is Record<string, unknown> & {
+    /** User-visible archive name. */
+    alias: string;
+    /** Installation identity verified against the creator. */
+    deviceId: string;
+} {
+    if (value.format !== 'kawaikara-log-archive' || value.schemaVersion !== 1) return false;
+    const hasDisplayMetadata = isBoundedString(value.archiveId, 80)
+        && isBoundedString(value.alias, 120) && isBoundedString(value.createdAt, 80);
+    const hasDeviceIdentity = typeof value.deviceId === 'string'
+        && isLogDeviceId(value.deviceId);
+    return hasDisplayMetadata && hasDeviceIdentity;
 }

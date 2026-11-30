@@ -1,0 +1,24 @@
+/** Modifier flags shared by DOM and React keyboard events. */
+type KeyboardModifiers = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+
+/** True when a DOM/React shortcut is modified; does not inspect key, repeat or composition. */
+export function hasKeyboardModifiers(event: KeyboardModifiers): boolean {
+    return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+}
+
+/** Native modifier flags without a dependency on the Electron runtime or its global types. */
+interface NativeKeyboardModifiers {
+    /** Control modifier state. */
+    readonly control: boolean;
+    /** Command/Windows modifier state. */
+    readonly meta: boolean;
+    /** Alt/Option modifier state. */
+    readonly alt: boolean;
+    /** Shift modifier state. */
+    readonly shift: boolean;
+}
+
+/** True when a native Electron shortcut is modified; does not inspect event type. */
+export function hasNativeKeyboardModifiers(input: NativeKeyboardModifiers): boolean {
+    return input.control || input.meta || input.alt || input.shift;
+}

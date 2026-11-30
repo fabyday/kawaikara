@@ -1,3 +1,5 @@
+import { isLowercaseHex256 } from '../../../Common/TextValidation';
+import { isConnectionRecordFileName } from './ConnectionValidation';
 import { createHash, randomUUID } from 'node:crypto';
 import {
     mkdir,
@@ -99,7 +101,7 @@ export async function clients(directory: string): Promise<ClientPresence[]> {
     const names = await readdir(folder).catch(() => [] as string[]);
     const result: ClientPresence[] = [];
     for (const name of names
-        .filter((name) => /^[a-f0-9-]{36}\.json$/.test(name))
+        .filter((name) => isConnectionRecordFileName(name))
         .slice(0, 64)) {
         try {
             const value = await readRecord(path.join(folder, name));
@@ -108,7 +110,7 @@ export async function clients(directory: string): Promise<ClientPresence[]> {
                 value.schemaVersion !== 1 ||
                 name !== `${value.clientId}.json` ||
                 typeof value.appId !== 'string' ||
-                !/^[a-f0-9]{64}$/.test(String(value.token)) ||
+                !isLowercaseHex256(String(value.token)) ||
                 !Number.isSafeInteger(value.pid) ||
                 Number(value.pid) < 1
             )

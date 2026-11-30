@@ -1,3 +1,4 @@
+import { isExternalLogGroupId } from '../Logging/LogValidation';
 import path from 'node:path';
 import {
     IPC_CHANNELS,
@@ -133,7 +134,7 @@ function requireOptionalLogGroupId(value: unknown): string | undefined {
     if (
         typeof value === 'string' &&
         (value === 'ungrouped' ||
-            /^LOGSET-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(value))
+            isExternalLogGroupId(value))
     ) {
         return value;
     }

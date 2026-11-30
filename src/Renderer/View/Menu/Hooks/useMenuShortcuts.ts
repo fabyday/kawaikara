@@ -1,3 +1,4 @@
+import { hasKeyboardModifiers } from '../../../../Common/KeyboardInput';
 import {
   useCallback,
   useEffect
@@ -181,8 +182,7 @@ export function useMenuShortcuts({
           moveKawaiShortcutPage(pageDirection);
           return;
         }
-        const unmodified = !event.ctrlKey && !event.metaKey &&
-          !event.altKey && !event.shiftKey;
+        const unmodified = !hasKeyboardModifiers(event);
         const siteIndex = unmodified
           ? getKawaiShortcutIndex(event.key)
           : undefined;

@@ -1,3 +1,4 @@
+import { isCredentialFreeLoopbackHttpUrl } from '../../Common/UrlValidation';
 import { stat, access } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import * as darwin from './Darwin/Browsers';
@@ -46,13 +47,7 @@ export async function openBrowser(id: string, value: string): Promise<void> {
     if (id !== 'chrome' && id !== 'firefox')
         throw new Error('Unsupported browser.');
     const url = new URL(value);
-    if (
-        url.protocol !== 'http:' ||
-        url.hostname !== '127.0.0.1' ||
-        url.username ||
-        url.password ||
-        url.pathname !== '/extension-connect'
-    )
+    if (!isExtensionPairingUrl(url))
         throw new Error('Invalid pairing URL.');
     const executable = await native.findBrowser(id);
     if (!executable) throw new Error('Browser is no longer installed.');
@@ -65,13 +60,7 @@ export async function openSelectedBrowser(
     value: string,
 ): Promise<void> {
     const url = new URL(value);
-    if (
-        url.protocol !== 'http:' ||
-        url.hostname !== '127.0.0.1' ||
-        url.pathname !== '/extension-connect' ||
-        url.username ||
-        url.password
-    )
+    if (!isExtensionPairingUrl(url))
         throw new Error('Invalid pairing URL.');
     const info = await stat(application);
     if (process.platform === 'darwin') {
@@ -88,4 +77,9 @@ export async function openSelectedBrowser(
             await access(application, constants.X_OK);
     }
     await native.openBrowser(application, url.href);
+}
+
+/** Pairing always uses the dedicated path on the credential-free loopback host. */
+function isExtensionPairingUrl(url: URL): boolean {
+    return isCredentialFreeLoopbackHttpUrl(url) && url.pathname === '/extension-connect';
 }

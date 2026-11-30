@@ -1,3 +1,4 @@
+import { isConnectionInstanceId, isLowercaseHex256 } from '../../../Common/TextValidation';
 import {
     clients,
     isRevoked,
@@ -157,7 +158,7 @@ export class DevelopmentConnection {
             const stored = JSON.parse(await readFile(this.stateFile, 'utf8'));
             if (
                 typeof stored.hostId !== 'string' ||
-                !/^[a-f0-9-]{36}$/.test(stored.hostId) ||
+                !isConnectionInstanceId(stored.hostId) ||
                 !stored.bindings ||
                 typeof stored.bindings !== 'object'
             )
@@ -165,8 +166,8 @@ export class DevelopmentConnection {
             for (const binding of Object.values(stored.bindings) as Binding[]) {
                 if (
                     !binding ||
-                    !/^[a-f0-9-]{36}$/.test(binding.clientId) ||
-                    !/^[a-f0-9]{64}$/.test(binding.key)
+                    !isConnectionInstanceId(binding.clientId) ||
+                    !isLowercaseHex256(binding.key)
                 )
                     throw new Error('Invalid development binding.');
             }
@@ -401,9 +402,9 @@ export class DevelopmentConnection {
             typeof appId !== 'string' ||
             !this.appIds.has(appId) ||
             typeof clientId !== 'string' ||
-            !/^[a-f0-9-]{36}$/.test(clientId) ||
+            !isConnectionInstanceId(clientId) ||
             typeof key !== 'string' ||
-            !/^[a-f0-9]{64}$/.test(key)
+            !isLowercaseHex256(key)
         )
             throw new Error('Invalid identity.');
         await this.reconcile();
@@ -491,7 +492,7 @@ export class DevelopmentConnection {
         if (route === '/icon' && this.iconCache) {
             if (
                 typeof value.iconHash !== 'string' ||
-                !/^[a-f0-9]{64}$/.test(value.iconHash) ||
+                !isLowercaseHex256(value.iconHash) ||
                 typeof value.png !== 'string'
             )
                 throw new Error('Invalid icon payload.');

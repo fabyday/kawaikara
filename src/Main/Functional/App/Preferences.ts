@@ -1,3 +1,5 @@
+import { isBundleIdentifier, isProviderIdentifier, hasHttpsScheme } from '../../../Common/TextValidation';
+import { isFiniteNumber } from '../../../Common/Validation';
 import { clamp } from '../../Math/Scalar';
 import {
     DEFAULT_APP_WINDOW,
@@ -288,7 +290,7 @@ function resolveGraphicsMode(value: unknown, source?: unknown): GraphicsMode {
 
 /** Validates the video overlay hide seconds. */
 function validateVideoOverlayHideSeconds(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
+    if (!isFiniteNumber(value)) {
         return DEFAULT_PREFERENCES.videoOverlayHideSeconds;
     }
     return clamp(Math.round(value * 10) / 10, 0.5, 30);
@@ -296,7 +298,7 @@ function validateVideoOverlayHideSeconds(value: unknown): number {
 
 /** Validates the video volume. */
 function validateVideoVolume(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
+    if (!isFiniteNumber(value)) {
         return DEFAULT_PREFERENCES.videoVolume;
     }
     return clamp(Math.round(value), 0, 100);
@@ -334,7 +336,7 @@ function isAppTheme(value: unknown): value is AppTheme {
 
 /** Validates the video seek seconds. */
 function validateVideoSeekSeconds(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
+    if (!isFiniteNumber(value)) {
         return DEFAULT_VIDEO_SEEK_SECONDS;
     }
     return Math.min(
@@ -374,7 +376,7 @@ function validateBrowserProfiles(
         if (
             !id ||
             ids.has(id) ||
-            !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) ||
+            !isBundleIdentifier(id) ||
             !name ||
             name.length > 80
         ) {
@@ -415,7 +417,7 @@ function validateProviderSettings(
         200,
     )) {
         if (
-            !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(providerId) ||
+            !isProviderIdentifier(providerId) ||
             !rawSettings ||
             typeof rawSettings !== 'object' ||
             Array.isArray(rawSettings)
@@ -427,12 +429,12 @@ function validateProviderSettings(
             0,
             100,
         )) {
-            if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(key)) continue;
+            if (!isProviderIdentifier(key)) continue;
             if (
                 setting === null ||
                 typeof setting === 'boolean' ||
                 typeof setting === 'string' ||
-                (typeof setting === 'number' && Number.isFinite(setting))
+                (isFiniteNumber(setting))
             ) {
                 settings[key] = setting;
             } else if (Array.isArray(setting)) {
@@ -460,7 +462,7 @@ function validateProviderSettings(
                                 : undefined;
                         const imageUrl =
                             typeof candidate.imageUrl === 'string' &&
-                            /^https:\/\//i.test(candidate.imageUrl)
+                            hasHttpsScheme(candidate.imageUrl)
                                 ? candidate.imageUrl.slice(0, 2_048)
                                 : undefined;
                         if (!id || id.length > 256 || seen.has(id)) return [];

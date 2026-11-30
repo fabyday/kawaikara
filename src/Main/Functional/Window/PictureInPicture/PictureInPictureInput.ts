@@ -1,3 +1,4 @@
+import { hasNativeKeyboardModifiers } from '../../../../Common/KeyboardInput';
 import type { UnifiedPictureInPictureState } from './PictureInPictureRuntime';
 import {
     isPointInside,
@@ -137,10 +138,7 @@ export function createPictureInPictureInputListener(
             input.type === 'keyDown' &&
             !input.isAutoRepeat &&
             !input.isComposing &&
-            !input.control &&
-            !input.meta &&
-            !input.alt &&
-            !input.shift &&
+            !hasNativeKeyboardModifiers(input) &&
             input.key.toLowerCase() === 'escape'
         ) {
             event.preventDefault();

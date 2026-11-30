@@ -1,3 +1,4 @@
+import { isLogDeviceId } from './LogValidation';
 import { KAWAIKARA_SITE_API_VERSION } from '@kawaikara/site-api';
 import { app } from 'electron';
 import { randomUUID } from 'node:crypto';
@@ -20,7 +21,7 @@ export function getOrCreateLogDeviceId(): string {
             isRecord(parsed) &&
             parsed.schemaVersion === 1 &&
             typeof parsed.deviceId === 'string' &&
-            /^KAWA-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(parsed.deviceId)
+            isLogDeviceId(parsed.deviceId)
         ) {
             return parsed.deviceId;
         }

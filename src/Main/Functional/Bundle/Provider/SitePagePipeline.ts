@@ -1,3 +1,4 @@
+import { isInjectionIdentifier } from '../../../../Common/TextValidation';
 import type { WebContents } from 'electron';
 import type {
     Disposable,
@@ -135,7 +136,7 @@ export function createSitePagePipeline(
         /** The register value. */
         register: (injection) => {
             getWebContents();
-            if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,511}$/.test(injection.id)) {
+            if (!isInjectionIdentifier(injection.id)) {
                 throw new Error(
                     `Invalid site page injection id: ${injection.id}`,
                 );

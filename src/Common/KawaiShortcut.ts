@@ -1,3 +1,4 @@
+import { isFiniteNumber } from './Validation';
 /** Defines the default Kawai Shortcut selection window in seconds. */
 export const DEFAULT_KAWAI_SHORTCUT_DELAY_SECONDS = 1;
 
@@ -26,7 +27,7 @@ export function getKawaiShortcutIndex(key: string): number | undefined {
 
 /** Validates the Kawai Shortcut selection window. */
 export function validateKawaiShortcutDelaySeconds(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (!isFiniteNumber(value)) {
     return DEFAULT_KAWAI_SHORTCUT_DELAY_SECONDS;
   }
   return Math.min(

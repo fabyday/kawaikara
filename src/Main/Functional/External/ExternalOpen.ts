@@ -98,7 +98,7 @@ export function parseExternalVideoFile(
             : value;
         if (
             !path.isAbsolute(filename) ||
-            /^\\\\[?.]\\/.test(filename) ||
+            isWindowsDevicePath(filename) ||
             !isVideoPath(filename)
         )
             return undefined;
@@ -111,4 +111,9 @@ export function parseExternalVideoFile(
     } catch {
         return undefined;
     }
+}
+
+/** Detects Windows device namespace paths excluded from external video opening. */
+function isWindowsDevicePath(value: string): boolean {
+    return /^\\\\[?.]\\/.test(value);
 }

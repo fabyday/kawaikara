@@ -1,3 +1,4 @@
+import { isExternalLogGroupId } from './LogValidation';
 import { shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -362,7 +363,7 @@ async function readExternalGroupMetadata(
             !isRecord(value) ||
             value.schemaVersion !== 1 ||
             typeof value.id !== 'string' ||
-            !/^LOGSET-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(value.id) ||
+            !isExternalLogGroupId(value.id) ||
             typeof value.alias !== 'string' ||
             value.alias.length > 120 ||
             !Array.isArray(value.sourceDeviceIds) ||
@@ -411,12 +412,12 @@ function compareLogFileSummaries(
     right: ApplicationLogFileSummary,
 ): number {
     if (left.active !== right.active) return left.active ? -1 : 1;
-    const leftName = /^(\d{4}-\d{2}-\d{2})-(\d+)\.log$/i.exec(left.fileName);
-    const rightName = /^(\d{4}-\d{2}-\d{2})-(\d+)\.log$/i.exec(right.fileName);
+    const leftName = parseDatedLogFileName(left.fileName);
+    const rightName = parseDatedLogFileName(right.fileName);
     if (leftName && rightName) {
-        const dateComparison = rightName[1].localeCompare(leftName[1]);
+        const dateComparison = rightName.date.localeCompare(leftName.date);
         if (dateComparison !== 0) return dateComparison;
-        return Number(rightName[2]) - Number(leftName[2]);
+        return rightName.index - leftName.index;
     }
     return right.modifiedAt.localeCompare(left.modifiedAt);
 }
@@ -493,9 +494,7 @@ export async function removeEmptyExternalGroupDirectory(
     const resolvedRoot = path.resolve(externalRoot);
     if (
         path.dirname(resolvedDirectory) !== resolvedRoot ||
-        !/^LOGSET-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(
-            path.basename(resolvedDirectory),
-        )
+        !isExternalLogGroupId(path.basename(resolvedDirectory))
     ) {
         throw new Error(
             'Refusing to remove an unexpected external log directory.',
@@ -570,4 +569,20 @@ export async function openLogDirectory(
     await mkdir(directory, { recursive: true });
     const error = await shell.openPath(directory);
     if (error) throw new Error(error);
+}
+
+/** Extracts chronological and numeric sort keys from a rotated log filename. */
+function parseDatedLogFileName(value: string): {
+    /** ISO date label used for lexical ordering. */
+    date: string;
+    /** Rotation number within the date. */
+    index: number;
+} | undefined {
+    const match = /^(\d{4}-\d{2}-\d{2})-(\d+)\.log$/i.exec(value);
+    return match ? {
+        /** ISO date label from the filename. */
+        date: match[1],
+        /** Numeric rotation suffix. */
+        index: Number(match[2]),
+    } : undefined;
 }

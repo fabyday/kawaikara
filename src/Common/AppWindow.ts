@@ -1,3 +1,4 @@
+import { isFiniteNumber } from './Validation';
 /** Startup presets retained from the original main-branch window manager. */
 export const APP_WINDOW_SIZE_PRESETS = [
     {
@@ -164,10 +165,8 @@ export function validateAppWindowLastPosition(
     if (
         typeof candidate.displayId !== 'string' ||
         !candidate.displayId.trim() ||
-        typeof candidate.x !== 'number' ||
-        !Number.isFinite(candidate.x) ||
-        typeof candidate.y !== 'number' ||
-        !Number.isFinite(candidate.y)
+        !isFiniteNumber(candidate.x) ||
+        !isFiniteNumber(candidate.y)
     )
         return undefined;
     return {
@@ -177,11 +176,9 @@ export function validateAppWindowLastPosition(
         x: Math.round(candidate.x),
         /** The y value. */
         y: Math.round(candidate.y),
-        ...(typeof candidate.width === 'number' &&
-        Number.isFinite(candidate.width) &&
+        ...(isFiniteNumber(candidate.width) &&
         candidate.width > 0 &&
-        typeof candidate.height === 'number' &&
-        Number.isFinite(candidate.height) &&
+        isFiniteNumber(candidate.height) &&
         candidate.height > 0
             ? {
                   width: Math.round(candidate.width),
@@ -361,7 +358,7 @@ function clampDimension(
     min: number,
     max: number,
 ): number {
-    return typeof value === 'number' && Number.isFinite(value)
+    return isFiniteNumber(value)
         ? Math.min(max, Math.max(min, Math.round(value)))
         : fallback;
 }

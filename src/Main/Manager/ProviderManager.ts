@@ -1,3 +1,4 @@
+import { hasHttpScheme } from '../../Common/TextValidation';
 import { listProviderExternalApps } from '../Functional/Bundle/Provider/ProviderCatalog';
 import type { ExternalAppCookie } from '../Functional/ExternalApps/ExternalAppAdapter';
 import type { ExternalAppManager } from './ExternalAppManager';
@@ -591,7 +592,7 @@ export class ProviderManager {
             ) {
                 const address = this.getCurrentAddress();
                 await this.loadSite(siteId);
-                if (address && /^https?:\/\//i.test(address)) {
+                if (address && hasHttpScheme(address)) {
                     try {
                         await this.currentProviderContext().viewer.loadURL(
                             address,

@@ -1,3 +1,4 @@
+import { isProviderActionIdentifier, hasHttpsScheme, containsLineBreak } from '../../../../Common/TextValidation';
 import type {
     Disposable,
     NewWindowPolicy,
@@ -341,7 +342,7 @@ export class ProviderSiteHost {
                             'Site action URLs require script-injection permission.',
                         );
                     }
-                    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(action)) {
+                    if (!isProviderActionIdentifier(action)) {
                         throw new Error(`Invalid site action: ${action}`);
                     }
                     return `kawaikara-action://invoke/${encodeURIComponent(action)}`;
@@ -604,7 +605,7 @@ export class ProviderSiteHost {
                 return;
             }
             const identity = this.siteBrowserIdentity;
-            const https = /^https:\/\//i.test(details.url);
+            const https = hasHttpsScheme(details.url);
             const applies = https && identity &&
                 (!identity.requestHosts?.length || matchesSiteUrlHost(details.url, identity.requestHosts));
             let requestHeaders = details.requestHeaders;
@@ -767,7 +768,7 @@ export class ProviderSiteHost {
         if (
             options.requestHosts?.some(
                 (host) =>
-                    !/^[a-z0-9.-]+$/i.test(host) ||
+                    !hasRequestHostCharacters(host) ||
                     host.startsWith('.') ||
                     host.endsWith('.'),
             )
@@ -796,7 +797,7 @@ export class ProviderSiteHost {
             options.clientHints === undefined || options.clientHints === 'auto'
                 ? createChromiumClientHints(requestUserAgent ?? '')
                 : options.clientHints;
-        if (clientHints && /[\r\n]/.test(clientHints)) {
+        if (clientHints && containsLineBreak(clientHints)) {
             throw new Error('Browser identity contains invalid Client Hints.');
         }
         const identity: NonNullable<ProviderSiteHost['siteBrowserIdentity']> = {
@@ -963,4 +964,9 @@ function isUserNavigableHistoryUrl(value: string): boolean {
     } catch {
         return false;
     }
+}
+
+/** Recognizes literal request host characters before host matching. */
+function hasRequestHostCharacters(value: string): boolean {
+    return /^[a-z0-9.-]+$/i.test(value);
 }

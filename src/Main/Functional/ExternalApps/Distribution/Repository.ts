@@ -1,3 +1,4 @@
+import { isDistributionCacheFileName } from '../ConnectionValidation';
 import { rasterDimensions } from './RasterBounds';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -133,7 +134,7 @@ export class DistributionRepository {
             }
             // Bound disk usage even when many unrelated URLs are inspected.
             const entries = (await readdir(this.directory)).filter((name) =>
-                /^[a-f0-9]{64}\.json$/.test(name),
+                isDistributionCacheFileName(name),
             );
             for (const name of entries
                 .filter((name) => path.join(this.directory, name) !== filename)

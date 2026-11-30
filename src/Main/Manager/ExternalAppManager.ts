@@ -177,22 +177,15 @@ export class ExternalAppManager implements ExternalApps {
             appId,
             resource?.provider?.id,
         );
-        if (
-            !registration ||
-            (resource?.provider &&
-                !registration.providers?.find(
-                    (item) => item.providerId === resource.provider!.id,
-                )?.enabled) ||
-            action.permissions.some(
-                (id) =>
-                    !once.includes(id) &&
-                    !this.permissions.allows(
-                        adapter.descriptor,
-                        id,
-                        resource?.provider?.id,
-                    ),
-            )
-        )
+        /** Rechecks Provider enablement and grants against the latest registration after each await. */
+        const hasInvocationPermission = (candidate: import('../../Common/ExternalApps').ExternalAppRegistration | undefined): boolean => {
+            if (!candidate) return false;
+            const providerId = resource?.provider?.id;
+            if (resource?.provider && !candidate.providers?.find(item => item.providerId === providerId)?.enabled) return false;
+            return action.permissions.every(id => once.includes(id)
+                || this.permissions.allows(adapter.descriptor, id, providerId));
+        };
+        if (!hasInvocationPermission(registration))
             return {
                 /** Whether the adapter accepted this function invocation. */
                 accepted: false,
@@ -216,20 +209,7 @@ export class ExternalAppManager implements ExternalApps {
             this.permissions.epoch(appId) !== epoch ||
             this.permissions.resourceEpoch(appId, resource?.provider?.id) !==
                 resourceEpoch ||
-            !current ||
-            (resource?.provider &&
-                !current.providers?.find(
-                    (item) => item.providerId === resource.provider!.id,
-                )?.enabled) ||
-            action.permissions.some(
-                (id) =>
-                    !once.includes(id) &&
-                    !this.permissions.allows(
-                        adapter.descriptor,
-                        id,
-                        resource?.provider?.id,
-                    ),
-            )
+            !hasInvocationPermission(current)
         )
             return {
                 /** Whether the adapter accepted this function invocation. */

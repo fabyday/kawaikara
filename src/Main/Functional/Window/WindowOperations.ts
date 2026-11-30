@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '../../../Common/Validation';
 import type { SiteCookieStore } from '@kawaikara/site-api';
 import {
     type BrowserWindow,
@@ -374,7 +375,7 @@ export function handleNativeEditingShortcut(
 
 /** Normalizes the video dimension. */
 export function normalizeVideoDimension(value: unknown): number {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0
+    return isFiniteNumber(value) && value > 0
         ? Math.round(value)
         : 0;
 }

@@ -1,3 +1,4 @@
+import { hasKeyboardModifiers } from '../../../../Common/KeyboardInput';
 import {
   useState,
   type KeyboardEvent
@@ -35,10 +36,7 @@ export function ShortcutRecorder({
 
     if (
       (event.key === 'Backspace' || event.key === 'Delete') &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.shiftKey
+      !hasKeyboardModifiers(event)
     ) {
       setPreview('');
       onChange('');

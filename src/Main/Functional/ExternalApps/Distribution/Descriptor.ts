@@ -1,3 +1,4 @@
+import { isDistributionAppId } from '../../../../Common/TextValidation';
 import type {
     DistributionConnection,
     DistributionFormat,
@@ -112,7 +113,7 @@ export function parseDistribution(
     const id = text(item.id, 160);
     if (
         item.schemaVersion !== 1 ||
-        !/^[a-z0-9]+(?:[.-][a-z0-9-]+)+$/.test(id) ||
+        !isDistributionAppId(id) ||
         (expectedId && expectedId !== id)
     )
         throw new Error('Unsupported distribution identity or schema.');
@@ -146,7 +147,7 @@ export function parseDistribution(
                     'tar.gz',
                 ].includes(String(candidate.format)) ||
                 typeof candidate.sha256 !== 'string' ||
-                !/^[a-f\d]{64}$/i.test(candidate.sha256)
+                !isArtifactSha256(candidate.sha256)
             )
                 throw new Error('Invalid distribution artifact.');
             artifact = {
@@ -220,4 +221,9 @@ export function distributionAction(
     return target.guideUrl || descriptor.guideUrl || descriptor.homepage
         ? 'guide'
         : 'unsupported';
+}
+
+/** Recognizes case-insensitive artifact digests; connection secrets use a different lowercase-only policy. */
+function isArtifactSha256(value: string): boolean {
+    return /^[a-f\d]{64}$/i.test(value);
 }

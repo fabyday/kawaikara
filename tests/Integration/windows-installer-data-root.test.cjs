@@ -1,3 +1,4 @@
+const { loadSourceModule } = require('../Helpers/SourceModule.cjs');
 const { getTestTempRoot } = require('../Helpers/Paths.cjs');
 const assert = require('node:assert/strict');
 const {
@@ -11,7 +12,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const {
     readWindowsDataRoot,
-} = require('../../src/Main/Platform/Windows/DataLocation.ts');
+} = loadSourceModule('src/Main/Platform/Windows/DataLocation.ts');
 const projectRoot = path.resolve(__dirname, '../..');
 const fixtureRoot = mkdtempSync(
     path.join(getTestTempRoot(), 'kawaikara-installer-test-'),

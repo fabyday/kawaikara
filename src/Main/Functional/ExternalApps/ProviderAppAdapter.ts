@@ -1,3 +1,4 @@
+import { isIntegrationProtocol } from './ConnectionValidation';
 import type { ExternalAppIntegration } from '@kawaikara/site-api';
 import type { ExternalAppAdapter } from './ExternalAppAdapter';
 import type { DevelopmentConnection } from './DevelopmentConnection';
@@ -8,7 +9,7 @@ import { validateExternalAppDescriptor } from './ExternalAppPermissions';
 /** Validates the data boundary before any Provider integration is registered. */
 export function validateExternalAppIntegration(integration: ExternalAppIntegration): void {
     validateExternalAppDescriptor(integration.descriptor);
-    if (!/^[a-z][a-z0-9.-]{2,79}$/.test(integration.protocol) ||
+    if (!isIntegrationProtocol(integration.protocol) ||
         ['http', 'https', 'file', 'data', 'javascript', 'mailto', 'tel', 'ftp', 'ssh', 'smb'].includes(integration.protocol) ||
         typeof integration.createLaunchUrl !== 'function' ||
         (integration.onEvent !== undefined && typeof integration.onEvent !== 'function'))

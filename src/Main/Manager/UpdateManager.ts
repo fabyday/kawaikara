@@ -604,11 +604,14 @@ function getUpdaterErrorCode(reason: unknown): string | undefined {
     if (
         'message' in reason &&
         typeof reason.message === 'string' &&
-        /code signature.*(?:did not pass validation|could not|invalid)|failed to satisfy specified code requirement/i.test(
-            reason.message,
-        )
+        isCodeSignatureFailure(reason.message)
     ) {
         return 'ERR_UPDATER_INVALID_SIGNATURE';
     }
     return undefined;
+}
+
+/** Recognizes updater errors caused by application signature validation. */
+function isCodeSignatureFailure(value: string): boolean {
+    return /code signature.*(?:did not pass validation|could not|invalid)|failed to satisfy specified code requirement/i.test(value);
 }

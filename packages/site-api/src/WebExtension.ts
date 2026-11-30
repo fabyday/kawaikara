@@ -1,3 +1,4 @@
+import { isBrowserLocaleKey, isBrowserClassList, isBrowserProviderId, isBrowserProviderHost, isProviderIcon } from './TextValidation';
 /** Loopback discovery ports; catalogs and credentials are never included in discovery. */
 export const WEB_EXTENSION_DISCOVERY_PORTS = [43821, 43822, 43823, 43824, 43825, 43826, 43827, 43828, 43829, 43830] as const;
 
@@ -135,64 +136,86 @@ export function webExtensionItemTitle(item: WebExtensionLabel, locale: string): 
 }
 
 /** Accepts only records, excluding null and arrays. */
-function record(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** Restricts externally supplied field names. */
-function fields(value: unknown, keys: readonly string[]): asserts value is Record<string, unknown> {
-    if (!record(value) || Object.keys(value).some(key => !keys.includes(key))) throw new Error('Unsupported browser fields.');
+function assertSupportedBrowserFields(value: unknown, keys: readonly string[]): asserts value is Record<string, unknown> {
+    if (!isRecord(value) || Object.keys(value).some(key => !keys.includes(key))) throw new Error('Unsupported browser fields.');
 }
 
 /** Stable identifiers are data, never executable source. */
-function identity(value: unknown): value is string {
+function isBrowserActionId(value: unknown): value is string {
     return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 }
 
 /** Validates a plain-text UI label. */
-function label(value: unknown): boolean {
+function isBrowserLabel(value: unknown): boolean {
     return typeof value === 'string' && Boolean(value.trim()) && value.length <= 200;
 }
 
 /** Checks optional localized labels without allowing executable or unknown values. */
 function validateTranslations(value: unknown): void {
-    if (value !== undefined && (!record(value)
-        || Object.entries(value).some(([key, text]) => !/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(key) || !label(text))))
+    if (value !== undefined && (!isRecord(value)
+        || Object.entries(value).some(([key, text]) => !isBrowserLocaleKey(key) || !isBrowserLabel(text))))
         throw new Error('Invalid browser translations.');
 }
 
+/** Recognizes the browser context names supported by the adapter contract. */
+function isSupportedBrowserContext(value: unknown): boolean {
+    return typeof value === 'string'
+        && ['page', 'video', 'link', 'selection', 'image', 'audio'].includes(value);
+}
+
+/** Detects repeated contexts within one browser menu entry. */
+function hasDuplicateBrowserContexts(contexts: readonly unknown[]): boolean {
+    return new Set(contexts).size !== contexts.length;
+}
+
+/** Link actions use the target URL and cannot share an entry with page-based contexts. */
+function mixesLinkWithOtherContexts(contexts: readonly unknown[]): boolean {
+    return contexts.includes('link') && contexts.length !== 1;
+}
+
+/** Accepts a nonempty list of supported, unique contexts with link entries kept separate. */
+function isValidBrowserContexts(value: unknown): value is WebExtensionContextItem['contexts'] {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    if (hasDuplicateBrowserContexts(value)) return false;
+    if (mixesLinkWithOtherContexts(value)) return false;
+    return value.every(isSupportedBrowserContext);
+}
+
 /** Rejects executable content and undeclared action or setting references. */
-function validateItems(value: unknown, descriptor: WebExtensionDescriptor, context: boolean): void {
+function validateItems(value: unknown, descriptor: WebExtensionDescriptor, requiresBrowserContexts: boolean): void {
     if (!Array.isArray(value)) throw new Error('Invalid browser items.');
     const ids = new Set<string>();
     for (const item of value) {
-        fields(item, ['id', 'action', 'title', 'translations', 'when', ...(context ? ['contexts'] : [])]);
-        if (!identity(item.id) || ids.has(item.id) || typeof item.action !== 'string'
-            || !descriptor.actions.includes(item.action) || !label(item.title)
+        assertSupportedBrowserFields(item, ['id', 'action', 'title', 'translations', 'when', ...(requiresBrowserContexts ? ['contexts'] : [])]);
+        if (!isBrowserActionId(item.id) || ids.has(item.id) || typeof item.action !== 'string'
+            || !descriptor.actions.includes(item.action) || !isBrowserLabel(item.title)
             || (item.when !== undefined && !descriptor.settings?.some(setting => setting.id === item.when)))
             throw new Error('Invalid browser item.');
         ids.add(item.id);
         validateTranslations(item.translations);
-        if (context && (!Array.isArray(item.contexts) || !item.contexts.length
-            || new Set(item.contexts).size !== item.contexts.length
-            || item.contexts.some(entry => !['page', 'video', 'link', 'selection', 'image', 'audio'].includes(entry))
-            || (item.contexts.includes('link') && item.contexts.length !== 1)))
+        if (requiresBrowserContexts && !isValidBrowserContexts(item.contexts)) {
             throw new Error('Invalid browser contexts.');
+        }
     }
 }
 
 /** Shared validation at both ends of the connected adapter contract. */
 export function validateWebExtensionDescriptor(value: unknown): asserts value is WebExtensionDescriptor {
-    fields(value, ['version', 'actions', 'actionDefinitions', 'settings', 'contextMenus', 'toolbarAction', 'domActions']);
+    assertSupportedBrowserFields(value, ['version', 'actions', 'actionDefinitions', 'settings', 'contextMenus', 'toolbarAction', 'domActions']);
     if (value.version !== 2 || !Array.isArray(value.actions) || !value.actions.length
-        || value.actions.some(action => !identity(action)) || new Set(value.actions).size !== value.actions.length
-        || !record(value.actionDefinitions) || Object.keys(value.actionDefinitions).length !== value.actions.length)
+        || value.actions.some(action => !isBrowserActionId(action)) || new Set(value.actions).size !== value.actions.length
+        || !isRecord(value.actionDefinitions) || Object.keys(value.actionDefinitions).length !== value.actions.length)
         throw new Error('Unsupported browser descriptor.');
     for (const action of value.actions) {
         const definition = value.actionDefinitions[action];
-        fields(definition, ['title', 'translations', 'handler', 'clipboard']);
+        assertSupportedBrowserFields(definition, ['title', 'translations', 'handler', 'clipboard']);
         validateTranslations(definition.translations);
-        if (!label(definition.title) || !['open', 'download', 'share-link', 'provider'].includes(definition.handler as string)
+        if (!isBrowserLabel(definition.title) || !['open', 'download', 'share-link', 'provider'].includes(definition.handler as string)
             || (definition.clipboard !== undefined && typeof definition.clipboard !== 'boolean')
             || (definition.handler === 'share-link' && definition.clipboard !== true))
             throw new Error('Invalid desktop action definition.');
@@ -201,9 +224,9 @@ export function validateWebExtensionDescriptor(value: unknown): asserts value is
         if (!Array.isArray(value.settings)) throw new Error('Invalid browser settings.');
         const ids = new Set<string>();
         for (const setting of value.settings) {
-            fields(setting, ['id', 'title', 'translations', 'defaultValue']);
+            assertSupportedBrowserFields(setting, ['id', 'title', 'translations', 'defaultValue']);
             validateTranslations(setting.translations);
-            if (!identity(setting.id) || ids.has(setting.id) || !label(setting.title) || typeof setting.defaultValue !== 'boolean')
+            if (!isBrowserActionId(setting.id) || ids.has(setting.id) || !isBrowserLabel(setting.title) || typeof setting.defaultValue !== 'boolean')
                 throw new Error('Invalid browser setting.');
             ids.add(setting.id);
         }
@@ -215,8 +238,8 @@ export function validateWebExtensionDescriptor(value: unknown): asserts value is
         if (!Array.isArray(value.domActions)) throw new Error('Invalid DOM actions.');
         const ids = new Set<string>();
         for (const menu of value.domActions) {
-            fields(menu, ['id', 'event', 'requireVideo', 'items', 'placement', 'trigger', 'target', 'close', 'layout', 'itemClass', 'iconText', 'iconClass', 'labelClass', 'contentClass', 'buttonClass']);
-            if (!identity(menu.id) || ids.has(menu.id) || !['contextmenu', 'click'].includes(menu.event as string)
+            assertSupportedBrowserFields(menu, ['id', 'event', 'requireVideo', 'items', 'placement', 'trigger', 'target', 'close', 'layout', 'itemClass', 'iconText', 'iconClass', 'labelClass', 'contentClass', 'buttonClass']);
+            if (!isBrowserActionId(menu.id) || ids.has(menu.id) || !['contextmenu', 'click'].includes(menu.event as string)
                 || !['menu-item', 'button-list'].includes(menu.layout as string)
                 || (menu.placement !== undefined && !['prepend', 'append'].includes(menu.placement as string))
                 || (menu.requireVideo !== undefined && typeof menu.requireVideo !== 'boolean'))
@@ -229,7 +252,7 @@ export function validateWebExtensionDescriptor(value: unknown): asserts value is
             }
             for (const key of ['itemClass', 'iconClass', 'labelClass', 'contentClass', 'buttonClass']) {
                 if ((key === 'itemClass' || menu[key] !== undefined)
-                    && (typeof menu[key] !== 'string' || menu[key].length > 200 || !/^[a-zA-Z0-9_ -]*$/.test(menu[key])))
+                    && (typeof menu[key] !== 'string' || menu[key].length > 200 || !isBrowserClassList(menu[key])))
                     throw new Error('Invalid DOM class.');
             }
         }
@@ -241,15 +264,14 @@ export function validateWebExtensionProviders(value: unknown): asserts value is 
     if (!Array.isArray(value)) throw new Error('Invalid browser catalog.');
     const ids = new Set<string>();
     for (const entry of value) {
-        if (!record(entry)) throw new Error('Invalid browser Provider.');
+        if (!isRecord(entry)) throw new Error('Invalid browser Provider.');
         const { id, title, domains, icon, ...descriptor } = entry;
-        if (typeof id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/.test(id) || ids.has(id)
-            || !label(title) || !Array.isArray(domains) || !domains.length || domains.length > 40
+        if (typeof id !== 'string' || !isBrowserProviderId(id) || ids.has(id)
+            || !isBrowserLabel(title) || !Array.isArray(domains) || !domains.length || domains.length > 40
             || domains.some(host => typeof host !== 'string' || host.length > 253
-                || !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)))
+                || !isBrowserProviderHost(host)))
             throw new Error('Invalid browser Provider.');
-        if (icon !== undefined && (typeof icon !== 'string' || icon.length > 262144
-            || !/^(?:https:\/\/[^\s]+|data:image\/(?:png|jpeg|webp|gif|svg\+xml|x-icon|vnd.microsoft.icon)[;,])/i.test(icon)))
+        if (icon !== undefined && !isProviderIcon(icon))
             throw new Error('Invalid Provider icon.');
         ids.add(id);
         validateWebExtensionDescriptor(descriptor);
@@ -258,7 +280,7 @@ export function validateWebExtensionProviders(value: unknown): asserts value is 
 
 /** Validates browser-selected values and applies Provider defaults. */
 export function webExtensionSettings(provider: WebExtensionDescriptor, value: unknown): Record<string, boolean> {
-    if (!record(value) || Object.keys(value).some(key => !provider.settings?.some(setting => setting.id === key))
+    if (!isRecord(value) || Object.keys(value).some(key => !provider.settings?.some(setting => setting.id === key))
         || Object.values(value).some(entry => typeof entry !== 'boolean')) throw new Error('Invalid Provider settings.');
     return Object.fromEntries((provider.settings || []).map(setting => [setting.id, value[setting.id] ?? setting.defaultValue])) as Record<string, boolean>;
 }
@@ -318,7 +340,7 @@ export function validateWebExtensionBrowserResult(value: unknown, clipboardAllow
   ok: true;
   /** The clipboard value. */
   clipboard?: string } {
-    fields(value, ['ok', 'clipboard']);
+    assertSupportedBrowserFields(value, ['ok', 'clipboard']);
     if (value.ok !== true || (value.clipboard !== undefined && (!clipboardAllowed || typeof value.clipboard !== 'string' || value.clipboard.length > 16384)))
         throw new Error('Invalid browser action result.');
 }

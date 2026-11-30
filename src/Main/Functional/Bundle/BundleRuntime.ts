@@ -1,3 +1,4 @@
+import { hasWindowsDrivePrefix } from '../../../Common/TextValidation';
 import { readJsonFile } from '../Files/JsonFile';
 import { getLocaleMessages } from '../Localization/Locale';
 import { app, net } from 'electron';
@@ -159,7 +160,7 @@ export function validateArchiveEntryPath(value: string): void {
         value.includes('\\') ||
         value.includes('\0') ||
         value.startsWith('/') ||
-        /^[A-Za-z]:/.test(value)
+        hasWindowsDrivePrefix(value)
     ) {
         throw new Error(`The .kawai Bundle contains an unsafe path: ${value}`);
     }
@@ -1150,8 +1151,8 @@ export function compareSemVer(left: string, right: string): number {
         if (leftPart === undefined) return -1;
         if (rightPart === undefined) return 1;
         if (leftPart === rightPart) continue;
-        const leftNumeric = /^\d+$/.test(leftPart);
-        const rightNumeric = /^\d+$/.test(rightPart);
+        const leftNumeric = isNumericVersionIdentifier(leftPart);
+        const rightNumeric = isNumericVersionIdentifier(rightPart);
         if (leftNumeric && rightNumeric) {
             return Math.sign(Number(leftPart) - Number(rightPart));
         }
@@ -1261,4 +1262,9 @@ export function getBundleActionCopy(locale: AppLocale): {
     readonly remove: string;
 } {
     return getLocaleMessages(locale, app.getLocale()).bundle.action;
+}
+
+/** Recognizes numeric prerelease identifiers for semantic-version ordering. */
+function isNumericVersionIdentifier(value: string): boolean {
+    return /^\d+$/.test(value);
 }

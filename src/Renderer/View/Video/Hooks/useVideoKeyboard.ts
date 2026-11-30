@@ -1,3 +1,4 @@
+import { hasKeyboardModifiers } from '../../../../Common/KeyboardInput';
 import {
   useEffect
 } from 'react';
@@ -74,10 +75,7 @@ export function useVideoKeyboard({
     const handleShortcut = (event: KeyboardEvent) => {
       if (
         event.key === 'Escape' &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.shiftKey
+        !hasKeyboardModifiers(event)
       ) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -113,10 +111,7 @@ export function useVideoKeyboard({
       }
 
       if (
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.shiftKey &&
+        !hasKeyboardModifiers(event) &&
         normalizeKey(event.key) === ' '
       ) {
         event.preventDefault();
@@ -130,10 +125,7 @@ export function useVideoKeyboard({
 
       const normalizedKey = normalizeKey(event.key);
       if (
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.shiftKey &&
+        !hasKeyboardModifiers(event) &&
         (normalizedKey === 'up' || normalizedKey === 'down')
       ) {
         event.preventDefault();

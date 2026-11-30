@@ -257,9 +257,7 @@ export function useMpvRenderer({
       setLoading(false);
       const reason = (event as CustomEvent<unknown>).detail;
       if (
-        /WebGL2 is not available|WebGPU is not available|No WebGPU adapter available|Failed to create WebGPU Context Provider/i.test(
-          String(reason),
-        )
+        isUnavailableGraphicsBackend(String(reason))
       ) {
         console.warn('[video] libmpv renderer candidate is unavailable.', reason);
         return;
@@ -302,4 +300,9 @@ export function useMpvRenderer({
     mpvRenderMode,
     updatePlayerState,
   ]);
+}
+
+/** Recognizes graphics backend availability failures that allow another renderer candidate. */
+function isUnavailableGraphicsBackend(value: string): boolean {
+    return /WebGL2 is not available|WebGPU is not available|No WebGPU adapter available|Failed to create WebGPU Context Provider/i.test(value);
 }

@@ -87,7 +87,7 @@ export function getHlsPlaybackErrorMessage(
 /** Returns the MPV error message. */
 export function getMpvErrorMessage(reason: unknown, labels: VideoMessages): string {
   const message = getErrorText(reason);
-  if (/mpv_addon|libmpv|dll|module could not be found|was compiled against/i.test(message)) {
+  if (isMissingMpvBinary(message)) {
     return labels.runtimeMissing;
   }
   return message.trim() ? `${labels.playbackFailed} ${message}` : labels.playbackFailed;
@@ -137,4 +137,9 @@ export function areShortcutRecordsEqual(
     currentKeys.length === nextKeys.length &&
     currentKeys.every((key) => current[key] === next[key])
   );
+}
+
+/** Recognizes native playback library loading errors for the user-facing installation message. */
+function isMissingMpvBinary(value: string): boolean {
+    return /mpv_addon|libmpv|dll|module could not be found|was compiled against/i.test(value);
 }

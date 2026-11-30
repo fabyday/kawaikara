@@ -1,3 +1,4 @@
+import { isGitHubRepositoryPath } from './TextValidation';
 import type {
   BundleReleaseChannel,
   BundleUpdateResolver,
@@ -34,7 +35,7 @@ export function createGitHubReleaseBundleUpdateResolver(
 ): BundleUpdateResolver {
   return async ({ channel }) => {
     const repository = options.repositories[channel];
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
+    if (!isGitHubRepositoryPath(repository)) {
       throw new Error(`Invalid GitHub update repository for ${channel}.`);
     }
     const response = await fetch(

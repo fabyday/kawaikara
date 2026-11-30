@@ -1,3 +1,4 @@
+import { isDigitKeyCode } from '../../../Common/TextValidation';
 import { getPrimaryShortcutModifier } from '../../Platform/Keyboard';
 import type { Input } from 'electron';
 
@@ -61,10 +62,10 @@ export function matchesAccelerator(input: Input, accelerator: string): boolean {
 
 /** Normalizes the input key. */
 function normalizeInputKey(input: Input): string {
-    if (/^Key[A-Z]$/i.test(input.code))
+    if (isNativeLetterKeyCode(input.code))
         return input.code.slice(3).toLowerCase();
-    if (/^Digit[0-9]$/.test(input.code)) return input.code.slice(5);
-    if (/^Numpad[0-9]$/.test(input.code)) return input.code.slice(6);
+    if (isDigitKeyCode(input.code)) return input.code.slice(5);
+    if (isNumpadDigitKeyCode(input.code)) return input.code.slice(6);
     if (input.code === 'Comma') return ',';
     if (input.code === 'Period') return '.';
     return normalizeAcceleratorKey(input.key);
@@ -85,4 +86,14 @@ function normalizeAcceleratorKey(key: string): string {
         comma: ',',
     };
     return aliases[normalized] ?? normalized;
+}
+
+/** Recognizes native letter-key codes case-insensitively. */
+function isNativeLetterKeyCode(value: string): boolean {
+    return /^Key[A-Z]$/i.test(value);
+}
+
+/** Recognizes native numeric keypad key codes. */
+function isNumpadDigitKeyCode(value: string): boolean {
+    return /^Numpad[0-9]$/.test(value);
 }

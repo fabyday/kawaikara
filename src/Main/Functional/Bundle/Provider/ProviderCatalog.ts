@@ -326,9 +326,7 @@ export function listProviderWebExtensions(
                           ...metadata.webExtension,
                           id: metadata.id,
                           title: metadata.title,
-                          ...(/^(https:\/\/|data:image\/)/i.test(
-                              metadata.menu.icon ?? '',
-                          )
+                          ...(hasProviderIconScheme(metadata.menu.icon ?? '')
                               ? { icon: metadata.menu.icon }
                               : {}),
                           domains: [...(metadata.address?.hosts ?? [])],
@@ -349,4 +347,9 @@ export function listProviderExternalApps(providers: Iterable<RegisteredProvider>
         /** External app identities explicitly declared by this Provider. */
         appIds: [...metadata.externalApps!],
     }));
+}
+
+/** Recognizes catalog image prefixes without imposing the browser adapter's stricter format. */
+function hasProviderIconScheme(value: string): boolean {
+    return /^(https:\/\/|data:image\/)/i.test(value);
 }

@@ -1,3 +1,5 @@
+import { isRecord, isBoundedString, isFiniteNumber } from '../../../Common/Validation';
+import { isLogRuntime } from './LogValidation';
 import type {
     ApplicationLogEntry,
     ApplicationLogImportFailureReason,
@@ -133,31 +135,10 @@ function parseLogMetadataHeader(value: string): {
                 present: true,
             };
         }
-        if (
-            !isBoundedString(parsed.sessionId) ||
-            !isBoundedString(parsed.applicationName) ||
-            !isBoundedString(parsed.version) ||
-            !isReleaseChannel(parsed.channel) ||
-            !isBoundedString(parsed.platform) ||
-            !isBoundedString(parsed.arch) ||
-            typeof parsed.siteApiVersion !== 'number' ||
-            !Number.isFinite(parsed.siteApiVersion) ||
-            !isBoundedString(parsed.createdAt) ||
-            (parsed.deviceId !== undefined &&
-                !isBoundedString(parsed.deviceId)) ||
-            !isRecord(parsed.runtime) ||
-            !isBoundedString(parsed.runtime.electron) ||
-            !isBoundedString(parsed.runtime.chrome) ||
-            !isBoundedString(parsed.runtime.node) ||
-            !isBoundedString(parsed.runtime.v8) ||
-            !Array.isArray(parsed.sources) ||
-            parsed.sources.length > 100
-        ) {
-            return {
-                /** Whether a metadata marker was present. */
-                present: true,
-            };
-        }
+        if (!isLogMetadataFields(parsed)) return {
+            /** A metadata marker was present but its fields were invalid. */
+            present: true,
+        };
         const sources = parsed.sources.filter(isLogSourceDefinition);
         if (sources.length !== parsed.sources.length) {
             return {
@@ -298,16 +279,6 @@ function normalizeVisibleLogText(value: string, maxLength: number): string {
         .slice(0, maxLength);
 }
 
-/** Determines whether the value is a plain object record. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Determines whether the value is a safe metadata string. */
-function isBoundedString(value: unknown): value is string {
-    return typeof value === 'string' && value.length <= 512;
-}
-
 /** Determines whether the value is a supported release channel. */
 function isReleaseChannel(
     value: unknown,
@@ -321,9 +292,9 @@ function isLogSourceDefinition(
 ): value is ApplicationLogSourceDefinition {
     return (
         isRecord(value) &&
-        isBoundedString(value.id) &&
-        isBoundedString(value.scope) &&
-        isBoundedString(value.label) &&
+        isBoundedString(value.id, 512) &&
+        isBoundedString(value.scope, 512) &&
+        isBoundedString(value.label, 512) &&
         value.id.length > 0 &&
         value.scope.length > 0 &&
         value.label.length > 0
@@ -414,4 +385,24 @@ export function createPortableArchiveStem(alias: string): string {
             .replace(/^[.-]+|[.-]+$/g, '')
             .slice(0, 80) || 'kawaikara-logs'
     );
+}
+
+export { isRecord } from '../../../Common/Validation';
+
+/** Validates metadata groups before source entries are parsed independently. */
+function isLogMetadataFields(value: Record<string, unknown>): value is Record<string, unknown> & Omit<ApplicationLogMetadata, 'sources'> & {
+    /** Source entries validated separately after the metadata envelope. */
+    sources: unknown[];
+} {
+    const hasSessionIdentity = isBoundedString(value.sessionId, 512)
+        && isBoundedString(value.createdAt, 512)
+        && (value.deviceId === undefined || isBoundedString(value.deviceId, 512));
+    const hasApplicationIdentity = isBoundedString(value.applicationName, 512)
+        && isBoundedString(value.version, 512) && isReleaseChannel(value.channel);
+    const hasPlatformIdentity = isBoundedString(value.platform, 512)
+        && isBoundedString(value.arch, 512) && isFiniteNumber(value.siteApiVersion);
+    const hasRuntimeVersions = isLogRuntime(value.runtime, 512);
+    const hasBoundedSources = Array.isArray(value.sources) && value.sources.length <= 100;
+    return value.schemaVersion === 1 && hasSessionIdentity && hasApplicationIdentity
+        && hasPlatformIdentity && hasRuntimeVersions && hasBoundedSources;
 }

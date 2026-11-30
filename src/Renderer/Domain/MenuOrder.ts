@@ -1,3 +1,4 @@
+import { isApplePlatformName } from '../../Common/TextValidation';
 import type { PreferenceState, SiteMenuItem } from '../../Common/IPC';
 
 /** Defines the site menu group type. */
@@ -84,7 +85,7 @@ export function getDefaultMenuCategoryShortcut(index: number): string {
 
 /** Determines whether the apple platform condition applies. */
 export function isApplePlatform(): boolean {
-  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+  return isApplePlatformName(navigator.platform);
 }
 
 /** Performs the matches keyboard accelerator operation. */

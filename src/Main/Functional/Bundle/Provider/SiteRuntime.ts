@@ -1,3 +1,5 @@
+import { containsLineBreak, hasUrlScheme } from '../../../../Common/TextValidation';
+import { isNonBlankString } from '../../../../Common/Validation';
 import {
     getPluginMetadata,
     validateWebExtensionDescriptor,
@@ -20,7 +22,7 @@ export function isValidBrowserUserAgent(value: unknown): value is string {
         typeof value === 'string' &&
         Boolean(value.trim()) &&
         value.length <= 1_000 &&
-        !/[\r\n]/.test(value)
+        !containsLineBreak(value)
     );
 }
 
@@ -30,8 +32,8 @@ export function isValidRequestHeaderOverrides(value: unknown): boolean {
     const fields = Object.entries(value);
     const names = new Set(fields.map(([name]) => name.toLowerCase()));
     return fields.length > 0 && names.size === fields.length && fields.every(([name, header]) =>
-        /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) &&
-        typeof header === 'string' && !/[^\t\x20-\x7e\x80-\xff]/.test(header));
+        isHttpHeaderName(name) &&
+        typeof header === 'string' && !containsInvalidHttpHeaderValue(header));
 }
 
 /** Describes the registered provider contract. */
@@ -135,9 +137,7 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
     }
     if (
         !metadata.menu ||
-        typeof metadata.menu.category !== 'string' ||
-        !metadata.menu.category.trim() ||
-        metadata.menu.category.length > 80 ||
+        !isNonBlankString(metadata.menu.category, 80) ||
         (metadata.menu.order !== undefined &&
             !Number.isFinite(metadata.menu.order)) ||
         (metadata.menu.icon !== undefined &&
@@ -174,7 +174,7 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
             metadata.address.hosts.some(
                 (host) =>
                     typeof host !== 'string' ||
-                    !/^[A-Za-z0-9.-]+$/.test(host) ||
+                    !hasProviderHostCharacters(host) ||
                     host.startsWith('.') ||
                     host.endsWith('.'),
             ))
@@ -205,14 +205,10 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
                 metadata.locale.supportedLocales.length > 40 ||
                 metadata.locale.supportedLocales.some(
                     (locale) =>
-                        typeof locale !== 'string' ||
-                        !locale.trim() ||
-                        locale.length > 40,
+                        !isNonBlankString(locale, 40),
                 ))) ||
             (metadata.locale.defaultLocale !== undefined &&
-                (typeof metadata.locale.defaultLocale !== 'string' ||
-                    !metadata.locale.defaultLocale.trim() ||
-                    metadata.locale.defaultLocale.length > 40)))
+                !isNonBlankString(metadata.locale.defaultLocale, 40)))
     ) {
         throw new Error(`Provider ${metadata.id} has invalid locale metadata.`);
     }
@@ -221,59 +217,14 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
         ((metadata.isolation.drm !== undefined &&
             typeof metadata.isolation.drm !== 'boolean') ||
             (metadata.isolation.defaultBrowserProfile !== undefined &&
-                (typeof metadata.isolation.defaultBrowserProfile !== 'string' ||
-                    !metadata.isolation.defaultBrowserProfile.trim())))
+                !isNonBlankString(metadata.isolation.defaultBrowserProfile)))
     ) {
         throw new Error(
             `Provider ${metadata.id} has invalid isolation metadata.`,
         );
     }
-    const identity = metadata.browserIdentity;
-    if (
-        identity &&
-        ((identity.userAgent === undefined && identity.requestHeaderOverrides === undefined) ||
-            (identity.userAgent !== undefined && !isValidBrowserUserAgent(identity.userAgent)) ||
-            (identity.requestHeaderOverrides !== undefined && !isValidRequestHeaderOverrides(identity.requestHeaderOverrides)) ||
-            (identity.clientHints !== undefined &&
-                (typeof identity.clientHints !== 'string' ||
-                    !identity.clientHints.trim() ||
-                    identity.clientHints.length > 1_000)) ||
-            !isOptionalBoundedStringArray(identity.requestHosts, 100, 253))
-    ) {
-        throw new Error(
-            `Provider ${metadata.id} has invalid browser identity metadata.`,
-        );
-    }
-    if (identity && !metadata.permissions?.includes('network-interception')) {
-        throw new Error(
-            `Provider ${metadata.id} browserIdentity requires network-interception.`,
-        );
-    }
-    const pip = metadata.pictureInPicture;
-    if (
-        pip &&
-        ((pip.enabled !== undefined && typeof pip.enabled !== 'boolean') ||
-            (pip.suppressPageControls !== undefined &&
-                typeof pip.suppressPageControls !== 'boolean') ||
-            (pip.pageRequestPolicy !== undefined &&
-                !['block', 'transient', 'allow'].includes(
-                    pip.pageRequestPolicy,
-                )) ||
-            !isOptionalBoundedStringArray(
-                pip.pageControlSelectors,
-                100,
-                1_000,
-            ) ||
-            !isOptionalBoundedStringArray(
-                pip.contentOverlaySelectors,
-                100,
-                1_000,
-            ))
-    ) {
-        throw new Error(
-            `Provider ${metadata.id} has invalid Picture in Picture metadata.`,
-        );
-    }
+    validateBrowserIdentityMetadata(metadata);
+    validatePictureInPictureMetadata(metadata);
 
     const settingTypes = new Map<string, 'boolean' | 'item-list' | 'select'>();
     if (
@@ -418,26 +369,7 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
     }
 
     const shortForm = metadata.shortFormVideo;
-    if (
-        shortForm &&
-        ((shortForm.previous !== undefined &&
-            typeof shortForm.previous !== 'boolean') ||
-            (shortForm.next !== undefined &&
-                typeof shortForm.next !== 'boolean') ||
-            (shortForm.autoAdvance !== undefined &&
-                (!shortForm.autoAdvance ||
-                    typeof shortForm.autoAdvance !== 'object' ||
-                    typeof shortForm.autoAdvance.settingKey !== 'string' ||
-                    typeof shortForm.autoAdvance.defaultValue !== 'boolean')) ||
-            (shortForm.publisherBan !== undefined &&
-                (!shortForm.publisherBan ||
-                    typeof shortForm.publisherBan !== 'object' ||
-                    typeof shortForm.publisherBan.settingKey !== 'string')))
-    ) {
-        throw new Error(
-            `Provider ${metadata.id} has invalid short-form metadata.`,
-        );
-    }
+    validateShortFormMetadata(metadata);
     if (shortForm?.autoAdvance) {
         requireSettingType(
             metadata.id,
@@ -542,9 +474,7 @@ export function validatePanelDescriptors(
             requireDescriptorId(panel.content.viewId, `${owner} internal view`);
         } else if (
             panel.content.kind !== 'html' ||
-            typeof panel.content.html !== 'string' ||
-            !panel.content.html.trim() ||
-            panel.content.html.length > 262_144
+            !isNonBlankString(panel.content.html, 262_144)
         ) {
             throw new Error(
                 `${owner} has an invalid sandboxed PluginView document.`,
@@ -594,9 +524,7 @@ function validateLocalizedText(
         entries.some(
             ([locale, text]) =>
                 !locale.trim() ||
-                typeof text !== 'string' ||
-                !text.trim() ||
-                text.length > 500,
+                !isNonBlankString(text, 500),
         )
     ) {
         throw new Error(`${label} is invalid.`);
@@ -642,7 +570,7 @@ export function isNavigationAborted(error: unknown): boolean {
 
 /** Normalizes the address input. */
 export function normalizeAddressInput(value: string): string {
-    if (/^[A-Za-z][A-Za-z\d+.-]*:/.test(value)) return value;
+    if (hasUrlScheme(value)) return value;
     if (value.startsWith('//')) return `https:${value}`;
     return `https://${value}`;
 }
@@ -694,4 +622,69 @@ export function createSharedRuntime(
 function createPartition(key: string, persistent: boolean): string {
     const safeKey = key.replace(/[^A-Za-z0-9._-]+/g, '_');
     return `${persistent ? 'persist:' : ''}kawaikara.${safeKey}`;
+}
+
+/** Validates declared browser identity before authorizing network interception. */
+function validateBrowserIdentityMetadata(metadata: ProviderMetadata): void {
+    const identity = metadata.browserIdentity;
+    if (!identity) return;
+    const hasIdentityOverride = identity.userAgent !== undefined || identity.requestHeaderOverrides !== undefined;
+    const hasValidUserAgent = identity.userAgent === undefined || isValidBrowserUserAgent(identity.userAgent);
+    const hasValidHeaders = identity.requestHeaderOverrides === undefined || isValidRequestHeaderOverrides(identity.requestHeaderOverrides);
+    const hasValidClientHints = identity.clientHints === undefined || isNonBlankString(identity.clientHints, 1_000);
+    const hasValidHosts = isOptionalBoundedStringArray(identity.requestHosts, 100, 253);
+    if (!hasIdentityOverride || !hasValidUserAgent || !hasValidHeaders || !hasValidClientHints || !hasValidHosts) {
+        throw new Error(`Provider ${metadata.id} has invalid browser identity metadata.`);
+    }
+    if (!metadata.permissions?.includes('network-interception')) {
+        throw new Error(`Provider ${metadata.id} browserIdentity requires network-interception.`);
+    }
+}
+
+/** Validates PiP switches, page-request policy and bounded selector lists independently. */
+function validatePictureInPictureMetadata(metadata: ProviderMetadata): void {
+    const pip = metadata.pictureInPicture;
+    if (!pip) return;
+    const hasValidSwitches = (pip.enabled === undefined || typeof pip.enabled === 'boolean')
+        && (pip.suppressPageControls === undefined || typeof pip.suppressPageControls === 'boolean');
+    const hasValidPagePolicy = pip.pageRequestPolicy === undefined
+        || ['block', 'transient', 'allow'].includes(pip.pageRequestPolicy);
+    const hasValidSelectors = isOptionalBoundedStringArray(pip.pageControlSelectors, 100, 1_000)
+        && isOptionalBoundedStringArray(pip.contentOverlaySelectors, 100, 1_000);
+    if (!hasValidSwitches || !hasValidPagePolicy || !hasValidSelectors) {
+        throw new Error(`Provider ${metadata.id} has invalid Picture in Picture metadata.`);
+    }
+}
+
+/** Validates short-form navigation and setting descriptors before setting-type resolution. */
+function validateShortFormMetadata(metadata: ProviderMetadata): void {
+    const shortForm = metadata.shortFormVideo;
+    if (!shortForm) return;
+    const hasValidNavigation = (shortForm.previous === undefined || typeof shortForm.previous === 'boolean')
+        && (shortForm.next === undefined || typeof shortForm.next === 'boolean');
+    const autoAdvance = shortForm.autoAdvance;
+    const hasValidAutoAdvance = autoAdvance === undefined || (autoAdvance !== null
+        && typeof autoAdvance === 'object' && typeof autoAdvance.settingKey === 'string'
+        && typeof autoAdvance.defaultValue === 'boolean');
+    const publisherBan = shortForm.publisherBan;
+    const hasValidPublisherBan = publisherBan === undefined || (publisherBan !== null
+        && typeof publisherBan === 'object' && typeof publisherBan.settingKey === 'string');
+    if (!hasValidNavigation || !hasValidAutoAdvance || !hasValidPublisherBan) {
+        throw new Error(`Provider ${metadata.id} has invalid short-form metadata.`);
+    }
+}
+
+/** Recognizes HTTP field-name token characters. */
+function isHttpHeaderName(value: string): boolean {
+    return /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(value);
+}
+
+/** Detects characters outside the supported HTTP header byte range. */
+function containsInvalidHttpHeaderValue(value: string): boolean {
+    return /[^\t\x20-\x7e\x80-\xff]/.test(value);
+}
+
+/** Recognizes the Provider address host character set; boundary dots are checked separately. */
+function hasProviderHostCharacters(value: string): boolean {
+    return /^[A-Za-z0-9.-]+$/.test(value);
 }

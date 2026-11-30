@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '../../../../Common/Validation';
 import Hls from 'hls.js';
 import { PlaybackBackend, PlayerSource, VideoSeekRange } from '../Types';
 
@@ -43,8 +44,7 @@ export function readVideoSeekRange(
   const start = video.seekable.start(0);
   const seekableEnd = video.seekable.end(video.seekable.length - 1);
   const liveSyncPosition = hls?.liveSyncPosition;
-  const end = typeof liveSyncPosition === 'number' &&
-    Number.isFinite(liveSyncPosition) &&
+  const end = isFiniteNumber(liveSyncPosition) &&
     liveSyncPosition > start
     ? Math.min(seekableEnd, liveSyncPosition)
     : seekableEnd;

@@ -1,3 +1,4 @@
+import { isPointerOutsideBounds } from '../../../Common/PointerInput';
 import { useEffect, useRef, useState } from 'react';
 import {
     Button,
@@ -231,10 +232,7 @@ export function ExternalAppRegistrations({
                     const box = event.currentTarget.getBoundingClientRect();
                     if (
                         !busy &&
-                        (event.clientX < box.left ||
-                            event.clientX > box.right ||
-                            event.clientY < box.top ||
-                            event.clientY > box.bottom)
+                        (isPointerOutsideBounds(event, box))
                     )
                         event.currentTarget.close();
                 }}>

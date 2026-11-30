@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '../../../Common/Validation';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { gunzip } from 'node:zlib';
@@ -31,11 +32,11 @@ function serializeOptions(options: unknown): string {
         entries.length > 32 ||
         entries.some(
             ([key, value]) =>
-                !/^[\w.-]{1,64}$/.test(key) ||
+                !isVideoEffectOptionKey(key) ||
                 !(
                     typeof value === 'string' ||
                     typeof value === 'boolean' ||
-                    (typeof value === 'number' && Number.isFinite(value))
+                    (isFiniteNumber(value))
                 ),
         )
     ) {
@@ -60,15 +61,12 @@ export function createVideoEffectsHost(
                 typeof descriptor.factory === 'string'
                     ? descriptor.factory
                     : descriptor.factory?.gzipBase64;
-            if (
-                !/^[\w.:-]{1,256}$/.test(descriptor.id) ||
-                typeof payload !== 'string' ||
-                !payload ||
-                payload.length > 64 * 1024 * 1024 ||
-                typeof descriptor.resolveVideo !== 'string' ||
-                !descriptor.resolveVideo ||
-                descriptor.resolveVideo.length > 64 * 1024
-            ) {
+            const hasValidIdentity = isVideoEffectId(descriptor.id);
+            const hasFactoryPayload = typeof payload === 'string' && payload.length > 0
+                && payload.length <= 64 * 1024 * 1024;
+            const hasVideoResolver = typeof descriptor.resolveVideo === 'string'
+                && descriptor.resolveVideo.length > 0 && descriptor.resolveVideo.length <= 64 * 1024;
+            if (!hasValidIdentity || !hasFactoryPayload || !hasVideoResolver) {
                 throw new Error('Invalid video-effect descriptor.');
             }
             const options = serializeOptions(descriptor.options);
@@ -145,4 +143,14 @@ export function createVideoEffectsHost(
             };
         },
     };
+}
+
+/** Recognizes bounded scalar option keys accepted by the effect host. */
+function isVideoEffectOptionKey(value: string): boolean {
+    return /^[\w.-]{1,64}$/.test(value);
+}
+
+/** Recognizes bounded identities used to register an effect instance. */
+function isVideoEffectId(value: string): boolean {
+    return /^[\w.:-]{1,256}$/.test(value);
 }

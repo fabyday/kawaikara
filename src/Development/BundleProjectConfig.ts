@@ -156,7 +156,7 @@ function requireRelativePath(value: unknown, field: string): string {
   const normalized = value.replaceAll('\\', '/');
   if (
     normalized.startsWith('/') ||
-    /^[A-Za-z]:\//.test(normalized) ||
+    hasForwardSlashDriveRoot(normalized) ||
     normalized.split('/').some((segment) => !segment || segment === '.' || segment === '..')
   ) {
     throw new Error(`${field} must stay inside the Bundle project.`);
@@ -179,7 +179,7 @@ async function resolveOwnedFile(root: string, relative: string): Promise<string>
   if (!(await stat(owned)).isFile()) {
     throw new Error(`${relative} must be a file.`);
   }
-  if (!/\.(?:[cm]?[jt]sx?)$/i.test(owned)) {
+  if (!isJavaScriptOrTypeScriptFile(owned)) {
     throw new Error(`${relative} must be a JavaScript or TypeScript entry.`);
   }
   return owned;
@@ -261,4 +261,14 @@ function isSameOrInside(root: string, candidate: string): boolean {
     !relation.startsWith(`..${path.sep}`) &&
     !path.isAbsolute(relation)
   );
+}
+
+/** Recognizes Windows drive roots after portable path normalization. */
+function hasForwardSlashDriveRoot(value: string): boolean {
+    return /^[A-Za-z]:\//.test(value);
+}
+
+/** Recognizes JS/TS source filenames, including CommonJS, ESM and JSX variants. */
+function isJavaScriptOrTypeScriptFile(value: string): boolean {
+    return /\.(?:[cm]?[jt]sx?)$/i.test(value);
 }
