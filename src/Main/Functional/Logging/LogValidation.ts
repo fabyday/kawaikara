@@ -1,17 +1,16 @@
 import { isBoundedString, isRecord } from '../../../Common/Validation';
 import type { ApplicationLogMetadata } from '../../../Common/IPC';
 
+const RUNTIME_VERSION_FIELDS = ['electron', 'chrome', 'node', 'v8'] as const;
+
 /** Validates all runtime version labels using the importing format's string limit. */
 export function isLogRuntime(
     value: unknown,
     maximumLength: number,
 ): value is ApplicationLogMetadata['runtime'] {
     if (!isRecord(value)) return false;
-    return (
-        isBoundedString(value.electron, maximumLength) &&
-        isBoundedString(value.chrome, maximumLength) &&
-        isBoundedString(value.node, maximumLength) &&
-        isBoundedString(value.v8, maximumLength)
+    return RUNTIME_VERSION_FIELDS.every((field) =>
+        isBoundedString(value[field], maximumLength),
     );
 }
 

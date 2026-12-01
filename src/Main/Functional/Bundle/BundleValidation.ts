@@ -1,3 +1,4 @@
+import { isRecord } from '../../../Common/Validation';
 import {
     isResourceIdentifier,
     hasWindowsDrivePrefix,
@@ -8,15 +9,21 @@ import type {
 } from '@kawaikara/site-api';
 import path from 'node:path';
 
+const LOCALE_DESCRIPTOR_FIELDS = new Set([
+    'resource',
+    'supportedLocales',
+    'defaultLocale',
+]);
+const UNSAFE_PATH_SEGMENTS = new Set(['', '.', '..']);
+
 /** Validates the provider locale descriptor. */
 export function validateProviderLocaleDescriptor(
     value: unknown,
 ): SiteLocaleDescriptor | undefined {
     if (value === undefined) return undefined;
     const candidate = requireJsonObject(value, 'Provider locale descriptor');
-    const allowed = new Set(['resource', 'supportedLocales', 'defaultLocale']);
     for (const key of Object.keys(candidate)) {
-        if (!allowed.has(key)) {
+        if (!LOCALE_DESCRIPTOR_FIELDS.has(key)) {
             throw new Error(
                 `Provider locale descriptor contains unknown field ${key}.`,
             );
@@ -33,9 +40,7 @@ export function validateProviderLocaleDescriptor(
         throw new Error('Provider locale resource must be a JSON file.');
     }
     return Object.freeze({
-        /** The resource value. */
         resource,
-        /** The supported locales value. */
         supportedLocales:
             candidate.supportedLocales === undefined
                 ? []
@@ -44,7 +49,6 @@ export function validateProviderLocaleDescriptor(
                       'Provider supportedLocales',
                       40,
                   ),
-        /** The default locale value. */
         defaultLocale: optionalBoundedString(
             candidate.defaultLocale,
             'Provider defaultLocale',
@@ -66,42 +70,46 @@ export function validateProviderLocaleResource(
     }
     return Object.freeze(
         Object.fromEntries(
-            locales.map(([locale, rawMessages]) => {
+            locales.map(([locale, messages]) => {
                 if (!locale.trim() || locale.length > 40) {
                     throw new Error(
                         `Provider locale resource has invalid locale ${locale}.`,
                     );
                 }
-                const messages = Object.entries(
-                    requireJsonObject(rawMessages, `Provider locale ${locale}`),
-                );
-                if (messages.length === 0 || messages.length > 500) {
+                return [locale, validateLocaleMessages(locale, messages)];
+            }),
+        ),
+    );
+}
+
+function validateLocaleMessages(
+    locale: string,
+    value: unknown,
+): Readonly<Record<string, string>> {
+    const messages = Object.entries(
+        requireJsonObject(value, `Provider locale ${locale}`),
+    );
+    if (messages.length === 0 || messages.length > 500) {
+        throw new Error(
+            `Provider locale ${locale} must contain 1 to 500 messages.`,
+        );
+    }
+    return Object.freeze(
+        Object.fromEntries(
+            messages.map(([key, text]) => {
+                if (!isResourceIdentifier(key)) {
                     throw new Error(
-                        `Provider locale ${locale} must contain 1 to 500 messages.`,
+                        `Provider locale ${locale} has invalid message key ${key}.`,
                     );
                 }
                 return [
-                    locale,
-                    Object.freeze(
-                        Object.fromEntries(
-                            messages.map(([key, text]) => {
-                                if (!isResourceIdentifier(key)) {
-                                    throw new Error(
-                                        `Provider locale ${locale} has invalid message key ${key}.`,
-                                    );
-                                }
-                                return [
-                                    key,
-                                    requireBoundedString(
-                                        text,
-                                        `Provider locale message ${locale}.${key}`,
-                                        2_000,
-                                    ),
-                                ];
-                            }),
-                        ),
+                    key,
+                    requireBoundedString(
+                        text,
+                        `Provider locale message ${locale}.${key}`,
+                        2_000,
                     ),
-                ] as const;
+                ];
             }),
         ),
     );
@@ -112,10 +120,10 @@ export function requireJsonObject(
     value: unknown,
     label: string,
 ): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (!isRecord(value)) {
         throw new Error(`${label} must be a JSON object.`);
     }
-    return value as Record<string, unknown>;
+    return value;
 }
 
 /** Validates the string array. */
@@ -159,14 +167,17 @@ export function optionalBoundedString(
 /** Performs the require safe relative path operation. */
 export function requireSafeRelativePath(value: unknown, field: string): string {
     const normalized = requireBoundedString(value, field, 300);
-    const segments = normalized.split('/');
-    if (
+    const usesNonRelativeSyntax =
         normalized.includes('\\') ||
         path.posix.isAbsolute(normalized) ||
-        hasWindowsDrivePrefix(normalized) ||
-        segments.some(
-            (segment) => !segment || segment === '..' || segment === '.',
-        )
+        hasWindowsDrivePrefix(normalized);
+    if (usesNonRelativeSyntax) {
+        throw new Error(`${field} must be a safe relative path.`);
+    }
+    if (
+        normalized
+            .split('/')
+            .some((segment) => UNSAFE_PATH_SEGMENTS.has(segment))
     ) {
         throw new Error(`${field} must be a safe relative path.`);
     }

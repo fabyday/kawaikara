@@ -2,25 +2,28 @@ import type {
     ApplicationLinkId,
     AppLocale,
     AppTheme,
-    DevToolsMode,
 } from '../../../Common/IPC';
+import {
+    isAppLocale,
+    isAppTheme,
+    isGraphicsMode,
+} from '../../../Common/PreferenceValidation';
+import { isRecord, isBoundedString } from '../../../Common/Validation';
+
+export { isDevToolsMode } from '../../../Common/PreferenceValidation';
+
+const APPLICATION_LINK_IDS: ReadonlySet<unknown> = new Set<ApplicationLinkId>([
+    'website',
+    'github',
+    'discord',
+    'developerYouTube',
+]);
 
 /** Determines whether the application link ID condition applies. */
 export function isApplicationLinkId(
     value: unknown,
 ): value is ApplicationLinkId {
-    return (
-        typeof value === 'string' &&
-        ['website', 'github', 'discord', 'developerYouTube'].includes(value)
-    );
-}
-
-/** Determines whether the dev tools mode condition applies. */
-export function isDevToolsMode(value: unknown): value is DevToolsMode {
-    return (
-        typeof value === 'string' &&
-        ['left', 'right', 'bottom', 'undocked', 'detach'].includes(value)
-    );
+    return APPLICATION_LINK_IDS.has(value);
 }
 
 /** Performs the require path string operation. */
@@ -33,7 +36,7 @@ export function requirePathString(value: unknown): string {
 
 /** Performs the require search query operation. */
 export function requireSearchQuery(value: unknown): string {
-    if (typeof value !== 'string' || value.length > 260) {
+    if (!isBoundedString(value, 260)) {
         throw new TypeError('A valid search query is required.');
     }
     return value;
@@ -41,7 +44,7 @@ export function requireSearchQuery(value: unknown): string {
 
 /** Performs the require identifier operation. */
 export function requireIdentifier(value: unknown, label: string): string {
-    if (typeof value !== 'string' || !value || value.length > 260) {
+    if (!isBoundedString(value, 260) || !value) {
         throw new TypeError(`${label} id must be a valid string.`);
     }
     return value;
@@ -49,12 +52,7 @@ export function requireIdentifier(value: unknown, label: string): string {
 
 /** Performs the require app locale operation. */
 export function requireAppLocale(value: unknown): AppLocale {
-    if (
-        value !== 'system' &&
-        value !== 'ko-KR' &&
-        value !== 'en-US' &&
-        value !== 'ja-JP'
-    ) {
+    if (!isAppLocale(value)) {
         throw new TypeError('A supported app locale is required.');
     }
     return value;
@@ -62,7 +60,7 @@ export function requireAppLocale(value: unknown): AppLocale {
 
 /** Performs the require app theme operation. */
 export function requireAppTheme(value: unknown): AppTheme {
-    if (value !== 'dark' && value !== 'light') {
+    if (!isAppTheme(value)) {
         throw new TypeError('A supported app theme is required.');
     }
     return value;
@@ -72,13 +70,13 @@ export function requireAppTheme(value: unknown): AppTheme {
 export function readRequestedGraphicsMode(
     patch: unknown,
 ): 'native' | 'capture' | 'software' | undefined {
-    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    if (!isRecord(patch)) {
         return undefined;
     }
-    const value = (patch as { readonly graphicsMode?: unknown }).graphicsMode;
+    const value = patch.graphicsMode;
     if (!Object.prototype.hasOwnProperty.call(patch, 'graphicsMode'))
         return undefined;
-    if (value !== 'native' && value !== 'capture' && value !== 'software') {
+    if (!isGraphicsMode(value)) {
         throw new TypeError('A supported graphics mode is required.');
     }
     return value;
@@ -86,11 +84,5 @@ export function readRequestedGraphicsMode(
 
 /** Determines whether the graphics restart confirmed condition applies. */
 export function isGraphicsRestartConfirmed(options: unknown): boolean {
-    return Boolean(
-        options &&
-            typeof options === 'object' &&
-            !Array.isArray(options) &&
-            (options as { readonly restartForGraphicsChange?: unknown })
-                .restartForGraphicsChange === true,
-    );
+    return isRecord(options) && options.restartForGraphicsChange === true;
 }

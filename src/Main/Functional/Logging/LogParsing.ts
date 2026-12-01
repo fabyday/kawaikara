@@ -28,11 +28,29 @@ import {
     UNSAFE_CONTROL_CHARACTER_PATTERN,
 } from './LogConstants';
 
+const RELEASE_CHANNELS: ReadonlySet<unknown> = new Set<
+    ApplicationLogMetadata['channel']
+>(['stable', 'staging', 'nightly']);
+const LOG_LEVELS = new Map<string, ApplicationLogLevel>(
+    (['error', 'warn', 'info', 'verbose', 'debug', 'silly'] as const).map(
+        (level) => [level, level],
+    ),
+);
+const METADATA_TEXT_FIELDS = [
+    'sessionId',
+    'createdAt',
+    'applicationName',
+    'version',
+    'platform',
+    'arch',
+] as const;
+const SOURCE_TEXT_FIELDS = ['id', 'scope', 'label'] as const;
+
 /** Parses electron-log output and joins structured continuation lines. */
 export function parseLogEntries(value: string): {
-    /** The parsed entries value. */
+    /** Retained entries in file order, including continuation lines. */
     readonly entries: readonly ApplicationLogEntry[];
-    /** The validated metadata value. */
+    /** Validated session metadata, absent for missing or rejected headers. */
     readonly metadata?: ApplicationLogMetadata;
     /** Whether a present metadata header was invalid. */
     readonly invalidMetadata: boolean;
@@ -42,25 +60,12 @@ export function parseLogEntries(value: string): {
     const entries: ApplicationLogEntry[] = [];
     const lines = value.split(/\r?\n/);
     const metadataHeader = parseLogMetadataHeader(lines[0] ?? '');
-    const sourceDefinitions =
-        metadataHeader.metadata?.sources ??
-        Object.values(APPLICATION_LOG_SOURCES);
+    const sourceDefinitions = [
+        ...(metadataHeader.metadata?.sources ??
+            Object.values(APPLICATION_LOG_SOURCES)),
+    ].sort((left, right) => right.scope.length - left.scope.length);
     const firstLogLine = metadataHeader.present ? 1 : 0;
-    let firstRetainedLine = firstLogLine;
-    let retentionBoundary = firstLogLine;
-    let retainedEntryCount = 0;
-    let truncated = false;
-    for (let index = lines.length - 1; index >= firstLogLine; index -= 1) {
-        if (!LOG_ENTRY_PATTERN.test(lines[index])) continue;
-        retainedEntryCount += 1;
-        if (retainedEntryCount === LOG_VIEWER_ENTRY_LIMIT) {
-            retentionBoundary = index;
-        } else if (retainedEntryCount > LOG_VIEWER_ENTRY_LIMIT) {
-            firstRetainedLine = retentionBoundary;
-            truncated = true;
-            break;
-        }
-    }
+    const firstRetainedLine = findFirstRetainedLine(lines, firstLogLine);
     for (let index = firstRetainedLine; index < lines.length; index += 1) {
         const line = lines[index];
         const match = LOG_ENTRY_PATTERN.exec(line);
@@ -87,12 +92,10 @@ export function parseLogEntries(value: string): {
                 0,
                 LOG_VIEWER_MESSAGE_MAX_LENGTH - previous.message.length,
             );
+            if (availableLength === 0) continue;
             entries[entries.length - 1] = {
                 ...previous,
-                message:
-                    availableLength > 0
-                        ? `${previous.message}${continuation.slice(0, availableLength)}`
-                        : previous.message,
+                message: `${previous.message}${continuation.slice(0, availableLength)}`,
             };
         } else if (line) {
             entries.push({
@@ -105,27 +108,37 @@ export function parseLogEntries(value: string): {
         }
     }
     return {
-        /** The parsed entries value. */
         entries,
-        /** The validated metadata value. */
         metadata: metadataHeader.metadata,
-        /** Whether a present metadata header was invalid. */
         invalidMetadata: metadataHeader.present && !metadataHeader.metadata,
-        /** Whether older entries were omitted. */
-        truncated,
+        truncated: firstRetainedLine > firstLogLine,
     };
 }
 
-/** Parses and validates the optional structured log metadata header. */
+function findFirstRetainedLine(
+    lines: readonly string[],
+    firstLogLine: number,
+): number {
+    let remaining = LOG_VIEWER_ENTRY_LIMIT;
+    let boundary = firstLogLine;
+    for (let index = lines.length - 1; index >= firstLogLine; index -= 1) {
+        if (!LOG_ENTRY_PATTERN.test(lines[index])) continue;
+        // Truncate only when an older entry exists, preserving unstructured prefixes otherwise.
+        if (remaining === 0) return boundary;
+        boundary = index;
+        remaining -= 1;
+    }
+    return firstLogLine;
+}
+
 function parseLogMetadataHeader(value: string): {
     /** Whether a metadata marker was present. */
     readonly present: boolean;
-    /** The validated metadata value. */
+    /** Validated session metadata, absent for missing or rejected headers. */
     readonly metadata?: ApplicationLogMetadata;
 } {
     if (!value.startsWith(LOG_METADATA_PREFIX)) {
         return {
-            /** Whether a metadata marker was present. */
             present: false,
         };
     }
@@ -133,104 +146,71 @@ function parseLogMetadataHeader(value: string): {
         const parsed: unknown = JSON.parse(
             value.slice(LOG_METADATA_PREFIX.length),
         );
-        if (!isRecord(parsed) || parsed.schemaVersion !== 1) {
+        if (!isRecord(parsed) || !isLogMetadataFields(parsed)) {
             return {
-                /** Whether a metadata marker was present. */
                 present: true,
             };
         }
-        if (!isLogMetadataFields(parsed))
-            return {
-                /** A metadata marker was present but its fields were invalid. */
-                present: true,
-            };
         const sources = parsed.sources.filter(isLogSourceDefinition);
         if (sources.length !== parsed.sources.length) {
             return {
-                /** Whether a metadata marker was present. */
                 present: true,
             };
         }
         return {
-            /** Whether a metadata marker was present. */
             present: true,
-            /** The validated metadata value. */
             metadata: {
-                /** The metadata schema version value. */
                 schemaVersion: 1,
-                /** The session ID value. */
                 sessionId: parsed.sessionId,
-                /** The application name value. */
                 applicationName: parsed.applicationName,
-                /** The application version value. */
                 version: parsed.version,
-                /** The release channel value. */
                 channel: parsed.channel,
-                /** The operating system label value. */
                 platform: parsed.platform,
-                /** The processor architecture value. */
                 arch: parsed.arch,
-                /** The Site API version value. */
                 siteApiVersion: parsed.siteApiVersion,
-                /** The session creation timestamp value. */
                 createdAt: parsed.createdAt,
-                /** The readable installation ID value, when recorded. */
                 deviceId: parsed.deviceId,
-                /** The runtime version values. */
                 runtime: {
-                    /** The Electron runtime version value. */
                     electron: parsed.runtime.electron,
-                    /** The Chrome runtime version value. */
                     chrome: parsed.runtime.chrome,
-                    /** The Node.js runtime version value. */
                     node: parsed.runtime.node,
-                    /** The V8 runtime version value. */
                     v8: parsed.runtime.v8,
                 },
-                /** The registered log source values. */
                 sources,
             },
         };
     } catch {
         return {
-            /** Whether a metadata marker was present. */
             present: true,
         };
     }
 }
 
-/** Resolves a serialized scope to a registered source and call location. */
 function resolveLogSource(
     scope: string,
     definitions: readonly ApplicationLogSourceDefinition[],
 ): {
-    /** The stable source ID value. */
+    /** Registered source ID or sanitized unregistered scope. */
     readonly source: string;
-    /** The visible source or call location value. */
+    /** Human-readable source and optional call location. */
     readonly location: string;
 } {
-    const definition = [...definitions]
-        .sort((left, right) => right.scope.length - left.scope.length)
-        .find(
-            (candidate) =>
-                scope === candidate.scope ||
-                scope.startsWith(`${candidate.scope}/`) ||
-                scope.startsWith(`${candidate.scope}:`),
-        );
+    const definition = definitions.find(
+        (candidate) =>
+            scope === candidate.scope ||
+            scope.startsWith(`${candidate.scope}/`) ||
+            scope.startsWith(`${candidate.scope}:`),
+    );
     if (!definition) {
         const fallback = normalizeVisibleLogText(scope, 160) || 'Unregistered';
         return {
-            /** The stable source ID value. */
             source: fallback,
-            /** The visible source or call location value. */
             location: fallback,
         };
     }
     const suffix = scope.slice(definition.scope.length).replace(/^[:/]+/, '');
     return {
-        /** The stable source ID value. */
         source: definition.id,
-        /** The visible source or call location value. */
         location: suffix
             ? `${definition.label}.${normalizeVisibleLogText(suffix, 120)}`
             : definition.label,
@@ -275,7 +255,6 @@ export function normalizeLogLocation(value: string | undefined): string {
         : '';
 }
 
-/** Normalizes externally supplied labels before showing them in the viewer. */
 function normalizeVisibleLogText(value: string, maxLength: number): string {
     return value
         .replace(UNSAFE_CONTROL_CHARACTER_PATTERN, '')
@@ -284,53 +263,36 @@ function normalizeVisibleLogText(value: string, maxLength: number): string {
         .slice(0, maxLength);
 }
 
-/** Determines whether the value is a supported release channel. */
 function isReleaseChannel(
     value: unknown,
 ): value is ApplicationLogMetadata['channel'] {
-    return value === 'stable' || value === 'staging' || value === 'nightly';
+    return RELEASE_CHANNELS.has(value);
 }
 
-/** Determines whether the value is a safe log source definition. */
 function isLogSourceDefinition(
     value: unknown,
 ): value is ApplicationLogSourceDefinition {
-    return (
-        isRecord(value) &&
-        isBoundedString(value.id, 512) &&
-        isBoundedString(value.scope, 512) &&
-        isBoundedString(value.label, 512) &&
-        value.id.length > 0 &&
-        value.scope.length > 0 &&
-        value.label.length > 0
-    );
+    if (!isRecord(value)) return false;
+    return SOURCE_TEXT_FIELDS.every((field) => {
+        const text = value[field];
+        return isBoundedString(text, 512) && text.length > 0;
+    });
 }
 
 /** Represents a deliberate external log import rejection. */
 export class LogImportError extends Error {
     /** Creates an instance of LogImportError. */
     constructor(
-        /** The rejection reason value. */
+        /** Stable rejection reason reported to the import UI. */
         readonly reason: ApplicationLogImportFailureReason,
     ) {
         super(reason);
     }
 }
 
-/** Normalizes a transport-provided log level. */
 function normalizeLogLevel(value: string): ApplicationLogLevel {
     const normalized = value.trim().toLowerCase();
-    if (
-        normalized === 'error' ||
-        normalized === 'warn' ||
-        normalized === 'info' ||
-        normalized === 'verbose' ||
-        normalized === 'debug' ||
-        normalized === 'silly'
-    ) {
-        return normalized;
-    }
-    return 'unknown';
+    return LOG_LEVELS.get(normalized) ?? 'unknown';
 }
 
 /** Requires one parsed imported log to use the bounded log schema. */
@@ -394,7 +356,6 @@ export function createPortableArchiveStem(alias: string): string {
 
 export { isRecord } from '../../../Common/Validation';
 
-/** Validates metadata groups before source entries are parsed independently. */
 function isLogMetadataFields(value: Record<string, unknown>): value is Record<
     string,
     unknown
@@ -403,27 +364,19 @@ function isLogMetadataFields(value: Record<string, unknown>): value is Record<
         /** Source entries validated separately after the metadata envelope. */
         sources: unknown[];
     } {
-    const hasSessionIdentity =
-        isBoundedString(value.sessionId, 512) &&
-        isBoundedString(value.createdAt, 512) &&
-        (value.deviceId === undefined || isBoundedString(value.deviceId, 512));
-    const hasApplicationIdentity =
-        isBoundedString(value.applicationName, 512) &&
-        isBoundedString(value.version, 512) &&
-        isReleaseChannel(value.channel);
-    const hasPlatformIdentity =
-        isBoundedString(value.platform, 512) &&
-        isBoundedString(value.arch, 512) &&
-        isFiniteNumber(value.siteApiVersion);
-    const hasRuntimeVersions = isLogRuntime(value.runtime, 512);
-    const hasBoundedSources =
-        Array.isArray(value.sources) && value.sources.length <= 100;
-    return (
-        value.schemaVersion === 1 &&
-        hasSessionIdentity &&
-        hasApplicationIdentity &&
-        hasPlatformIdentity &&
-        hasRuntimeVersions &&
-        hasBoundedSources
-    );
+    if (value.schemaVersion !== 1) return false;
+    if (
+        !METADATA_TEXT_FIELDS.every((field) =>
+            isBoundedString(value[field], 512),
+        )
+    ) {
+        return false;
+    }
+    if (value.deviceId !== undefined && !isBoundedString(value.deviceId, 512)) {
+        return false;
+    }
+    if (!isReleaseChannel(value.channel)) return false;
+    if (!isFiniteNumber(value.siteApiVersion)) return false;
+    if (!isLogRuntime(value.runtime, 512)) return false;
+    return Array.isArray(value.sources) && value.sources.length <= 100;
 }

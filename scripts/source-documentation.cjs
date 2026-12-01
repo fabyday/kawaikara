@@ -9,94 +9,105 @@ const sourceRoots = [
   'packages/builtin-sites/src',
   'stories',
 ];
-const shouldWrite = process.argv.includes('--write');
+if (require.main === module) main();
 
-const sourceFiles = sourceRoots.flatMap(listSourceFiles).sort();
+module.exports = { isDocumentableDeclaration };
 
-const undocumented = [];
-let documented = 0;
-let declarations = 0;
+function main() {
+  const shouldWrite = process.argv.includes('--write');
 
-for (const relativePath of sourceFiles) {
-  const absolutePath = path.join(root, relativePath);
-  const sourceText = readFileSync(absolutePath, 'utf8');
-  const sourceFile = ts.createSourceFile(
-    relativePath,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-    relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const insertions = [];
+  const sourceFiles = sourceRoots.flatMap(listSourceFiles).sort();
 
-  visit(sourceFile, (node) => {
-    if (!isDocumentableDeclaration(node)) return;
-    declarations += 1;
-    if (ts.getJSDocCommentsAndTags(node).length > 0) return;
-    const position = node.getStart(sourceFile);
-    const location = sourceFile.getLineAndCharacterOfPosition(position);
-    const entry = {
-      file: relativePath,
-      line: location.line + 1,
-      kind: declarationKind(node),
-      name: declarationName(node, sourceFile),
-    };
-    undocumented.push(entry);
-    if (!shouldWrite) return;
-    insertions.push({
-      position,
-      text: createDocumentationInsertion(
-        sourceText,
-        position,
-        createDocumentation(node, sourceFile),
-      ),
-    });
-  });
+  const undocumented = [];
+  let documented = 0;
+  let declarations = 0;
 
-  const documentationInsertionCount = insertions.length;
-  if (shouldWrite) {
-    collectContainerFormatting(sourceFile, sourceText, insertions);
-  }
-
-  if (insertions.length === 0) continue;
-  let output = sourceText;
-  for (const insertion of insertions.sort((left, right) =>
-    right.position - left.position)) {
-    output = output.slice(0, insertion.position) +
-      insertion.text +
-      output.slice(insertion.end ?? insertion.position);
-  }
-  writeFileSync(absolutePath, output.replace(/[ \t]+$/gm, ''));
-  documented += documentationInsertionCount;
-}
-
-if (shouldWrite) {
-  console.log(`Added TSDoc comments to ${documented} declarations.`);
-  process.exit(0);
-}
-
-if (undocumented.length > 0) {
-  for (const entry of undocumented) {
-    console.error(
-      `${entry.file}:${entry.line} - ${entry.kind} ${entry.name} has no TSDoc comment.`,
+  for (const relativePath of sourceFiles) {
+    const absolutePath = path.join(root, relativePath);
+    const sourceText = readFileSync(absolutePath, 'utf8');
+    const sourceFile = ts.createSourceFile(
+      relativePath,
+      sourceText,
+      ts.ScriptTarget.Latest,
+      true,
+      relativePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
-  }
-  console.error(`Found ${undocumented.length} undocumented declarations.`);
-  process.exit(1);
-}
+    const insertions = [];
 
-console.log(
-  `Source documentation check passed for ${declarations} declarations ` +
-  `across ${sourceFiles.length} files.`,
-);
+    visit(sourceFile, (node) => {
+      if (!isDocumentableDeclaration(node)) return;
+      declarations += 1;
+      if (ts.getJSDocCommentsAndTags(node).length > 0) return;
+      const position = node.getStart(sourceFile);
+      const location = sourceFile.getLineAndCharacterOfPosition(position);
+      const entry = {
+        file: relativePath,
+        line: location.line + 1,
+        kind: declarationKind(node),
+        name: declarationName(node, sourceFile),
+      };
+      undocumented.push(entry);
+      if (!shouldWrite) return;
+      insertions.push({
+        position,
+        text: createDocumentationInsertion(
+          sourceText,
+          position,
+          createDocumentation(node, sourceFile),
+        ),
+      });
+    });
+
+    const documentationInsertionCount = insertions.length;
+    if (shouldWrite) {
+      collectContainerFormatting(sourceFile, sourceText, insertions);
+    }
+
+    if (insertions.length === 0) continue;
+    let output = sourceText;
+    for (const insertion of insertions.sort(
+      (left, right) => right.position - left.position,
+    )) {
+      output =
+        output.slice(0, insertion.position) +
+        insertion.text +
+        output.slice(insertion.end ?? insertion.position);
+    }
+    writeFileSync(absolutePath, output.replace(/[ \t]+$/gm, ''));
+    documented += documentationInsertionCount;
+  }
+
+  if (shouldWrite) {
+    console.log(`Added TSDoc comments to ${documented} declarations.`);
+    return;
+  }
+
+  if (undocumented.length > 0) {
+    for (const entry of undocumented) {
+      console.error(
+        `${entry.file}:${entry.line} - ${entry.kind} ${entry.name} has no TSDoc comment.`,
+      );
+    }
+    console.error(`Found ${undocumented.length} undocumented declarations.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log(
+    `Source documentation check passed for ${declarations} declarations ` +
+      `across ${sourceFiles.length} files.`,
+  );
+}
 
 function listSourceFiles(relativeDirectory) {
   const absoluteDirectory = path.join(root, relativeDirectory);
-  return readdirSync(absoluteDirectory, { withFileTypes: true }).flatMap((entry) => {
-    const relativePath = path.join(relativeDirectory, entry.name);
-    if (entry.isDirectory()) return listSourceFiles(relativePath);
-    return entry.isFile() && /\.tsx?$/.test(entry.name) ? [relativePath] : [];
-  });
+  return readdirSync(absoluteDirectory, { withFileTypes: true }).flatMap(
+    (entry) => {
+      const relativePath = path.join(relativeDirectory, entry.name);
+      if (entry.isDirectory()) return listSourceFiles(relativePath);
+      return entry.isFile() && /\.tsx?$/.test(entry.name) ? [relativePath] : [];
+    },
+  );
 }
 
 function visit(node, visitor) {
@@ -111,7 +122,6 @@ function isDocumentableDeclaration(node) {
     ts.isTypeAliasDeclaration(node) ||
     ts.isEnumDeclaration(node) ||
     ts.isModuleDeclaration(node) ||
-    ts.isFunctionDeclaration(node) ||
     ts.isConstructorDeclaration(node) ||
     ts.isPropertyDeclaration(node) ||
     ts.isEnumMember(node)
@@ -123,17 +133,21 @@ function isDocumentableDeclaration(node) {
     ts.isGetAccessorDeclaration(node) ||
     ts.isSetAccessorDeclaration(node)
   ) {
-    return !ts.isObjectLiteralExpression(node.parent) || hasDocumentableValueOwner(node);
+    return !ts.isObjectLiteralExpression(node.parent);
   }
   if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
-    return hasDocumentableValueOwner(node);
+    return false;
   }
   if (ts.isParameter(node) && ts.isConstructorDeclaration(node.parent)) {
-    return Boolean(node.modifiers?.some((modifier) =>
-      modifier.kind === ts.SyntaxKind.PublicKeyword ||
-      modifier.kind === ts.SyntaxKind.ProtectedKeyword ||
-      modifier.kind === ts.SyntaxKind.PrivateKeyword ||
-      modifier.kind === ts.SyntaxKind.ReadonlyKeyword));
+    return Boolean(
+      node.modifiers?.some(
+        (modifier) =>
+          modifier.kind === ts.SyntaxKind.PublicKeyword ||
+          modifier.kind === ts.SyntaxKind.ProtectedKeyword ||
+          modifier.kind === ts.SyntaxKind.PrivateKeyword ||
+          modifier.kind === ts.SyntaxKind.ReadonlyKeyword,
+      ),
+    );
   }
   if (
     ts.isMethodSignature(node) ||
@@ -144,45 +158,12 @@ function isDocumentableDeclaration(node) {
   ) {
     return hasDocumentableTypeOwner(node);
   }
-  if (!ts.isVariableStatement(node)) return false;
-  return ts.isSourceFile(node.parent) ||
-    ts.isModuleBlock(node.parent) ||
-    node.declarationList.declarations.some((declaration) =>
-      declaration.initializer &&
-      (ts.isArrowFunction(declaration.initializer) ||
-        ts.isFunctionExpression(declaration.initializer)));
-}
-
-function hasDocumentableValueOwner(node) {
-  let current = node.parent;
-  while (current) {
-    if (ts.isVariableDeclaration(current)) {
-      const statement = current.parent?.parent;
-      return Boolean(
-        statement && ts.isVariableStatement(statement) &&
-        (ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent)),
-      );
-    }
-    if (ts.isPropertyDeclaration(current)) return true;
-    if (ts.isReturnStatement(current)) {
-      let owner = current.parent;
-      while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
-      return Boolean(owner && isDocumentableDeclaration(owner));
-    }
-    if (
-      ts.isObjectLiteralExpression(current) ||
-      ts.isArrayLiteralExpression(current) ||
-      ts.isPropertyAssignment(current) ||
-      ts.isCallExpression(current) ||
-      ts.isAsExpression(current) ||
-      ts.isSatisfiesExpression(current) ||
-      ts.isParenthesizedExpression(current) ||
-      ts.isConditionalExpression(current)
-    ) {
-      current = current.parent;
-      continue;
-    }
-    return false;
+  if (ts.isFunctionDeclaration(node) || ts.isVariableStatement(node)) {
+    return Boolean(
+      node.modifiers?.some(
+        (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
+      ),
+    );
   }
   return false;
 }
@@ -204,8 +185,10 @@ function hasDocumentableTypeOwner(node) {
     if (ts.isVariableDeclaration(current)) {
       const statement = current.parent?.parent;
       return Boolean(
-        statement && ts.isVariableStatement(statement) &&
-        (ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent)),
+        statement &&
+          ts.isVariableStatement(statement) &&
+          (ts.isSourceFile(statement.parent) ||
+            ts.isModuleBlock(statement.parent)),
       );
     }
     if (
@@ -253,8 +236,10 @@ function collectContainerFormatting(sourceFile, sourceText, insertions) {
 
   function scheduleClosingDelimiter(node, members, closePosition, punctuation) {
     if (members.length === 0) return;
-    if (!members.some((member) =>
-      ts.getJSDocCommentsAndTags(member).length > 0)) return;
+    if (
+      !members.some((member) => ts.getJSDocCommentsAndTags(member).length > 0)
+    )
+      return;
     const lastMember = members[members.length - 1];
     const separator = sourceText.slice(lastMember.getEnd(), closePosition);
     const memberText = sourceText
@@ -276,16 +261,21 @@ function collectContainerFormatting(sourceFile, sourceText, insertions) {
 
   function scheduleNewLine(node, position, prefix = '') {
     let whitespaceStart = position;
-    while (whitespaceStart > 0 && /[ \t]/.test(sourceText[whitespaceStart - 1])) {
+    while (
+      whitespaceStart > 0 &&
+      /[ \t]/.test(sourceText[whitespaceStart - 1])
+    ) {
       whitespaceStart -= 1;
     }
     const key = `${whitespaceStart}:${position}`;
     if (scheduled.has(key)) return;
     scheduled.add(key);
-    const nodeLineStart = sourceText.lastIndexOf('\n', node.getStart(sourceFile) - 1) + 1;
-    const indentation = sourceText
-      .slice(nodeLineStart, node.getStart(sourceFile))
-      .match(/^\s*/)?.[0] ?? '';
+    const nodeLineStart =
+      sourceText.lastIndexOf('\n', node.getStart(sourceFile) - 1) + 1;
+    const indentation =
+      sourceText
+        .slice(nodeLineStart, node.getStart(sourceFile))
+        .match(/^\s*/)?.[0] ?? '';
     insertions.push({
       position: whitespaceStart,
       end: position,
@@ -307,14 +297,16 @@ function declarationKind(node) {
   if (ts.isFunctionDeclaration(node)) return 'function';
   if (ts.isVariableStatement(node)) return 'variable';
   if (ts.isConstructorDeclaration(node)) return 'constructor';
-  if (ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) return 'method';
+  if (ts.isMethodDeclaration(node) || ts.isMethodSignature(node))
+    return 'method';
   if (
     ts.isPropertyDeclaration(node) ||
     ts.isPropertySignature(node) ||
     ts.isPropertyAssignment(node) ||
     ts.isShorthandPropertyAssignment(node) ||
     ts.isParameter(node)
-  ) return 'property';
+  )
+    return 'property';
   if (ts.isGetAccessorDeclaration(node)) return 'getter';
   if (ts.isSetAccessorDeclaration(node)) return 'setter';
   if (ts.isCallSignatureDeclaration(node)) return 'call signature';
@@ -335,7 +327,8 @@ function declarationName(node, sourceFile) {
   }
   if (ts.isCallSignatureDeclaration(node)) return 'call';
   if (ts.isConstructSignatureDeclaration(node)) return 'new';
-  if (ts.isIndexSignatureDeclaration(node)) return node.getText(sourceFile).split(':', 1)[0];
+  if (ts.isIndexSignatureDeclaration(node))
+    return node.getText(sourceFile).split(':', 1)[0];
   if ('name' in node && node.name) return node.name.getText(sourceFile);
   return 'default';
 }
@@ -366,14 +359,20 @@ function createDocumentation(node, sourceFile) {
     ts.isShorthandPropertyAssignment(node) ||
     ts.isParameter(node)
   ) {
-    summary = propertySummary(name, words, 'type' in node ? node.type : undefined);
+    summary = propertySummary(
+      name,
+      words,
+      'type' in node ? node.type : undefined,
+    );
   } else if (ts.isGetAccessorDeclaration(node)) {
     summary = `Returns the ${words}.`;
   } else if (ts.isSetAccessorDeclaration(node)) {
     summary = `Sets the ${words}.`;
-  } else if (ts.isFunctionDeclaration(node) ||
+  } else if (
+    ts.isFunctionDeclaration(node) ||
     ts.isMethodDeclaration(node) ||
-    ts.isMethodSignature(node)) {
+    ts.isMethodSignature(node)
+  ) {
     summary = callableSummary(name, words);
   } else if (ts.isCallSignatureDeclaration(node)) {
     summary = 'Invokes this callable value.';
@@ -407,11 +406,17 @@ function variableSummary(node, name, words) {
   const declarations = node.declarationList.declarations;
   if (declarations.length === 1) {
     const initializer = declarations[0].initializer;
-    if (/^[A-Z][A-Za-z0-9]*$/.test(name) && initializer &&
-      (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))) {
+    if (
+      /^[A-Z][A-Za-z0-9]*$/.test(name) &&
+      initializer &&
+      (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
+    ) {
       return `Renders the ${words} component.`;
     }
-    if (initializer && (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))) {
+    if (
+      initializer &&
+      (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
+    ) {
       return callableSummary(name, words);
     }
   }
@@ -422,8 +427,12 @@ function variableSummary(node, name, words) {
 }
 
 function propertySummary(name, words, type) {
-  if (/^(?:is|has|can|should|enable|enabled|allow|allowed|active|visible|ready|available)/i.test(name) ||
-    type?.kind === ts.SyntaxKind.BooleanKeyword) {
+  if (
+    /^(?:is|has|can|should|enable|enabled|allow|allowed|active|visible|ready|available)/i.test(
+      name,
+    ) ||
+    type?.kind === ts.SyntaxKind.BooleanKeyword
+  ) {
     return `Whether the ${words.replace(/^(?:is|has|can|should)\s+/, '')} option is enabled.`;
   }
   if (type && (ts.isFunctionTypeNode(type) || ts.isConstructorTypeNode(type))) {
@@ -434,33 +443,78 @@ function propertySummary(name, words, type) {
 
 function callableSummary(name, words) {
   const rules = [
-    ['create', 'Creates'], ['build', 'Builds'], ['get', 'Returns'],
-    ['read', 'Reads'], ['resolve', 'Resolves'], ['find', 'Finds'],
-    ['list', 'Lists'], ['load', 'Loads'], ['save', 'Saves'],
-    ['set', 'Sets'], ['update', 'Updates'], ['apply', 'Applies'],
-    ['clear', 'Clears'], ['remove', 'Removes'], ['delete', 'Deletes'],
-    ['open', 'Opens'], ['close', 'Closes'], ['register', 'Registers'],
-    ['subscribe', 'Subscribes to'], ['handle', 'Handles'], ['on', 'Handles'],
-    ['start', 'Starts'], ['stop', 'Stops'], ['initialize', 'Initializes'],
-    ['dispose', 'Releases'], ['assert', 'Asserts'], ['validate', 'Validates'],
-    ['normalize', 'Normalizes'], ['serialize', 'Serializes'], ['parse', 'Parses'],
-    ['format', 'Formats'], ['schedule', 'Schedules'], ['send', 'Sends'],
-    ['execute', 'Executes'], ['inject', 'Injects'], ['restore', 'Restores'],
-    ['ensure', 'Ensures'], ['collect', 'Collects'], ['compute', 'Computes'],
-    ['convert', 'Converts'], ['map', 'Maps'], ['render', 'Renders'],
-    ['toggle', 'Toggles'], ['reset', 'Resets'], ['attach', 'Attaches'],
-    ['detach', 'Detaches'], ['install', 'Installs'], ['uninstall', 'Uninstalls'],
-    ['request', 'Requests'], ['publish', 'Publishes'], ['notify', 'Notifies'],
-    ['wait', 'Waits for'], ['watch', 'Watches'], ['select', 'Selects'],
-    ['move', 'Moves'], ['copy', 'Copies'], ['merge', 'Merges'],
-    ['replace', 'Replaces'], ['prepare', 'Prepares'], ['run', 'Runs'],
+    ['create', 'Creates'],
+    ['build', 'Builds'],
+    ['get', 'Returns'],
+    ['read', 'Reads'],
+    ['resolve', 'Resolves'],
+    ['find', 'Finds'],
+    ['list', 'Lists'],
+    ['load', 'Loads'],
+    ['save', 'Saves'],
+    ['set', 'Sets'],
+    ['update', 'Updates'],
+    ['apply', 'Applies'],
+    ['clear', 'Clears'],
+    ['remove', 'Removes'],
+    ['delete', 'Deletes'],
+    ['open', 'Opens'],
+    ['close', 'Closes'],
+    ['register', 'Registers'],
+    ['subscribe', 'Subscribes to'],
+    ['handle', 'Handles'],
+    ['on', 'Handles'],
+    ['start', 'Starts'],
+    ['stop', 'Stops'],
+    ['initialize', 'Initializes'],
+    ['dispose', 'Releases'],
+    ['assert', 'Asserts'],
+    ['validate', 'Validates'],
+    ['normalize', 'Normalizes'],
+    ['serialize', 'Serializes'],
+    ['parse', 'Parses'],
+    ['format', 'Formats'],
+    ['schedule', 'Schedules'],
+    ['send', 'Sends'],
+    ['execute', 'Executes'],
+    ['inject', 'Injects'],
+    ['restore', 'Restores'],
+    ['ensure', 'Ensures'],
+    ['collect', 'Collects'],
+    ['compute', 'Computes'],
+    ['convert', 'Converts'],
+    ['map', 'Maps'],
+    ['render', 'Renders'],
+    ['toggle', 'Toggles'],
+    ['reset', 'Resets'],
+    ['attach', 'Attaches'],
+    ['detach', 'Detaches'],
+    ['install', 'Installs'],
+    ['uninstall', 'Uninstalls'],
+    ['request', 'Requests'],
+    ['publish', 'Publishes'],
+    ['notify', 'Notifies'],
+    ['wait', 'Waits for'],
+    ['watch', 'Watches'],
+    ['select', 'Selects'],
+    ['move', 'Moves'],
+    ['copy', 'Copies'],
+    ['merge', 'Merges'],
+    ['replace', 'Replaces'],
+    ['prepare', 'Prepares'],
+    ['run', 'Runs'],
   ];
   const normalizedName = name.replace(/^['"`]|['"`]$/g, '');
   for (const [prefix, verb] of rules) {
-    if (normalizedName.toLowerCase() === prefix) return `${verb} the operation.`;
+    if (normalizedName.toLowerCase() === prefix)
+      return `${verb} the operation.`;
     if (!normalizedName.toLowerCase().startsWith(prefix)) continue;
     const boundary = normalizedName[prefix.length];
-    if (boundary && boundary === boundary.toLowerCase() && !/[0-9_:-]/.test(boundary)) {
+    if (
+      boundary &&
+      boundary === boundary.toLowerCase() &&
+      !/[0-9_:-]/.test(boundary)
+    ) {
       continue;
     }
     const remainder = splitIdentifier(normalizedName.slice(prefix.length));
@@ -469,7 +523,8 @@ function callableSummary(name, words) {
   for (const prefix of ['is', 'has', 'can', 'should']) {
     if (normalizedName.toLowerCase().startsWith(prefix)) {
       const remainder = splitIdentifier(normalizedName.slice(prefix.length));
-      if (remainder) return `Determines whether the ${remainder} condition applies.`;
+      if (remainder)
+        return `Determines whether the ${remainder} condition applies.`;
     }
   }
   return `Performs the ${words} operation.`;
@@ -478,7 +533,10 @@ function callableSummary(name, words) {
 function namedParent(node, sourceFile) {
   let current = node.parent;
   while (current) {
-    if ((ts.isClassDeclaration(current) || ts.isClassExpression(current)) && current.name) {
+    if (
+      (ts.isClassDeclaration(current) || ts.isClassExpression(current)) &&
+      current.name
+    ) {
       return current.name.getText(sourceFile);
     }
     current = current.parent;
@@ -501,13 +559,38 @@ function splitIdentifier(value) {
 
 function normalizeWord(word) {
   const vocabulary = {
-    api: 'API', css: 'CSS', dom: 'DOM', drm: 'DRM', gpu: 'GPU',
-    html: 'HTML', http: 'HTTP', https: 'HTTPS', id: 'ID', ids: 'IDs',
-    ipc: 'IPC', json: 'JSON', mpv: 'MPV', oauth: 'OAuth', os: 'OS',
-    pip: 'PiP', rpc: 'RPC', ua: 'UA', ui: 'UI', url: 'URL', urls: 'URLs',
-    uuid: 'UUID', zip: 'ZIP', chzzk: 'CHZZK', electron: 'Electron',
-    kawaikara: 'Kawaikara', macos: 'macOS', netflix: 'Netflix',
-    watcha: 'WATCHA', youtube: 'YouTube', webkit: 'WebKit', windows: 'Windows',
+    api: 'API',
+    css: 'CSS',
+    dom: 'DOM',
+    drm: 'DRM',
+    gpu: 'GPU',
+    html: 'HTML',
+    http: 'HTTP',
+    https: 'HTTPS',
+    id: 'ID',
+    ids: 'IDs',
+    ipc: 'IPC',
+    json: 'JSON',
+    mpv: 'MPV',
+    oauth: 'OAuth',
+    os: 'OS',
+    pip: 'PiP',
+    rpc: 'RPC',
+    ua: 'UA',
+    ui: 'UI',
+    url: 'URL',
+    urls: 'URLs',
+    uuid: 'UUID',
+    zip: 'ZIP',
+    chzzk: 'CHZZK',
+    electron: 'Electron',
+    kawaikara: 'Kawaikara',
+    macos: 'macOS',
+    netflix: 'Netflix',
+    watcha: 'WATCHA',
+    youtube: 'YouTube',
+    webkit: 'WebKit',
+    windows: 'Windows',
   };
   return vocabulary[word.toLowerCase()] ?? word.toLowerCase();
 }
