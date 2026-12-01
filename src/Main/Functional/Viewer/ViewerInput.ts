@@ -58,6 +58,19 @@ export class ViewerInput {
         return true;
     }
 
+    /** Resolves the active Provider's route policy on every key, including SPA navigation. */
+    tabNavigationPolicyResolver?: (url: string) => 'controls' | 'menu';
+
+    /** Editors always retain traversal; player buttons may yield to the App menu. */
+    private resolvePageTabNavigation(
+        contents: WebContents,
+    ): boolean | undefined {
+        if (this.editingWebContentsIds.has(contents.id)) return true;
+        if (this.tabNavigationPolicyResolver?.(contents.getURL()) === 'menu')
+            return false;
+        return this.tabNavigationStates.get(contents.id);
+    }
+
     /** Callback used to handle shortcut handler. */
     shortcutHandler?: (input: Input, editing: boolean) => boolean;
 
@@ -142,7 +155,7 @@ export class ViewerInput {
                         this.host.siteView?.webContents === contents),
                 pageTabNavigation:
                     surface === 'site'
-                        ? this.tabNavigationStates.get(contents.id)
+                        ? this.resolvePageTabNavigation(contents)
                         : undefined,
                 editing:
                     surface === 'devtools' ||

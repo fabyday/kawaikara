@@ -431,6 +431,16 @@ export abstract class AbstractProvider {
         return undefined;
     }
 
+    /**
+     * Selects Tab ownership for the current URL. Controls preserves native control traversal;
+     * menu gives Kawaikara's menu shortcut priority over non-editable player controls.
+     * Text editing and explicit Escape release remain App-owned safety rules.
+     * Called synchronously on input: keep this pure and inexpensive. Older bundles default to controls.
+     */
+    getTabNavigationPolicy(_url: string): 'controls' | 'menu' {
+        return 'controls';
+    }
+
     /** Decide whether PiP may start for the current page URL. */
     allowPictureInPicture(_url: string): boolean {
         return true;

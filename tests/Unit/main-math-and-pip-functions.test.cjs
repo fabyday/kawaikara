@@ -132,3 +132,23 @@ test('PiP native connections block remote close and dispose without removing unr
     assert.deepEqual(pipWindow.listeners('resize'), [unrelated]);
     assert.equal(pipWindow.webContents.listenerCount('before-input-event'), 0);
 });
+
+test('PiP Space is handled immediately once, suppressing native page repeats and keyup', () => {
+    let toggles = 0,
+        prevented = 0;
+    const listener = createPictureInPictureInputListener(
+        () => {},
+        () => toggles++,
+    );
+    const event = { preventDefault: () => prevented++ };
+    const key = { type: 'keyDown', key: ' ', code: 'Space' };
+    listener(event, key);
+    listener(event, { ...key, isAutoRepeat: true });
+    listener(event, { ...key, type: 'keyUp' });
+    assert.equal(toggles, 1);
+    assert.equal(prevented, 3);
+    for (const flag of ['control', 'meta', 'alt', 'shift', 'isComposing'])
+        listener(event, { ...key, [flag]: true });
+    assert.equal(toggles, 1);
+    assert.equal(prevented, 3);
+});

@@ -252,6 +252,8 @@ function connectSites(
     viewerRuntime: ViewerRuntime,
     sites: ProviderManager,
 ): void {
+    viewerRuntime.input.tabNavigationPolicyResolver = (url) =>
+        sites.getTabNavigationPolicy(url);
     viewerRuntime.site.setSiteHandlers({
         resolveNewWindowPolicy: (url) => sites.resolveNewWindowPolicy(url),
         handleAction: (action) => sites.handleAction(action),

@@ -755,6 +755,18 @@ export class ProviderManager {
         );
     }
 
+    /** Reads the active Provider's route policy without letting old or faulty bundles break input. */
+    getTabNavigationPolicy(url: string): 'controls' | 'menu' {
+        try {
+            return this.currentProvider?.getTabNavigationPolicy?.(url) ===
+                'menu'
+                ? 'menu'
+                : 'controls';
+        } catch {
+            return 'controls';
+        }
+    }
+
     /** Performs the allow picture in picture operation. */
     allowPictureInPicture(url: string): boolean {
         const registration = this.currentSiteId

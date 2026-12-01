@@ -280,9 +280,17 @@ export class UnifiedPictureInPictureManager {
             );
             pipWindow = this.createPipWindow(bounds, initialAspectRatio);
 
-            const inputListener = createPictureInPictureInputListener(() => {
-                void this.exit();
-            });
+            const inputListener = createPictureInPictureInputListener(
+                () => {
+                    void this.exit();
+                },
+                () => {
+                    const activeState = this.state;
+                    if (!activeState) return;
+                    if (activeState.pipWindow !== pipWindow) return;
+                    this.activateControl(activeState, 'playback');
+                },
+            );
             /** Performs the console listener operation. */
             const consoleListener = (
                 details: Electron.Event<Electron.WebContentsConsoleMessageEventParams>,

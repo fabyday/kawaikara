@@ -68,7 +68,8 @@ export class NetflixProvider extends AbstractUrlProvider {
   protected async beforeLoad(): Promise<void> {
     this.loginFlow = createExternalLoginFlow(this.context, {
       id: 'netflix',
-      selector: '[data-uia*="login" i], a[href*="/login" i], button[aria-label*="login" i], button[aria-label*="sign in" i]',
+      selector:
+        '[data-uia*="login" i], a[href*="/login" i], button[aria-label*="login" i], button[aria-label*="sign in" i]',
       fallbackLabels: ['sign in', 'log in', 'login', '로그인', 'ログイン'],
       login: () => ({
         startUrl: 'https://www.netflix.com/login',
@@ -109,20 +110,34 @@ export class NetflixProvider extends AbstractUrlProvider {
     return !login;
   }
 
-  /** Performs the allow picture in picture operation. */
+  /** Player controls yield Tab to the App; login and browsing keep page traversal. */
+  getTabNavigationPolicy(url: string): 'controls' | 'menu' {
+    return isNetflixWatchPage(url) ? 'menu' : 'controls';
+  }
+
+  /** Allows PiP only on an actual playback route. */
   allowPictureInPicture(value: string): boolean {
-    try {
-      const url = new URL(value);
-      return /(^|\.)netflix\.com$/i.test(url.hostname) &&
-        /^\/watch\/[^/]+/.test(url.pathname);
-    } catch {
-      return false;
-    }
+    return isNetflixWatchPage(value);
   }
 }
 
 /** Determines whether Electron rejected a guarded main-frame navigation. */
 function isFailedNavigation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error &&
-    (error as { code?: unknown }).code === 'ERR_FAILED';
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'ERR_FAILED'
+  );
+}
+
+/** Recognizes Netflix playback URLs without confusing previews or login pages with a player. */
+function isNetflixWatchPage(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (!/(^|\.)netflix\.com$/i.test(url.hostname)) return false;
+    return /^\/watch\/[^/]+/.test(url.pathname);
+  } catch {
+    return false;
+  }
 }
