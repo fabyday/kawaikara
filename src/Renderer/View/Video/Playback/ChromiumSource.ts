@@ -30,7 +30,6 @@ export function openChromiumSource(
         return {
             /** Cancels the operation. */
             cancel: validation.cancel,
-            /** The hls value. */
             hls: null,
             /** Whether the ready option is enabled. */
             ready: validation.ready,
@@ -41,7 +40,6 @@ export function openChromiumSource(
         return {
             /** Cancels the operation. */
             cancel: () => undefined,
-            /** The hls value. */
             hls: null,
             /** Whether the ready option is enabled. */
             ready: Promise.reject(new Error(labels.hlsUnavailable)),
@@ -95,7 +93,6 @@ export function openChromiumSource(
             }
             videoValidation.cancel();
         },
-        /** The hls value. */
         hls,
         /** Whether the ready option is enabled. */
         ready: Promise.all([manifestReady, videoValidation.ready]).then(

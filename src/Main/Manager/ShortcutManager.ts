@@ -38,12 +38,9 @@ export class ShortcutManager {
             const accelerator = this.accelerator(candidate, overrides);
             return accelerator !== '' && matchesAccelerator(input, accelerator);
         });
-        if (
-            !binding ||
-            (input.isAutoRepeat && !binding.repeatable) ||
-            (editing && !binding.allowWhileEditing)
-        )
-            return false;
+        if (!binding) return false;
+        if (input.isAutoRepeat && !binding.repeatable) return false;
+        if (editing && !binding.allowWhileEditing) return false;
         this.dispatch(binding);
         return true;
     }

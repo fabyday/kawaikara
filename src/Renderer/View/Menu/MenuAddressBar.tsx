@@ -75,6 +75,7 @@ export function MenuAddressBar({
     addressHelp,
     chooseAddressSuggestion,
 }: MenuAddressBarProps) {
+    const addressStatus = addressCopied ? messages.addressCopied : addressHelp;
     return (
         <section className="menu-address-section">
             <form
@@ -172,11 +173,7 @@ export function MenuAddressBar({
                 />
                 <p
                     className={`menu-address-help${addressError ? ' is-error' : ''}`}>
-                    {addressError
-                        ? messages.unsupportedAddress
-                        : addressCopied
-                          ? messages.addressCopied
-                          : addressHelp}
+                    {addressError ? messages.unsupportedAddress : addressStatus}
                 </p>
                 <button
                     aria-label={messages.addressGo}

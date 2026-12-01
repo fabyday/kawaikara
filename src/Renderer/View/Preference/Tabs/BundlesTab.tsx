@@ -15,6 +15,14 @@ import {
     resolveProviderText,
 } from '../Logic/ProviderSettings';
 
+const BUNDLE_SOURCE_LABELS = new Map<
+    string,
+    'builtInBundle' | 'developmentBundle'
+>([
+    ['built-in', 'builtInBundle'],
+    ['development', 'developmentBundle'],
+]);
+
 /** Inputs shared by the BundlesTab composition and its local sections. */
 type BundlesTabProps = {
     /** The action bundle ID value. */
@@ -442,11 +450,12 @@ function InstalledBundleCard({
                         <Text weight="semibold">{bundle.name}</Text>
                         <span
                             className={`bundle-source-badge is-${bundle.source}`}>
-                            {bundle.source === 'built-in'
-                                ? messages.builtInBundle
-                                : bundle.source === 'development'
-                                  ? messages.developmentBundle
-                                  : messages.userBundle}
+                            {
+                                messages[
+                                    BUNDLE_SOURCE_LABELS.get(bundle.source) ??
+                                        'userBundle'
+                                ]
+                            }
                         </span>
                     </Flex>
                     <Text size="xs" tone="muted">

@@ -96,7 +96,6 @@ export function PluginViewHost({
     );
 }
 
-/** Performs the plugin view panel operation. */
 function PluginViewPanel({
     unsupportedLabel,
     labels,

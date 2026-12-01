@@ -35,11 +35,8 @@ export function getOrCreateLogDeviceId(): string {
         identityPath,
         JSON.stringify(
             {
-                /** The identity schema version value. */
                 schemaVersion: 1,
-                /** The readable installation ID value. */
                 deviceId,
-                /** The identity creation timestamp value. */
                 createdAt: new Date().toISOString(),
             },
             null,
@@ -75,38 +72,22 @@ export function createLogMetadata(
     deviceId: string,
 ): ApplicationLogMetadata {
     return {
-        /** The metadata schema version value. */
         schemaVersion: 1,
-        /** The session ID value. */
         sessionId,
-        /** The application name value. */
         applicationName: app.getName(),
-        /** The application version value. */
         version: app.getVersion(),
-        /** The release channel value. */
         channel: __KAWAIKARA_BUILD_CHANNEL__,
-        /** The operating system label value. */
         platform: getOperatingSystemLabel(),
-        /** The processor architecture value. */
         arch: process.arch,
-        /** The Site API version value. */
         siteApiVersion: KAWAIKARA_SITE_API_VERSION,
-        /** The session creation timestamp value. */
         createdAt: new Date().toISOString(),
-        /** The readable installation ID value. */
         deviceId,
-        /** The runtime version values. */
         runtime: {
-            /** The Electron runtime version value. */
             electron: process.versions.electron,
-            /** The Chrome runtime version value. */
             chrome: process.versions.chrome,
-            /** The Node.js runtime version value. */
             node: process.versions.node,
-            /** The V8 runtime version value. */
             v8: process.versions.v8,
         },
-        /** The registered log source values. */
         sources: Object.values(APPLICATION_LOG_SOURCES),
     };
 }

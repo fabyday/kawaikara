@@ -135,23 +135,14 @@ export function useShortcutItems({
     );
 
     return {
-        /** The appShortcutItems value. */
         appShortcutItems,
-        /** The videoShortcutItems value. */
         videoShortcutItems,
-        /** The shortFormVideoShortcutItems value. */
         shortFormVideoShortcutItems,
-        /** The siteShortcutItems value. */
         siteShortcutItems,
-        /** The providerShortcutItems value. */
         providerShortcutItems,
-        /** The categoryShortcutItems value. */
         categoryShortcutItems,
-        /** The allShortcutItems value. */
         allShortcutItems,
-        /** The shortcutItemsById value. */
         shortcutItemsById,
-        /** The duplicateShortcutIds value. */
         duplicateShortcutIds,
     };
 }

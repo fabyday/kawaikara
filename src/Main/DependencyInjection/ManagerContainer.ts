@@ -32,9 +32,7 @@ interface SingletonRegistration<T> {
 /** Creates the manager token. */
 export function createManagerToken<T>(name: string): ManagerToken<T> {
     return {
-        /** The key value. */
         key: Symbol(name),
-        /** The name value. */
         name,
     };
 }

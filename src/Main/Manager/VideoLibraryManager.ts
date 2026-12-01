@@ -2,18 +2,18 @@ import path from 'node:path';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { app, nativeImage } from 'electron';
-import type { AppLocale } from '../../Common/IPC';
-import { getLocaleMessages } from '../Functional/Localization/Locale';
 import type {
+    AppLocale,
     VideoDirectoryEntry,
     VideoDirectoryListing,
     VideoLibraryFolder,
     VideoLibraryLocation,
     VideoLibrarySnapshot,
-    VideoLibraryVideo,
     VideoOpenRequest,
     VideoPathOpenResult,
 } from '../../Common/IPC';
+import { getLocaleMessages } from '../Functional/Localization/Locale';
+
 import {
     compareVideoDirectoryEntries,
     createLocalVideoRequest,
@@ -84,17 +84,12 @@ export class VideoLibraryManager {
         ]);
         const favoriteFolders = recentFolders.filter((folder) => folder.pinned);
         return {
-            /** The last directory value. */
             lastDirectory: (await isDirectory(this.state.lastDirectory))
                 ? this.state.lastDirectory
                 : undefined,
-            /** The locations value. */
             locations,
-            /** The favorite folders value. */
             favoriteFolders,
-            /** The recent folders value. */
             recentFolders,
-            /** The recent videos value. */
             recentVideos,
         };
     }
@@ -117,13 +112,9 @@ export class VideoLibraryManager {
         entries.sort(compareVideoDirectoryEntries);
         await this.recordDirectory(directory);
         return {
-            /** The directory value. */
             directory,
-            /** The display name value. */
             displayName: getDirectoryDisplayName(directory),
-            /** The parent value. */
             parent: getParentDirectory(directory),
-            /** The entries value. */
             entries,
         };
     }
@@ -134,9 +125,7 @@ export class VideoLibraryManager {
         const targetStat = await stat(target);
         if (targetStat.isDirectory()) {
             return {
-                /** The kind value. */
                 kind: 'directory',
-                /** The listing value. */
                 listing: await this.listDirectory(target),
             };
         }
@@ -147,11 +136,8 @@ export class VideoLibraryManager {
         const request = createLocalVideoRequest(target);
         await this.recordVideo(request);
         return {
-            /** The kind value. */
             kind: 'video',
-            /** The directory value. */
             directory,
-            /** The request value. */
             request,
         };
     }
@@ -338,11 +324,8 @@ export class VideoLibraryManager {
     > {
         const folderPath = requireAbsoluteVideoPath(value);
         return {
-            /** The kind value. */
             kind: 'folder',
-            /** The display name value. */
             displayName: getDirectoryDisplayName(folderPath),
-            /** The path value. */
             path: folderPath,
         };
     }
@@ -366,11 +349,8 @@ export class VideoLibraryManager {
         const entryPath = path.join(directory, entry.name);
         if (entry.isDirectory()) {
             return {
-                /** The kind value. */
                 kind: 'directory',
-                /** The name value. */
                 name: entry.name,
-                /** The path value. */
                 path: entryPath,
             };
         }

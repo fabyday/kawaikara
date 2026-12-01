@@ -1,4 +1,4 @@
-import { app, shell } from 'electron';
+import { app, shell, type OpenDialogOptions } from 'electron';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { stat } from 'node:fs/promises';
@@ -39,9 +39,7 @@ export async function inspectMacApp(
             { timeout: 5000 },
         );
         return {
-            /** The path value. */
             path: appPath,
-            /** The version value. */
             version: version.stdout.trim() || undefined,
         };
     } catch {
@@ -124,5 +122,23 @@ export async function launchExternalApplication(
     } catch {
         // Native errors may include the full command URL and its bearer token.
         throw new Error('External application launch failed.');
+    }
+}
+
+/** Uses native application filters where the operating system has an application file format. */
+export function applicationPickerOptions(): OpenDialogOptions {
+    switch (process.platform) {
+        case 'darwin':
+            return {
+                properties: ['openFile'],
+                filters: [{ name: 'Application', extensions: ['app'] }],
+            };
+        case 'win32':
+            return {
+                properties: ['openFile'],
+                filters: [{ name: 'Application', extensions: ['exe'] }],
+            };
+        default:
+            return { properties: ['openFile'] };
     }
 }

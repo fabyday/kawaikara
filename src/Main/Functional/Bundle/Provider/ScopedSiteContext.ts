@@ -24,10 +24,8 @@ export function createScopedSiteContext(
         /** Preserve read-only locale/logger/action values and fence side effects. */
         context: {
             ...source,
-            /** The video effects value. */
             videoEffects: source.videoEffects
                 ? {
-                      /** The register value. */
                       register: (descriptor) => {
                           requireActive();
                           const registration =

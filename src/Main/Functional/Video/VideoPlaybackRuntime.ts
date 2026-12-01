@@ -84,18 +84,12 @@ export class VideoPlaybackRuntime {
     getCapabilities(): VideoPlaybackCapabilities {
         const nativePlatform = hasNativeVideoBackend();
         return {
-            /** The platform value. */
             platform: process.platform,
-            /** The arch value. */
             arch: process.arch,
-            /** The native backend available value. */
             nativeBackendAvailable:
                 nativePlatform && existsSync(resolveMpvAddonPath()),
-            /** The Electron GPU acceleration enabled value. */
             electronGpuAccelerationEnabled: app.isHardwareAccelerationEnabled(),
-            /** The hardware acceleration disabled value. */
             hardwareAccelerationDisabled: process.env.MPV_HWDEC === 'no',
-            /** The native render mode value. */
             nativeRenderMode: this.videoSoftwareRenderer
                 ? 'software'
                 : 'shared-texture',

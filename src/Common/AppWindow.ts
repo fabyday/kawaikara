@@ -1,59 +1,46 @@
-import { isFiniteNumber } from './Validation';
+import {
+    isFiniteNumber,
+    isNonBlankString,
+    isObject,
+    isPositiveFiniteNumber,
+} from './Validation';
 /** Startup presets retained from the original main-branch window manager. */
 export const APP_WINDOW_SIZE_PRESETS = [
     {
-        /** The width value. */
         width: 720,
-        /** The height value. */
         height: 480,
     },
     {
-        /** The width value. */
         width: 720,
-        /** The height value. */
         height: 576,
     },
     {
-        /** The width value. */
         width: 800,
-        /** The height value. */
         height: 600,
     },
     {
-        /** The width value. */
         width: 1280,
-        /** The height value. */
         height: 720,
     },
     {
-        /** The width value. */
         width: 1920,
-        /** The height value. */
         height: 1080,
     },
     {
-        /** The width value. */
         width: 3840,
-        /** The height value. */
         height: 2160,
     },
     {
-        /** The width value. */
         width: 7680,
-        /** The height value. */
         height: 4320,
     },
 ] as const;
 
 /** Shared limits for manual input and native startup bounds. */
 export const APP_WINDOW_SIZE_LIMITS = {
-    /** The min width value. */
     minWidth: 720,
-    /** The min height value. */
     minHeight: 480,
-    /** The max width value. */
     maxWidth: 2147483647,
-    /** The max height value. */
     maxHeight: 2147483647,
 } as const;
 
@@ -91,56 +78,37 @@ export interface AppWindowLastPosition {
 
 /** Default app size and monitor policy. */
 export const DEFAULT_APP_WINDOW: AppWindowPreference = {
-    /** The preset value. */
     preset: '1280x720',
-    /** The width value. */
     width: 1280,
-    /** The height value. */
     height: 720,
-    /** The monitor value. */
     monitor: 'last-position',
 };
 
 /** Rejects malformed values and clamps both manual dimensions. */
 export function validateAppWindow(value: unknown): AppWindowPreference {
-    const candidate = (
-        value && typeof value === 'object' ? value : {}
-    ) as Partial<AppWindowPreference>;
+    const candidate = isObject(value) ? value : {};
     const preset = APP_WINDOW_SIZE_PRESETS.find(
         (size) => `${size.width}x${size.height}` === candidate.preset,
     );
-    const monitor =
-        candidate.monitor === 'primary' ||
-        candidate.monitor === 'display' ||
-        candidate.monitor === 'last-display'
-            ? candidate.monitor
-            : 'last-position';
+    const monitor = resolveAppWindowMonitor(candidate.monitor);
     return {
-        /** The preset value. */
         preset: preset
             ? `${preset.width}x${preset.height}`
-            : candidate.preset === 'maximum'
-              ? 'maximum'
-              : candidate.preset === undefined
-                ? DEFAULT_APP_WINDOW.preset
-                : 'custom',
+            : resolveAppWindowPreset(candidate.preset),
         /** Size memory is explicitly enabled. */
         rememberSize: candidate.rememberSize === true,
-        /** The width value. */
         width: clampDimension(
             candidate.width,
             DEFAULT_APP_WINDOW.width,
             APP_WINDOW_SIZE_LIMITS.minWidth,
             APP_WINDOW_SIZE_LIMITS.maxWidth,
         ),
-        /** The height value. */
         height: clampDimension(
             candidate.height,
             DEFAULT_APP_WINDOW.height,
             APP_WINDOW_SIZE_LIMITS.minHeight,
             APP_WINDOW_SIZE_LIMITS.maxHeight,
         ),
-        /** The monitor value. */
         monitor:
             monitor === 'display' &&
             !(
@@ -160,26 +128,17 @@ export function validateAppWindow(value: unknown): AppWindowPreference {
 export function validateAppWindowLastPosition(
     value: unknown,
 ): AppWindowLastPosition | undefined {
-    if (!value || typeof value !== 'object') return undefined;
-    const candidate = value as Partial<AppWindowLastPosition>;
-    if (
-        typeof candidate.displayId !== 'string' ||
-        !candidate.displayId.trim() ||
-        !isFiniteNumber(candidate.x) ||
-        !isFiniteNumber(candidate.y)
-    )
+    if (!isObject(value)) return undefined;
+    const candidate = value;
+    if (!isNonBlankString(candidate.displayId)) return undefined;
+    if (!isFiniteNumber(candidate.x) || !isFiniteNumber(candidate.y))
         return undefined;
     return {
-        /** The display ID value. */
         displayId: candidate.displayId,
-        /** The x value. */
         x: Math.round(candidate.x),
-        /** The y value. */
         y: Math.round(candidate.y),
-        ...(isFiniteNumber(candidate.width) &&
-        candidate.width > 0 &&
-        isFiniteNumber(candidate.height) &&
-        candidate.height > 0
+        ...(isPositiveFiniteNumber(candidate.width) &&
+        isPositiveFiniteNumber(candidate.height)
             ? {
                   width: Math.round(candidate.width),
                   height: Math.round(candidate.height),
@@ -230,12 +189,10 @@ export function resolveAppWindowBounds(
         primary,
     );
     const area = display.workArea;
-    const rememberedSize =
-        value.rememberSize && lastPosition?.width && lastPosition.height
-            ? lastPosition.fillsWorkArea
-                ? area
-                : lastPosition
-            : undefined;
+    let rememberedSize: typeof lastPosition | typeof area;
+    if (value.rememberSize && lastPosition?.width && lastPosition.height) {
+        rememberedSize = lastPosition.fillsWorkArea ? area : lastPosition;
+    }
     const size =
         value.preset === 'maximum' && !rememberedSize
             ? area
@@ -258,15 +215,11 @@ export function resolveAppWindowBounds(
     const x = restore ? lastPosition.x : area.x + (area.width - width) / 2;
     const y = restore ? lastPosition.y : area.y + (area.height - height) / 2;
     return {
-        /** The width value. */
         width,
-        /** The height value. */
         height,
-        /** The x value. */
         x: Math.round(
             Math.max(area.x, Math.min(x, area.x + area.width - width)),
         ),
-        /** The y value. */
         y: Math.round(
             Math.max(area.y, Math.min(y, area.y + area.height - height)),
         ),
@@ -280,13 +233,16 @@ export function resolveAppWindowDisplay<T extends AppWindowDisplay>(
     displays: readonly T[],
     primary: T,
 ): T {
-    const wantedId =
-        preference.monitor === 'display'
-            ? preference.displayId
-            : preference.monitor === 'last-position' ||
-                preference.monitor === 'last-display'
-              ? lastPosition?.displayId
-              : undefined;
+    let wantedId: string | undefined;
+    switch (preference.monitor) {
+        case 'display':
+            wantedId = preference.displayId;
+            break;
+        case 'last-position':
+        case 'last-display':
+            wantedId = lastPosition?.displayId;
+            break;
+    }
     return (
         displays.find((display) => String(display.id) === wantedId) ?? primary
     );
@@ -295,16 +251,12 @@ export function resolveAppWindowDisplay<T extends AppWindowDisplay>(
 /** Computes input limits from the OS work area in logical pixels. */
 export function getAppWindowSizeLimits(display: AppWindowDisplay) {
     return {
-        /** The min width value. */
         minWidth: APP_WINDOW_SIZE_LIMITS.minWidth,
-        /** The min height value. */
         minHeight: APP_WINDOW_SIZE_LIMITS.minHeight,
-        /** The max width value. */
         maxWidth: Math.max(
             APP_WINDOW_SIZE_LIMITS.minWidth,
             Math.floor(display.workArea.width),
         ),
-        /** The max height value. */
         maxHeight: Math.max(
             APP_WINDOW_SIZE_LIMITS.minHeight,
             Math.floor(display.workArea.height),
@@ -339,11 +291,8 @@ export function fitAppWindowPreference(
     );
     return {
         ...value,
-        /** The width value. */
         width,
-        /** The height value. */
         height,
-        /** The preset value. */
         preset:
             width === size.width && height === size.height
                 ? value.preset
@@ -361,4 +310,21 @@ function clampDimension(
     return isFiniteNumber(value)
         ? Math.min(max, Math.max(min, Math.round(value)))
         : fallback;
+}
+
+function resolveAppWindowPreset(value: unknown): AppWindowPreference['preset'] {
+    if (value === 'maximum') return value;
+    return value === undefined ? DEFAULT_APP_WINDOW.preset : 'custom';
+}
+function resolveAppWindowMonitor(
+    value: unknown,
+): AppWindowPreference['monitor'] {
+    switch (value) {
+        case 'primary':
+        case 'display':
+        case 'last-display':
+            return value;
+        default:
+            return 'last-position';
+    }
 }

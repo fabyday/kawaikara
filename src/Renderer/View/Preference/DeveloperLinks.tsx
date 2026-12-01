@@ -90,7 +90,6 @@ export function DeveloperLinks({
     );
 }
 
-/** Performs the link button operation. */
 function LinkButton({
     className,
     displayLabel,
@@ -135,35 +134,26 @@ function getYouTubeState(
 } {
     if (!status)
         return {
-            /** The kind value. */
             kind: 'checking',
-            /** The label value. */
             label: messages.checkingLive,
         };
     if (status.error) {
         return {
-            /** The kind value. */
             kind: 'unavailable',
-            /** The label value. */
             label: messages.liveStatusUnavailable,
         };
     }
     return status.isLive
         ? {
-              /** The kind value. */
               kind: 'live',
-              /** The label value. */
               label: messages.liveNow,
           }
         : {
-              /** The kind value. */
               kind: 'offline',
-              /** The label value. */
               label: messages.offline,
           };
 }
 
-/** Performs the website icon operation. */
 function WebsiteIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -173,7 +163,6 @@ function WebsiteIcon() {
     );
 }
 
-/** Performs the git hub icon operation. */
 function GitHubIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -182,7 +171,6 @@ function GitHubIcon() {
     );
 }
 
-/** Performs the discord icon operation. */
 function DiscordIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 127.14 96.36">
@@ -191,7 +179,6 @@ function DiscordIcon() {
     );
 }
 
-/** Performs the you tube icon operation. */
 function YouTubeIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -201,7 +188,6 @@ function YouTubeIcon() {
     );
 }
 
-/** Performs the radio icon operation. */
 function RadioIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 16 16">

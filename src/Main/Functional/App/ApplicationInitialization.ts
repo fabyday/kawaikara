@@ -163,25 +163,17 @@ export async function initializeApplication(
 
     return {
         ...preInitialized,
-        /** The development value. */
         development,
         /** Shared social integrations and View-facing actions. */
         social,
-        /** The IPC value. */
         ipc,
-        /** The preferences value. */
         preferences,
-        /** The shortcuts value. */
         shortcuts,
-        /** The sites value. */
         sites,
-        /** The updates value. */
         updates,
-        /** The Windows value. */
         viewerRuntime,
         /** Local video validation and library persistence. */
         videoLibrary,
-        /** The dispose value. */
         dispose: async () => {
             viewerRuntime.lifecycle.beginViewerShutdown();
             await completeCleanup([
@@ -199,7 +191,6 @@ export async function initializeApplication(
     };
 }
 
-/** Performs the configure Windows operation. */
 function configureWindows(
     viewerRuntime: ViewerRuntime,
     preferences: PreferenceManager,
@@ -247,7 +238,6 @@ function configureWindows(
     );
 }
 
-/** Performs the connect sites operation. */
 function connectSites(
     viewerRuntime: ViewerRuntime,
     sites: ProviderManager,

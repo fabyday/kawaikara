@@ -16,27 +16,19 @@ export const MAX_VIDEO_SEEK_SECONDS = 3600;
 /** Defines the shared video shortcuts constant. */
 export const VIDEO_SHORTCUTS = [
     {
-        /** The ID value. */
         id: 'video.frame-backward',
-        /** The default key value. */
         defaultKey: 'Comma',
     },
     {
-        /** The ID value. */
         id: 'video.frame-forward',
-        /** The default key value. */
         defaultKey: '.',
     },
     {
-        /** The ID value. */
         id: 'video.seek-backward',
-        /** The default key value. */
         defaultKey: 'Left',
     },
     {
-        /** The ID value. */
         id: 'video.seek-forward',
-        /** The default key value. */
         defaultKey: 'Right',
     },
 ] as const satisfies readonly VideoShortcutDefinition[];

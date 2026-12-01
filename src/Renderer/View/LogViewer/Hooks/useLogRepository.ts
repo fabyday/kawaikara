@@ -244,11 +244,8 @@ export function useLogRepository({
     ]);
 
     return {
-        /** The refreshGroups value. */
         refreshGroups,
-        /** The refreshFiles value. */
         refreshFiles,
-        /** The refreshDocument value. */
         refreshDocument,
     };
 }

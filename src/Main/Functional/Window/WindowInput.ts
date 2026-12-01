@@ -1,6 +1,7 @@
 import {
     hasNativeKeyboardModifiers,
     isPlainSpaceInput,
+    isInitialKeyDown,
 } from '../../../Common/KeyboardInput';
 import type { OverlayView } from '../../../Common/IPC';
 import { ownEventConnections } from './EventConnections';
@@ -54,8 +55,7 @@ export function resolveWindowInput(
     state: WindowInputState,
 ): WindowInputIntent {
     if (!state.active || state.surface === 'devtools') return 'renderer';
-    const down =
-        input.type === 'keyDown' && !input.isAutoRepeat && !input.isComposing;
+    const down = isInitialKeyDown(input);
     const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
     const isSitePlaybackSurface =
@@ -66,44 +66,62 @@ export function resolveWindowInput(
         }
     }
     if (state.surface === 'site' && state.pageTabNavigation) {
-        if (isPageTabKey(input) || (down && plain && key === 'escape'))
-            return 'renderer';
+        if (isPageTabKey(input)) return 'renderer';
+        if (down && plain && key === 'escape') return 'renderer';
     }
-    if (state.surface === 'overlay') {
-        if (
-            down &&
-            (state.overlay === 'preference' ||
-                state.overlay === 'update' ||
-                state.overlay === 'external-app' ||
-                state.overlay === 'external-app-permission')
-        ) {
-            if (key === 'tab' && state.overlay === 'preference')
-                return 'consume';
-            if (
-                plain &&
-                (key === 'escape' || (key === 'backspace' && !state.editing))
-            )
-                return 'back';
-            return 'renderer';
-        }
-        if (down && plain && state.overlay === 'menu') {
-            if (key === 'tab') return 'toggle-menu';
-            if (key === 'escape' && state.closeMenuOnEscape && !state.editing)
-                return 'back';
-        }
+    switch (state.surface) {
+        case 'overlay':
+            return resolveOverlayInput(input, state);
+        case 'viewer':
+        case 'video':
+            return resolveVideoInput(input, state);
+        default:
+            return 'shortcut';
+    }
+}
+
+const DIALOG_OVERLAYS: ReadonlySet<OverlayView | undefined> = new Set([
+    'preference',
+    'update',
+    'external-app',
+    'external-app-permission',
+]);
+
+function resolveOverlayInput(
+    input: Input,
+    state: WindowInputState,
+): WindowInputIntent {
+    if (!isInitialKeyDown(input))
         return state.editing ? 'renderer' : 'shortcut';
+    const key = input.key.toLowerCase();
+    const plain = !hasNativeKeyboardModifiers(input);
+    if (DIALOG_OVERLAYS.has(state.overlay)) {
+        if (key === 'tab' && state.overlay === 'preference') return 'consume';
+        if (!plain) return 'renderer';
+        if (key === 'escape') return 'back';
+        return key === 'backspace' && !state.editing ? 'back' : 'renderer';
     }
+    if (plain && state.overlay === 'menu') {
+        if (key === 'tab') return 'toggle-menu';
+        if (key === 'escape' && state.closeMenuOnEscape && !state.editing)
+            return 'back';
+    }
+    return state.editing ? 'renderer' : 'shortcut';
+}
+
+function resolveVideoInput(
+    input: Input,
+    state: WindowInputState,
+): WindowInputIntent {
     if (
-        (state.surface === 'viewer' || state.surface === 'video') &&
-        state.videoVisible &&
-        down &&
-        plain
-    ) {
-        if (key === 'tab')
-            return state.videoPictureInPicture ? 'consume' : 'toggle-menu';
-        if (!state.editing && isPlainSpaceInput(input))
-            return 'toggle-playback';
-    }
+        !state.videoVisible ||
+        !isInitialKeyDown(input) ||
+        hasNativeKeyboardModifiers(input)
+    )
+        return 'shortcut';
+    if (input.key.toLowerCase() === 'tab')
+        return state.videoPictureInPicture ? 'consume' : 'toggle-menu';
+    if (!state.editing && isPlainSpaceInput(input)) return 'toggle-playback';
     return 'shortcut';
 }
 
@@ -148,21 +166,12 @@ export function bindWindowInput(
             const state = { ...bindings.getState() };
             if (!state.active) return;
             if (state.surface === 'site') {
-                const key = input.key.toLowerCase();
-                const unmodifiedEscape =
-                    key === 'escape' && !hasNativeKeyboardModifiers(input);
-                if (input.type === 'keyDown' && !input.isComposing) {
-                    if (
-                        unmodifiedEscape &&
-                        !input.isAutoRepeat &&
-                        (state.pageTabNavigation || state.editing)
-                    ) {
-                        pageNavigationReleased = true;
-                        return; // Let the page close its dialog or cancel its own operation as well.
-                    }
-                    if (key !== 'tab' && key !== 'escape')
-                        pageNavigationReleased = false;
+                const navigation = resolvePageNavigationInput(input, state);
+                if (navigation === 'release') {
+                    pageNavigationReleased = true;
+                    return; // The page must also receive Escape to close its own dialog.
                 }
+                if (navigation === 'reset') pageNavigationReleased = false;
                 if (pageNavigationReleased) state.pageTabNavigation = false;
             }
             if (handleNativeEditingShortcut(contents, input, state.editing)) {
@@ -197,4 +206,20 @@ function isPageTabKey(input: Input): boolean {
         !input.meta &&
         !input.alt
     );
+}
+
+function resolvePageNavigationInput(
+    input: Input,
+    state: WindowInputState,
+): 'release' | 'reset' | 'retain' {
+    if (input.type !== 'keyDown' || input.isComposing) return 'retain';
+    const key = input.key.toLowerCase();
+    if (key !== 'tab' && key !== 'escape') return 'reset';
+    if (
+        key !== 'escape' ||
+        hasNativeKeyboardModifiers(input) ||
+        input.isAutoRepeat
+    )
+        return 'retain';
+    return state.pageTabNavigation || state.editing ? 'release' : 'retain';
 }

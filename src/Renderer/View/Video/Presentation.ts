@@ -1,7 +1,16 @@
 import { type MpvVideoState } from 'electron-mpv-video/renderer';
 import { type FocusEvent } from 'react';
 import type { VideoMessages } from '../../../Common/IPC';
-import { PlayerSource, VideoPreferences } from './Types';
+import type {
+    PlayerSource,
+    VideoPreferences,
+    PlaybackBackend,
+    FallbackReason,
+    VideoSeekRange,
+} from './Types';
+
+const MISSING_MPV_BINARY_PATTERN =
+    /mpv_addon|libmpv|dll|module could not be found|was compiled against/i;
 
 /** Performs the blur video control operation. */
 export function blurVideoControl(event: FocusEvent<HTMLElement>): void {
@@ -143,7 +152,89 @@ export function areShortcutRecordsEqual(
 
 /** Recognizes native playback library loading errors for the user-facing installation message. */
 function isMissingMpvBinary(value: string): boolean {
-    return /mpv_addon|libmpv|dll|module could not be found|was compiled against/i.test(
-        value,
+    return MISSING_MPV_BINARY_PATTERN.test(value);
+}
+
+/** Chooses the source-specific error before the backend-specific fallback. */
+export function getPlaybackErrorMessage(
+    reason: unknown,
+    labels: VideoMessages | undefined,
+    kind: PlayerSource['kind'],
+    backend: PlaybackBackend,
+): string {
+    if (!labels) return getErrorText(reason);
+    if (kind === 'hls') return getHlsPlaybackErrorMessage(reason, labels);
+    return backend === 'chromium'
+        ? getChromiumErrorMessage(reason, labels)
+        : getMpvErrorMessage(reason, labels);
+}
+
+/** Presentation policy for the active native or Chromium renderer. */
+export interface VideoBackendPresentation {
+    /** Backend whose availability determines the final fallback warning. */
+    backend: PlaybackBackend;
+    /** Application-level GPU enablement takes precedence over backend warnings. */
+    electronGpuAccelerationEnabled: boolean;
+    /** User-selected software decoding/rendering mode. */
+    hardwareAccelerationDisabled: boolean;
+    /** Reason Chromium was selected instead of the native backend. */
+    fallbackReason?: FallbackReason;
+}
+
+/** Resolves graphics warnings in their existing user-visible priority order. */
+export function getVideoBackendWarning(
+    state: VideoBackendPresentation,
+    labels: VideoMessages,
+): string | undefined {
+    if (!state.electronGpuAccelerationEnabled)
+        return labels.captureCompatibleRenderingWarning;
+    if (state.hardwareAccelerationDisabled)
+        return labels.softwareRenderingWarning;
+    if (state.backend !== 'chromium') return undefined;
+    switch (state.fallbackReason) {
+        case 'intel-mac':
+            return labels.intelMacFallback;
+        case 'native-error':
+            return labels.nativeErrorFallback;
+        default:
+            return labels.nativeUnavailableFallback;
+    }
+}
+
+/** Formats the backend identity independently from graphics compatibility warnings. */
+export function getVideoBackendLabel(
+    backend: PlaybackBackend,
+    labels: VideoMessages,
+): string {
+    if (backend === 'libmpv') return 'libmpv';
+    return backend === 'chromium'
+        ? labels.chromiumFallback
+        : labels.detectingBackend;
+}
+
+/** Keeps live-edge behavior distinct from finite seek-range progress. */
+export function getTimelineProgress(
+    range: VideoSeekRange | undefined,
+    time: number,
+    isHls: boolean,
+    followingLive: boolean,
+): number {
+    if (isHls && followingLive) return 100;
+    if (!range) return isHls ? 100 : 0;
+    return Math.min(
+        100,
+        Math.max(0, ((time - range.start) / (range.end - range.start)) * 100),
     );
+}
+
+/** Resolves the slider position for live playback, finite ranges and unavailable timelines. */
+export function getTimelinePosition(
+    range: VideoSeekRange | undefined,
+    time: number,
+    isHls: boolean,
+    followingLive: boolean,
+): number {
+    if (!range) return isHls ? 1 : 0;
+    if (isHls && followingLive) return range.end;
+    return Math.min(range.end, Math.max(range.start, time));
 }

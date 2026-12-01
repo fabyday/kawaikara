@@ -1,3 +1,4 @@
+import { isObject } from '../../../../Common/Validation';
 import type {
     CapabilityRegistry,
     CapabilityToken,
@@ -58,9 +59,7 @@ export class ScopedCapabilityRegistry {
                                 args,
                             );
                             if (
-                                result &&
-                                typeof result === 'object' &&
-                                'then' in result &&
+                                isObject(result) &&
                                 typeof result.then === 'function'
                             ) {
                                 return Promise.resolve(result).then((value) => {

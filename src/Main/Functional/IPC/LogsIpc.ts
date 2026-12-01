@@ -169,11 +169,8 @@ function requireLogFileReferences(
             throw new TypeError('Invalid log file name.');
         }
         return {
-            /** The repository value. */
             repository,
-            /** The file name value. */
             fileName: entry.fileName,
-            /** The owning external group ID value. */
             groupId: requireOptionalLogGroupId(
                 'groupId' in entry ? entry.groupId : undefined,
             ),

@@ -78,9 +78,7 @@ export async function exportFiles(
             reference.groupId,
         );
         sources.push({
-            /** The original file name value. */
             fileName: file.fileName,
-            /** The immutable log contents value. */
             contents: await readFile(path.join(directory, file.fileName)),
         });
     }
@@ -112,7 +110,6 @@ export async function exportFiles(
     });
     if (result.canceled || !result.filePath) {
         return {
-            /** The status value. */
             status: 'cancelled',
         };
     }
@@ -125,29 +122,19 @@ export async function exportFiles(
         destinationPath,
         alias,
         {
-            /** The application name value. */
             applicationName: metadata.applicationName,
-            /** The application version value. */
             version: metadata.version,
-            /** The release channel value. */
             channel: metadata.channel,
-            /** The operating system label value. */
             platform: metadata.platform,
-            /** The processor architecture value. */
             arch: metadata.arch,
-            /** The Site API version value. */
             siteApiVersion: metadata.siteApiVersion,
-            /** The runtime version values. */
             runtime: metadata.runtime,
-            /** The readable installation ID value. */
             deviceId: deviceId,
         },
         sources,
     );
     return {
-        /** The status value. */
         status: 'exported',
-        /** The exported file path value. */
         path: destinationPath,
     };
 }
@@ -175,9 +162,7 @@ export async function importFiles(
     const selectedPaths = filePaths.slice(0, IMPORTED_LOG_INPUT_MAX_COUNT);
     for (const skippedPath of filePaths.slice(IMPORTED_LOG_INPUT_MAX_COUNT)) {
         rejected.push({
-            /** The selected file name value. */
             fileName: path.basename(skippedPath),
-            /** The rejection reason value. */
             reason: 'unsafe-file',
         });
     }
@@ -219,9 +204,7 @@ export async function importFiles(
                         sourceDeviceIds.add(parsed.metadata.deviceId);
                     }
                     return {
-                        /** The original file name value. */
                         fileName: archiveLog.fileName,
-                        /** The sanitized log contents value. */
                         contents,
                     };
                 });
@@ -246,9 +229,7 @@ export async function importFiles(
             }
         } catch (reason) {
             rejected.push({
-                /** The selected file name value. */
                 fileName: path.basename(selectedPath),
-                /** The rejection reason value. */
                 reason: resolveImportFailureReason(reason),
             });
         }
@@ -256,24 +237,16 @@ export async function importFiles(
     if (imported.length === 0) {
         await removeEmptyExternalGroupDirectory(groupDirectory, externalRoot);
         return {
-            /** The status value. */
             status: 'completed',
-            /** The imported file values. */
             imported,
-            /** The rejected file values. */
             rejected,
         };
     }
     const groupMetadata: ExternalLogGroupMetadata = {
-        /** The metadata schema version value. */
         schemaVersion: 1,
-        /** The stable readable group ID value. */
         id: groupId,
-        /** The user-assigned alias value. */
         alias: normalizeGroupAlias(alias),
-        /** The source installation ID values. */
         sourceDeviceIds: [...sourceDeviceIds].sort(),
-        /** The import timestamp value. */
         importedAt: new Date().toISOString(),
     };
     await writeFile(
@@ -282,25 +255,16 @@ export async function importFiles(
         { encoding: 'utf8', flag: 'wx', mode: 0o600 },
     );
     const group: ApplicationLogGroupSummary = {
-        /** The stable group ID value. */
         id: groupMetadata.id,
-        /** The user-assigned alias value. */
         alias: groupMetadata.alias,
-        /** The source installation ID values. */
         sourceDeviceIds: groupMetadata.sourceDeviceIds,
-        /** The import timestamp value. */
         importedAt: groupMetadata.importedAt,
-        /** The contained log count value. */
         fileCount: imported.length,
     };
     return {
-        /** The status value. */
         status: 'completed',
-        /** The created external group value. */
         group,
-        /** The imported file values. */
         imported,
-        /** The rejected file values. */
         rejected,
     };
 }

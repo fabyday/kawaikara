@@ -1,4 +1,8 @@
 import {
+    isCredentialFreeHttpsUrl,
+    hasSingleOpenTarget,
+} from '../../../../Common/UrlValidation';
+import {
     normalizeAddressInput,
     type RegisteredProvider,
     type ResolvedSiteAddress,
@@ -27,13 +31,7 @@ export function resolveProviderAddress(
     try {
         const parsed = new URL(normalizeAddressInput(trimmed));
         if (parsed.protocol === 'kawaikara:') {
-            if (
-                parsed.hostname !== 'open' ||
-                (parsed.pathname !== '' && parsed.pathname !== '/') ||
-                parsed.searchParams.getAll('url').length !== 1
-            ) {
-                return undefined;
-            }
+            if (!hasSingleOpenTarget(parsed)) return undefined;
             const nested = parsed.searchParams.get('url');
             if (!nested) return undefined;
             target = new URL(normalizeAddressInput(nested));
@@ -44,12 +42,7 @@ export function resolveProviderAddress(
         return undefined;
     }
 
-    if (
-        target.protocol !== 'https:' ||
-        target.username ||
-        target.password ||
-        target.port
-    ) {
+    if (!isCredentialFreeHttpsUrl(target)) {
         return undefined;
     }
     const hostname = target.hostname.toLowerCase();
@@ -66,9 +59,7 @@ export function resolveProviderAddress(
         .sort((left, right) => right.host.length - left.host.length)[0];
     return match
         ? {
-              /** The site ID value. */
               siteId: match.registration.metadata.id,
-              /** The URL value. */
               url: target.href,
           }
         : undefined;

@@ -1,3 +1,4 @@
+import { applicationPickerOptions } from '../../Platform/ExternalApplication';
 import { dialog } from 'electron';
 import { constants } from 'node:fs';
 import { access, realpath, stat } from 'node:fs/promises';
@@ -13,14 +14,7 @@ import { promisify } from 'node:util';
  * @throws If the selected file is not a supported executable or launch fails.
  */
 export async function launchManualConnection(): Promise<void> {
-    const result = await dialog.showOpenDialog({
-        properties: ['openFile'],
-        ...(process.platform === 'darwin'
-            ? { filters: [{ name: 'Application', extensions: ['app'] }] }
-            : process.platform === 'win32'
-              ? { filters: [{ name: 'Application', extensions: ['exe'] }] }
-              : {}),
-    });
+    const result = await dialog.showOpenDialog(applicationPickerOptions());
     if (result.canceled || !result.filePaths[0]) return;
     const selected = await realpath(result.filePaths[0]);
     const info = await stat(selected);

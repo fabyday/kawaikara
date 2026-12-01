@@ -1,3 +1,6 @@
+import { isObject, isRecord } from '../../../Common/Validation';
+import { isCredentialFreeHttpsUrl } from '../../../Common/UrlValidation';
+
 import { hasWindowsDrivePrefix } from '../../../Common/TextValidation';
 import { readJsonFile } from '../Files/JsonFile';
 import { getLocaleMessages } from '../Localization/Locale';
@@ -155,15 +158,11 @@ export async function extractArchive(
 
 /** Validates the archive entry path. */
 export function validateArchiveEntryPath(value: string): void {
-    if (
-        !value ||
-        value.includes('\\') ||
-        value.includes('\0') ||
-        value.startsWith('/') ||
-        hasWindowsDrivePrefix(value)
-    ) {
-        throw new Error(`The .kawai Bundle contains an unsafe path: ${value}`);
-    }
+    const message = `The .kawai Bundle contains an unsafe path: ${value}`;
+    if (!value || value.includes('\\') || value.includes('\0'))
+        throw new Error(message);
+    if (value.startsWith('/') || hasWindowsDrivePrefix(value))
+        throw new Error(message);
     const segments = value.split('/').filter(Boolean);
     if (segments.some((segment) => segment === '.' || segment === '..')) {
         throw new Error(`The .kawai Bundle contains an unsafe path: ${value}`);
@@ -292,15 +291,10 @@ export async function inspectBundle(
         }
     }
     return {
-        /** The root path value. */
         rootPath,
-        /** The manifest value. */
         manifest,
-        /** The providers value. */
         providers: providers as [InspectedProvider, ...InspectedProvider[]],
-        /** The plugins value. */
         plugins,
-        /** The permissions value. */
         permissions,
     };
 }
@@ -319,9 +313,7 @@ export async function inspectPlugin(
     );
     await resolveOwnedEntry(directoryPath, manifest.main, 'Plugin main');
     return {
-        /** The directory path value. */
         directoryPath,
-        /** The manifest value. */
         manifest,
     };
 }
@@ -335,32 +327,20 @@ export function loadBundleDefinition(
         ...ProviderDefinition[],
     ];
     return defineBundle({
-        /** The ID value. */
         id: inspected.manifest.id,
-        /** The name value. */
         name: inspected.manifest.name,
-        /** The description value. */
         description: inspected.manifest.description,
-        /** The version value. */
         version: inspected.manifest.version,
-        /** The update value. */
         update: loadBundleUpdateDefinition(
             inspected.rootPath,
             inspected.manifest,
         ),
-        /** The update URL value. */
         updateUrl: inspected.manifest.updateUrl,
-        /** The API version value. */
         apiVersion: KAWAIKARA_SITE_API_VERSION,
-        /** The permissions value. */
         permissions: inspected.manifest.permissions ?? [],
-        /** The locale value. */
         locale: inspected.manifest.locale,
-        /** The browser profiles value. */
         browserProfiles: inspected.manifest.browserProfiles,
-        /** The providers value. */
         providers,
-        /** The plugins value. */
         plugins: inspected.plugins.map(loadPluginDefinition),
     });
 }
@@ -372,17 +352,13 @@ export function loadBundleUpdateDefinition(
 ): BundleUpdateDefinition | undefined {
     if (manifest.update?.type === 'archive') {
         return Object.freeze({
-            /** The type value. */
             type: 'archive',
-            /** The URL value. */
             url: manifest.update.url,
         });
     }
     if (manifest.update?.type === 'resolver') {
         return Object.freeze({
-            /** The type value. */
             type: 'resolver',
-            /** The resolve value. */
             resolve: loadUpdateResolver(
                 path.resolve(rootPath, manifest.update.main),
             ),
@@ -390,9 +366,7 @@ export function loadBundleUpdateDefinition(
     }
     return manifest.updateUrl
         ? Object.freeze({
-              /** The type value. */
               type: 'archive',
-              /** The URL value. */
               url: manifest.updateUrl,
           })
         : undefined;
@@ -415,10 +389,10 @@ export function loadUpdateResolver(entryPath: string): BundleUpdateResolver {
     const externalRequire = createRequire(entryPath);
     const exported = externalRequire(entryPath) as unknown;
     if (typeof exported === 'function') return exported as BundleUpdateResolver;
-    if (!exported || typeof exported !== 'object') {
+    if (!isObject(exported)) {
         throw new Error('Bundle update resolver must export a function.');
     }
-    const namespace = exported as Record<string, unknown>;
+    const namespace = exported;
     const preferred =
         namespace.default ??
         namespace.resolveBundleUpdate ??
@@ -461,13 +435,9 @@ export function loadProviderDefinition(
         'provider',
     );
     return defineProvider({
-        /** The manifest value. */
         manifest: inspected.manifest,
-        /** The provider value. */
         provider,
-        /** The localization value. */
         localization: inspected.localization,
-        /** The plugins value. */
         plugins: inspected.plugins.map(loadPluginDefinition),
     });
 }
@@ -482,29 +452,26 @@ export function loadPluginDefinition(
     );
     const plugin = loadConstructor<PluginConstructor>(entryPath, 'plugin');
     return definePlugin({
-        /** The manifest value. */
         manifest: inspected.manifest,
-        /** The plugin value. */
         plugin,
     });
 }
 
-/** Loads the function Object() { [native code] }. */
-export function loadConstructor<T extends Function>(
-    entryPath: string,
-    namedExport: 'provider' | 'plugin',
-): T {
+/** Selects a Provider or Plugin constructor from a trusted installed Bundle entry. */
+export function loadConstructor<
+    T extends ProviderConstructor | PluginConstructor,
+>(entryPath: string, namedExport: 'provider' | 'plugin'): T {
     const externalRequire = createRequire(entryPath);
     const exported = externalRequire(entryPath) as unknown;
     if (typeof exported === 'function') return exported as T;
-    if (!exported || typeof exported !== 'object') {
+    if (!isObject(exported)) {
         throw new Error(`${namedExport} main must export a constructor.`);
     }
-    const namespace = exported as Record<string, unknown>;
+    const namespace = exported;
     const preferred = namespace.default ?? namespace[namedExport];
     if (typeof preferred === 'function') return preferred as T;
     const constructors = Object.values(namespace).filter(
-        (value): value is Function => typeof value === 'function',
+        (value) => typeof value === 'function',
     );
     if (constructors.length !== 1) {
         throw new Error(
@@ -533,35 +500,22 @@ export function validateBundleManifest(value: unknown): BundleManifest {
     }
     const update = validateBundleUpdateManifest(candidate.update);
     return Object.freeze({
-        /** The schema version value. */
         schemaVersion: KAWAIKARA_MANIFEST_VERSION,
-        /** The ID value. */
         id: requireId(candidate.id, 'Bundle id'),
-        /** The name value. */
         name: requireBoundedString(candidate.name, 'Bundle name', 100),
-        /** The description value. */
         description: optionalBoundedString(
             candidate.description,
             'Bundle description',
             500,
         ),
-        /** The version value. */
         version: requireVersion(candidate.version, 'Bundle version'),
-        /** The update value. */
         update,
-        /** The update URL value. */
         updateUrl: validateUpdateUrl(candidate.updateUrl, 'Bundle updateUrl'),
-        /** The API version value. */
         apiVersion: KAWAIKARA_SITE_API_VERSION,
-        /** The permissions value. */
         permissions: validatePermissions(candidate.permissions, true),
-        /** The providers value. */
         providers: providers as [string, ...string[]],
-        /** The plugins value. */
         plugins,
-        /** The locale value. */
         locale,
-        /** The browser profiles value. */
         browserProfiles,
     });
 }
@@ -571,29 +525,19 @@ export function validateProviderManifest(value: unknown): ProviderManifest {
     const candidate = requireObject(value, 'Provider manifest');
     validateManifestHeader(candidate, 'Provider');
     return Object.freeze({
-        /** The schema version value. */
         schemaVersion: KAWAIKARA_MANIFEST_VERSION,
-        /** The ID value. */
         id: requireId(candidate.id, 'Provider id'),
-        /** The name value. */
         name: requireBoundedString(candidate.name, 'Provider name', 100),
-        /** The description value. */
         description: optionalBoundedString(
             candidate.description,
             'Provider description',
             500,
         ),
-        /** The version value. */
         version: requireVersion(candidate.version, 'Provider version'),
-        /** The API version value. */
         apiVersion: KAWAIKARA_SITE_API_VERSION,
-        /** The main value. */
         main: validateMain(candidate.main, 'Provider main'),
-        /** The permissions value. */
         permissions: validatePermissions(candidate.permissions),
-        /** The descriptors value. */
         descriptors: validateProviderManifestDescriptors(candidate.descriptors),
-        /** The plugins value. */
         plugins: validatePathArray(candidate.plugins, 'Provider plugins', true),
     });
 }
@@ -634,27 +578,23 @@ export function validateProviderManifestDescriptors(
     if (candidate.menu === undefined) {
         throw new Error('Provider descriptors must contain menu metadata.');
     }
-    if (
-        candidate.pictureInPicture !== undefined &&
-        (!candidate.pictureInPicture ||
-            typeof candidate.pictureInPicture !== 'object' ||
-            Array.isArray(candidate.pictureInPicture) ||
-            Object.keys(candidate.pictureInPicture).some(
-                (key) => key !== 'enabled',
-            ) ||
-            ((candidate.pictureInPicture as Record<string, unknown>).enabled !==
-                undefined &&
-                typeof (candidate.pictureInPicture as Record<string, unknown>)
-                    .enabled !== 'boolean'))
-    ) {
-        throw new Error(
+    if (candidate.pictureInPicture !== undefined) {
+        const pictureInPicture = candidate.pictureInPicture;
+        const message =
             'Provider manifest pictureInPicture may only declare enabled; ' +
-                'put selectors and page policy in @provider().',
-        );
+            'put selectors and page policy in @provider().';
+        if (!isRecord(pictureInPicture)) throw new Error(message);
+        if (Object.keys(pictureInPicture).some((key) => key !== 'enabled'))
+            throw new Error(message);
+        if (
+            pictureInPicture.enabled !== undefined &&
+            typeof pictureInPicture.enabled !== 'boolean'
+        ) {
+            throw new Error(message);
+        }
     }
     return Object.freeze({
         ...candidate,
-        /** The locale value. */
         locale: validateProviderLocaleDescriptor(candidate.locale),
     }) as ProviderManifestDescriptors;
 }
@@ -664,19 +604,12 @@ export function validatePluginManifest(value: unknown): PluginManifest {
     const candidate = requireObject(value, 'Plugin manifest');
     validateManifestHeader(candidate, 'Plugin');
     return Object.freeze({
-        /** The schema version value. */
         schemaVersion: KAWAIKARA_MANIFEST_VERSION,
-        /** The ID value. */
         id: requireId(candidate.id, 'Plugin id'),
-        /** The name value. */
         name: requireBoundedString(candidate.name, 'Plugin name', 100),
-        /** The version value. */
         version: requireVersion(candidate.version, 'Plugin version'),
-        /** The API version value. */
         apiVersion: KAWAIKARA_SITE_API_VERSION,
-        /** The main value. */
         main: validateMain(candidate.main, 'Plugin main'),
-        /** The provider IDs value. */
         providerIds: validateIdArray(
             candidate.providerIds,
             'Plugin providerIds',
@@ -716,17 +649,13 @@ export function validateBundleUpdateManifest(
     const candidate = requireObject(value, 'Bundle update');
     if (candidate.type === 'archive') {
         return Object.freeze({
-            /** The type value. */
             type: 'archive',
-            /** The URL value. */
             url: validateUpdateUrl(candidate.url, 'Bundle update URL')!,
         });
     }
     if (candidate.type === 'resolver') {
         return Object.freeze({
-            /** The type value. */
             type: 'resolver',
-            /** The main value. */
             main: validateMain(candidate.main, 'Bundle update resolver main'),
         });
     }
@@ -741,7 +670,7 @@ export function validateUpdateUrl(
     if (value === undefined) return undefined;
     const raw = requireBoundedString(value, field, 2_048);
     const url = new URL(raw);
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    if (!isCredentialFreeHttpsUrl(url)) {
         throw new Error(`${field} must be a credential-free HTTPS URL.`);
     }
     return url.href;
@@ -822,9 +751,7 @@ export function validateLocale(
         40,
     );
     return Object.freeze({
-        /** The supported locales value. */
         supportedLocales,
-        /** The default locale value. */
         defaultLocale,
     });
 }
@@ -1013,34 +940,22 @@ export function createBundleInfo(
     permissions: readonly SitePermission[] = collectBundlePermissions(bundle),
 ): BundleInfo {
     return {
-        /** The ID value. */
         id: bundle.id,
-        /** The name value. */
         name: bundle.name ?? bundle.id,
-        /** The description value. */
         description: bundle.description,
-        /** The version value. */
         version: bundle.version,
-        /** The updatable value. */
         updatable: Boolean(bundle.update ?? bundle.updateUrl),
-        /** The update URL value. */
         updateUrl: bundle.updateUrl,
-        /** The kind value. */
         kind: 'bundle',
-        /** The source value. */
         source,
-        /** The status value. */
         status,
-        /** The provider count value. */
         providerCount: bundle.providers.length,
-        /** The plugin count value. */
         pluginCount:
             bundle.plugins.length +
             bundle.providers.reduce(
                 (total, provider) => total + provider.plugins.length,
                 0,
             ),
-        /** The permissions value. */
         permissions,
     };
 }
@@ -1052,34 +967,22 @@ export function createInspectedInfo(
     source: BundleInfo['source'],
 ): BundleInfo {
     return {
-        /** The ID value. */
         id: bundle.manifest.id,
-        /** The name value. */
         name: bundle.manifest.name,
-        /** The description value. */
         description: bundle.manifest.description,
-        /** The version value. */
         version: bundle.manifest.version,
-        /** The updatable value. */
         updatable: Boolean(bundle.manifest.update ?? bundle.manifest.updateUrl),
-        /** The update URL value. */
         updateUrl: bundle.manifest.updateUrl,
-        /** The kind value. */
         kind: 'bundle',
-        /** The source value. */
         source,
-        /** The status value. */
         status,
-        /** The provider count value. */
         providerCount: bundle.providers.length,
-        /** The plugin count value. */
         pluginCount:
             bundle.plugins.length +
             bundle.providers.reduce(
                 (total, provider) => total + provider.plugins.length,
                 0,
             ),
-        /** The permissions value. */
         permissions: bundle.permissions,
     };
 }

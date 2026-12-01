@@ -1,9 +1,10 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { loadSourceModule } = require('../Helpers/SourceModule.cjs');
 const {
     createWindowsUpdateSignatureVerifier,
     isAllowedSelfSignedSignerContinuation,
-} = require('../../src/Main/Platform/Windows/UpdateSignature.ts');
+} = loadSourceModule('src/Main/Platform/Windows/UpdateSignature.ts');
 
 const currentPath =
     'C:\\Program Files\\Kawaikara Nightly\\Kawaikara Nightly.exe';

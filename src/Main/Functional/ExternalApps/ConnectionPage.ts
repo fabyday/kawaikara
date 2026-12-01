@@ -19,28 +19,19 @@ export interface ConnectionPageLabels {
 }
 /** Stores the fallback value. */
 const fallback: ConnectionPageLabels = {
-    /** The page store pending value. */
     pageStorePending:
         'The store listing is being prepared. Installation links will be available after publication.',
-    /** The page waiting value. */
     pageWaiting: 'Waiting for the extension…',
-    /** The page missing value. */
     pageMissing:
         'Install or enable the extension in this browser, then try again.',
-    /** The page install value. */
     pageInstall: 'Install Kawaikara WebExtension',
-    /** The page instructions value. */
     pageInstructions:
         'Chrome: open chrome://extensions and load the built extension folder. Firefox: open about:debugging and load its manifest.json.',
-    /** The page mode hint value. */
     pageModeHint:
         'Enable development connection in extension advanced settings when the app selects development connection.',
-    /** The page development value. */
     pageDevelopment: 'Development connection',
-    /** The page production value. */
     pageProduction: 'Standard connection',
 };
-/** Performs the escape operation. */
 function escape(value: string) {
     return value.replace(
         /[&<>"']/g,

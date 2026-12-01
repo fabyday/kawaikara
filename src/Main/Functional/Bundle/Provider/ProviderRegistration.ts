@@ -246,11 +246,8 @@ function createProviderRegistration(
     }
 
     return {
-        /** The bundle ID value. */
         bundleId,
-        /** The function Object() { [native code] } value. */
         constructor,
-        /** The metadata value. */
         metadata: effectiveMetadata,
     };
 }

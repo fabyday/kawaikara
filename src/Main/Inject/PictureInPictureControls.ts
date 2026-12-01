@@ -66,7 +66,6 @@ async function togglePictureInPicturePlayback(): Promise<{
         .__kawaikaraUnifiedPictureInPicture;
     if (!state?.video)
         return {
-            /** The status value. */
             status: 'missing',
         };
     try {
@@ -78,22 +77,17 @@ async function togglePictureInPicturePlayback(): Promise<{
         }
         state.renderPlaybackButton();
         return {
-            /** The status value. */
             status: 'toggled',
-            /** The paused value. */
             paused: state.video.paused,
         };
     } catch (error) {
         return {
-            /** The status value. */
             status: 'failed',
-            /** The message value. */
             message: error instanceof Error ? error.message : String(error),
         };
     }
 }
 
-/** Performs the exit unified picture in picture operation. */
 async function exitUnifiedPictureInPicture(): Promise<{
     /** The status value. */
     status: 'exited';
@@ -102,7 +96,6 @@ async function exitUnifiedPictureInPicture(): Promise<{
     const state = pageWindow.__kawaikaraUnifiedPictureInPicture;
     if (!state)
         return {
-            /** The status value. */
             status: 'exited',
         };
     document.dispatchEvent(
@@ -146,7 +139,6 @@ async function exitUnifiedPictureInPicture(): Promise<{
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     });
     return {
-        /** The status value. */
         status: 'exited',
     };
 }
@@ -158,14 +150,12 @@ function setPictureInPictureControlsVisible(visible: boolean): void {
     state?.overlay.toggleAttribute('data-controls-visible', visible);
 }
 
-/** Performs the pause document videos operation. */
 function pauseDocumentVideos(): void {
     document.querySelectorAll<HTMLVideoElement>('video').forEach((video) => {
         video.pause();
     });
 }
 
-/** Performs the exit unified picture in picture host operation. */
 function exitUnifiedPictureInPictureHost(): {
     /** The status value. */
     status: 'exited';
@@ -190,7 +180,6 @@ function exitUnifiedPictureInPictureHost(): {
     const state = pageWindow.__kawaikaraUnifiedPictureInPictureHost;
     if (!state)
         return {
-            /** The status value. */
             status: 'exited',
         };
     for (const { element, marker, style } of state.elements) {
@@ -208,7 +197,6 @@ function exitUnifiedPictureInPictureHost(): {
     state.style.remove();
     delete pageWindow.__kawaikaraUnifiedPictureInPictureHost;
     return {
-        /** The status value. */
         status: 'exited',
     };
 }

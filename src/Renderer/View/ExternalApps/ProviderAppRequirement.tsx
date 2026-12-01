@@ -67,23 +67,19 @@ export function ProviderAppRequirement({
             setBusy(false);
         }
     };
+    const statusLabel = () => {
+        if (denied) return labels.permissionDenied;
+        if (missing || !request.distributionUrl) return labels.missing;
+        if (failed) return labels.error;
+        return preview ? labels.available : labels.loading;
+    };
     return (
         <ExternalAppSetupPanel
             app={{
                 name: preview?.descriptor.name ?? request.appId,
                 image: preview?.icon,
             }}
-            status={
-                denied
-                    ? labels.permissionDenied
-                    : missing || !request.distributionUrl
-                      ? labels.missing
-                      : failed
-                        ? labels.error
-                        : preview
-                          ? labels.available
-                          : labels.loading
-            }
+            status={statusLabel()}
             closeLabel={labels.close}
             onClose={onClose}>
             <Stack gap="sm">

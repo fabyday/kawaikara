@@ -1,3 +1,8 @@
+import {
+    isCredentialFreeHttpsUrl,
+    hasUrlCredentials,
+    hasSingleOpenTarget,
+} from '../../../Common/UrlValidation';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isVideoPath } from '../Video/VideoLibrary';
@@ -32,22 +37,15 @@ export function parseExternalOpenUrl(
         const deepLink = new URL(value);
         if (value === 'kawaikara://bridge/wake')
             return {
-                /** The target URL value. */
                 targetUrl: value,
-                /** The bridge wake value. */
                 bridgeWake: true,
             };
         if (
             deepLink.protocol !== `${KAWAIKARA_PROTOCOL}:` ||
-            deepLink.hostname !== 'open' ||
-            (deepLink.pathname !== '' && deepLink.pathname !== '/') ||
-            deepLink.username ||
-            deepLink.password ||
-            deepLink.port ||
-            deepLink.searchParams.getAll('url').length !== 1
-        ) {
+            !hasSingleOpenTarget(deepLink)
+        )
             return undefined;
-        }
+        if (hasUrlCredentials(deepLink) || deepLink.port) return undefined;
 
         const targetValue = deepLink.searchParams.get('url');
         if (!targetValue || targetValue.length > MAX_TARGET_URL_LENGTH) {
@@ -55,12 +53,7 @@ export function parseExternalOpenUrl(
         }
 
         const target = new URL(targetValue);
-        if (
-            target.protocol !== 'https:' ||
-            target.username ||
-            target.password ||
-            target.port
-        ) {
+        if (!isCredentialFreeHttpsUrl(target)) {
             return undefined;
         }
 
@@ -69,7 +62,6 @@ export function parseExternalOpenUrl(
         // development Bundle manifests have not been loaded yet. ProviderManager later
         // matches this URL against each live Provider's descriptors.address.hosts.
         return {
-            /** The target URL value. */
             targetUrl: target.href,
         };
     } catch {

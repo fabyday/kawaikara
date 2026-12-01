@@ -1,18 +1,46 @@
+import { isCredentialFreeHttpsUrl } from '../../../../Common/UrlValidation';
+import { isRecord, isNonBlankString } from '../../../../Common/Validation';
 import { isDistributionAppId } from '../../../../Common/TextValidation';
 import type {
     DistributionConnection,
-    DistributionFormat,
-    DistributionPlatform,
     DistributionTarget,
     ExternalAppDistribution,
 } from '../../../../Common/ExternalAppDistribution';
 
+const TARGET_PLATFORMS = ['darwin', 'win32', 'linux'] as const;
+const TARGET_ARCHITECTURES = [
+    'arm64',
+    'x64',
+    'ia32',
+    'arm',
+    'universal',
+] as const;
+const ARTIFACT_FORMATS = [
+    'dmg',
+    'pkg',
+    'zip',
+    'exe',
+    'msi',
+    'appimage',
+    'deb',
+    'rpm',
+    'tar.gz',
+] as const;
+const INSTALLER_FORMATS = new Map<string, ReadonlySet<string>>([
+    ['darwin', new Set(['dmg', 'pkg'])],
+    ['win32', new Set(['exe', 'msi'])],
+]);
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+const RESERVED_APPLICATION_SCHEME_PATTERN =
+    /^(https?|file|javascript|data|shell|ms-settings)$/;
+
 /** Normalizes a public HTTPS resource, including manifest-relative URLs. */
 export function publicResourceUrl(value: unknown, base?: string): string {
-    if (typeof value !== 'string' || !value.trim() || value.length > 4096)
+    if (!isNonBlankString(value, 4096))
         throw new Error('Invalid resource URL.');
     const url = new URL(value, base);
-    if (url.protocol !== 'https:' || url.username || url.password || url.port)
+    if (!isCredentialFreeHttpsUrl(url))
         throw new Error('Public HTTPS resources are required.');
     return url.href;
 }
@@ -22,12 +50,7 @@ export function distributionResourceUrl(
     base?: string,
     testOrigin?: string,
 ): string {
-    if (
-        testOrigin &&
-        typeof value === 'string' &&
-        value.trim() &&
-        value.length <= 4096
-    ) {
+    if (testOrigin && isNonBlankString(value, 4096)) {
         const url = new URL(value, base);
         if (url.origin === testOrigin && !url.username && !url.password)
             return url.href;
@@ -36,19 +59,14 @@ export function distributionResourceUrl(
 }
 /** Rejects missing objects/arrays before any field is inspected. */
 function object(value: unknown): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value))
-        throw new Error('Invalid distribution object.');
-    return value as Record<string, unknown>;
+    if (!isRecord(value)) throw new Error('Invalid distribution object.');
+    return value;
 }
 /** Reads bounded human-readable text without interpreting markup. */
 function text(value: unknown, limit: number): string {
-    if (
-        typeof value !== 'string' ||
-        !value.trim() ||
-        value.length > limit ||
-        /[\u0000-\u001f\u007f]/.test(value)
-    )
+    if (!isNonBlankString(value, limit) || CONTROL_CHARACTERS.test(value)) {
         throw new Error('Invalid distribution text.');
+    }
     return value.trim();
 }
 /** Reads optional public URLs from an object. */
@@ -82,7 +100,7 @@ function connection(
     if (
         launchScheme &&
         (!/^[a-z][a-z0-9+.-]*$/.test(launchScheme) ||
-            /^(https?|file|javascript|data|shell|ms-settings)$/.test(
+            RESERVED_APPLICATION_SCHEME_PATTERN.test(
                 /** Validated display-only OS scheme. */
                 launchScheme,
             ))
@@ -126,44 +144,35 @@ export function parseDistribution(
         throw new Error('Invalid distribution targets.');
     const targets = item.targets.map((value): DistributionTarget => {
         const target = object(value);
-        if (
-            typeof target.os !== 'string' ||
-            typeof target.arch !== 'string' ||
-            !['darwin', 'win32', 'linux'].includes(target.os) ||
-            !['arm64', 'x64', 'ia32', 'arm', 'universal'].includes(
-                String(target.arch),
-            )
-        )
+        const os = TARGET_PLATFORMS.find((platform) => platform === target.os);
+        const arch = TARGET_ARCHITECTURES.find(
+            (architecture) => architecture === target.arch,
+        );
+        if (os === undefined || arch === undefined)
             throw new Error('Unsupported target.');
         let artifact: DistributionTarget['artifact'];
         if (target.artifact !== undefined) {
             const candidate = object(target.artifact);
+            const format = ARTIFACT_FORMATS.find(
+                (format) => format === candidate.format,
+            );
+            if (format === undefined)
+                throw new Error('Invalid distribution artifact.');
             if (
-                typeof candidate.format !== 'string' ||
-                ![
-                    'dmg',
-                    'pkg',
-                    'zip',
-                    'exe',
-                    'msi',
-                    'appimage',
-                    'deb',
-                    'rpm',
-                    'tar.gz',
-                ].includes(String(candidate.format)) ||
                 typeof candidate.sha256 !== 'string' ||
                 !isArtifactSha256(candidate.sha256)
-            )
+            ) {
                 throw new Error('Invalid distribution artifact.');
+            }
             artifact = {
                 url: distributionResourceUrl(candidate.url, base, testOrigin),
                 sha256: candidate.sha256.toLowerCase(),
-                format: candidate.format as DistributionFormat,
+                format,
             };
         }
         return {
-            os: target.os as DistributionPlatform,
-            arch: target.arch as DistributionTarget['arch'],
+            os,
+            arch,
             version:
                 target.version === undefined
                     ? undefined
@@ -214,12 +223,7 @@ export function distributionAction(
 ): 'install' | 'download' | 'guide' | 'unsupported' {
     if (!target) return 'unsupported';
     if (target.artifact) {
-        if (
-            (target.os === 'darwin' &&
-                ['dmg', 'pkg'].includes(target.artifact.format)) ||
-            (target.os === 'win32' &&
-                ['exe', 'msi'].includes(target.artifact.format))
-        )
+        if (INSTALLER_FORMATS.get(target.os)?.has(target.artifact.format))
             return 'install';
         return 'download';
     }

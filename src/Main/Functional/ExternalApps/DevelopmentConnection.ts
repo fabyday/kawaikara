@@ -1,3 +1,4 @@
+import { isRecord } from '../../../Common/Validation';
 import { isLoopbackRequestHost } from './ConnectionValidation';
 import {
     isConnectionInstanceId,
@@ -75,9 +76,8 @@ async function body(
             throw new Error('Request too large.');
     }
     const value: unknown = JSON.parse(data);
-    if (!value || typeof value !== 'object' || Array.isArray(value))
-        throw new Error('Invalid payload.');
-    return value as Record<string, unknown>;
+    if (!isRecord(value)) throw new Error('Invalid payload.');
+    return value;
 }
 
 /**
@@ -99,9 +99,7 @@ export class DevelopmentConnection {
         /** Whether the automatic option is enabled. */
         automatic?: boolean;
     } = {
-        /** The host ID value. */
         hostId: randomUUID(),
-        /** The bindings value. */
         bindings: {},
     };
     /** The bootstrap value. */
@@ -408,6 +406,75 @@ export class DevelopmentConnection {
         return next;
     }
 
+    /** Commits one binding only while the captured consent generation remains current. */
+    private async acceptConnection(
+        request: Binding & {
+            /** Trusted adapter identity selected before consent. */
+            appId: string;
+            /** Optional remote icon fingerprint, validated by the cache. */
+            iconHash: unknown;
+        },
+        existing: Binding | undefined,
+        authenticated: boolean,
+    ): Promise<unknown> {
+        const { appId, clientId, key } = request;
+        // start() installs the authority before exposing the listener.
+        const authority = this.authority!;
+        if (this.connecting || (existing && !authenticated))
+            throw new Error('Already bound.');
+        this.connecting = true;
+        const generation = this.generations.get(appId) ?? 0;
+        try {
+            // Missing credentials must not reuse an orphaned permission record.
+            if (!existing) await authority.revoke(appId);
+            if (!(await authority.register(appId)))
+                return {
+                    connected: false,
+                };
+            if (
+                (this.generations.get(appId) ?? 0) !== generation ||
+                (this.closed && !existing)
+            ) {
+                // A delayed consent result must not leave orphaned grants after disconnect.
+                await authority.revoke(appId);
+                return {
+                    connected: false,
+                };
+            }
+            if (this.closed)
+                return {
+                    connected: false,
+                };
+            // Never revive a binding removed while the consent request was in flight.
+            if (existing && this.state.bindings[appId] !== existing)
+                return {
+                    connected: false,
+                };
+            const binding = { clientId, key };
+            this.state.bindings[appId] = binding;
+            try {
+                await this.persist();
+            } catch (error) {
+                delete this.state.bindings[appId];
+                await authority.revoke(appId);
+                throw error;
+            }
+            if (this.closed || this.state.bindings[appId] !== binding)
+                return {
+                    connected: false,
+                };
+            this.live.set(appId, Date.now());
+            return {
+                connected: true,
+                iconNeeded: await this.iconCache
+                    ?.needs(appId, request.iconHash)
+                    .catch(() => false),
+            };
+        } finally {
+            this.connecting = false;
+        }
+    }
+
     /** Dispatches only the fixed protocol operations; no remote code, shell commands or paths. */
     private async handle(
         route: string | undefined,
@@ -426,84 +493,26 @@ export class DevelopmentConnection {
         await this.reconcile();
         if (await isRevoked(this.directory, this.state.hostId, clientId, key))
             return {
-                /** The connected value. */
                 connected: false,
             };
         const existing = this.state.bindings[appId];
         const authenticated =
             existing?.clientId === clientId && matches(key, existing.key);
         if (route === '/connect') {
-            if (this.connecting || (existing && !authenticated))
-                throw new Error('Already bound.');
-            this.connecting = true;
-            const generation = this.generations.get(appId) ?? 0;
-            try {
-                // Missing credentials must not reuse an orphaned permission record.
-                if (!existing) await this.authority!.revoke(appId);
-                if (!(await this.authority!.register(appId)))
-                    return {
-                        /** The connected value. */
-                        connected: false,
-                    };
-                if (
-                    (this.generations.get(appId) ?? 0) !== generation ||
-                    (this.closed && !existing)
-                ) {
-                    // A delayed consent result must not leave orphaned grants after disconnect.
-                    await this.authority!.revoke(appId);
-                    return {
-                        /** The connected value. */
-                        connected: false,
-                    };
-                }
-                if (this.closed)
-                    return {
-                        /** The connected value. */
-                        connected: false,
-                    };
-                // Never revive a binding removed while the consent request was in flight.
-                if (existing && this.state.bindings[appId] !== existing)
-                    return {
-                        /** The connected value. */
-                        connected: false,
-                    };
-                const binding = { clientId, key };
-                this.state.bindings[appId] = binding;
-                try {
-                    await this.persist();
-                } catch (error) {
-                    delete this.state.bindings[appId];
-                    await this.authority!.revoke(appId);
-                    throw error;
-                }
-                if (this.closed || this.state.bindings[appId] !== binding)
-                    return {
-                        /** The connected value. */
-                        connected: false,
-                    };
-                this.live.set(appId, Date.now());
-                return {
-                    /** The connected value. */
-                    connected: true,
-                    /** The icon needed value. */
-                    iconNeeded: await this.iconCache
-                        ?.needs(appId, value.iconHash)
-                        .catch(() => false),
-                };
-            } finally {
-                this.connecting = false;
-            }
+            return this.acceptConnection(
+                { appId, clientId, key, iconHash: value.iconHash },
+                existing,
+                authenticated,
+            );
         }
         if (!authenticated)
             return {
-                /** The connected value. */
                 connected: false,
             };
         if (route === '/disconnect') {
             await this.forget(appId);
             await this.authority!.revoke(appId);
             return {
-                /** The connected value. */
                 connected: false,
             };
         }
@@ -512,7 +521,6 @@ export class DevelopmentConnection {
             this.state.bindings[appId] !== existing
         )
             return {
-                /** The connected value. */
                 connected: false,
             };
         this.live.set(appId, Date.now());
@@ -530,12 +538,10 @@ export class DevelopmentConnection {
             if (this.state.bindings[appId] !== existing) {
                 await this.iconCache.remove(appId);
                 return {
-                    /** The connected value. */
                     connected: false,
                 };
             }
             return {
-                /** The connected value. */
                 connected: true,
             };
         }
@@ -546,13 +552,10 @@ export class DevelopmentConnection {
                     item.resolve(false);
                 }
             return {
-                /** The connected value. */
                 connected: true,
-                /** The icon needed value. */
                 iconNeeded: await this.iconCache
                     ?.needs(appId, value.iconHash)
                     .catch(() => false),
-                /** The requests value. */
                 requests: [...this.pending]
                     .filter(([, item]) => item.appId === appId)
                     .map(([id, item]) => ({ id, deepLink: item.deepLink })),
@@ -565,7 +568,6 @@ export class DevelopmentConnection {
                 item.resolve(value.accepted === true);
             }
             return {
-                /** The connected value. */
                 connected: true,
             };
         }

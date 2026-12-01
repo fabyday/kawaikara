@@ -37,7 +37,6 @@ export interface IpcChannelTree {
     readonly [key: string]: IpcChannelName | IpcChannelTree;
 }
 
-/** Performs the define IPC channels operation. */
 function defineIpcChannels<const T extends IpcChannelTree>(channels: T): T {
     return channels;
 }
@@ -53,21 +52,13 @@ export const IPC_CHANNELS = defineIpcChannels({
         /** Asks the renderer to close its current transient layer first. */
         requestClose: 'kawaikara:log-viewer:request-close',
     },
-    /** The sites value. */
     sites: {
-        /** The list value. */
         list: 'kawaikara:sites:list',
-        /** The current address value. */
         currentAddress: 'kawaikara:sites:current-address',
-        /** The navigation state value. */
         navigationState: 'kawaikara:sites:navigation-state',
-        /** The go back value. */
         goBack: 'kawaikara:sites:go-back',
-        /** The go forward value. */
         goForward: 'kawaikara:sites:go-forward',
-        /** The open value. */
         open: 'kawaikara:sites:open',
-        /** The open address value. */
         openAddress: 'kawaikara:sites:open-address',
     },
     /** Social actions exposed to app-owned Views. */
@@ -89,117 +80,68 @@ export const IPC_CHANNELS = defineIpcChannels({
         /** Opens Windows' user-controlled default video application settings. */
         openDefaultVideoAppSettings:
             'kawaikara:application:default-video-app-settings',
-        /** The info value. */
         info: 'kawaikara:application:info',
-        /** The list displays value. */
         listDisplays: 'kawaikara:application:list-displays',
-        /** The open dev tools value. */
         openDevTools: 'kawaikara:application:open-dev-tools',
-        /** The open log directory value. */
         openLogDirectory: 'kawaikara:application:open-log-directory',
-        /** The open log repository directory value. */
         openLogRepositoryDirectory:
             'kawaikara:application:open-log-repository-directory',
-        /** The list log files value. */
         listLogFiles: 'kawaikara:application:list-log-files',
-        /** The list log groups value. */
         listLogGroups: 'kawaikara:application:list-log-groups',
-        /** The read log file value. */
         readLogFile: 'kawaikara:application:read-log-file',
-        /** The export log files value. */
         exportLogFiles: 'kawaikara:application:export-log-files',
-        /** The delete log files value. */
         deleteLogFiles: 'kawaikara:application:delete-log-files',
-        /** The select log import files value. */
         selectLogImportFiles: 'kawaikara:application:select-log-import-files',
-        /** The import log files value. */
         importLogFiles: 'kawaikara:application:import-log-files',
-        /** The cancel log import value. */
         cancelLogImport: 'kawaikara:application:cancel-log-import',
-        /** The check for updates value. */
         checkForUpdates: 'kawaikara:application:check-for-updates',
-        /** The get update state value. */
         getUpdateState: 'kawaikara:application:get-update-state',
-        /** The download update value. */
         downloadUpdate: 'kawaikara:application:download-update',
-        /** The install update value. */
         installUpdate: 'kawaikara:application:install-update',
-        /** The update state changed value. */
         updateStateChanged: 'kawaikara:application:update-state-changed',
-        /** The messages value. */
         messages: 'kawaikara:application:messages',
-        /** The copy text value. */
         copyText: 'kawaikara:application:copy-text',
         /** Whether the full screen option is enabled. */
         isFullScreen: 'kawaikara:application:is-full-screen',
-        /** The exit full screen value. */
         exitFullScreen: 'kawaikara:application:exit-full-screen',
-        /** The full screen changed value. */
         fullScreenChanged: 'kawaikara:application:full-screen-changed',
     },
-    /** The bundles value. */
     bundles: {
-        /** The runtime value. */
         runtime: 'kawaikara:bundles:runtime',
-        /** The list value. */
         list: 'kawaikara:bundles:list',
-        /** The install value. */
         install: 'kawaikara:bundles:install',
-        /** The update value. */
         update: 'kawaikara:bundles:update',
-        /** The remove value. */
         remove: 'kawaikara:bundles:remove',
     },
-    /** The development value. */
     development: {
-        /** The state value. */
         state: 'kawaikara:development:state',
-        /** The attach value. */
         attach: 'kawaikara:development:attach',
-        /** The rebuild value. */
         rebuild: 'kawaikara:development:rebuild',
-        /** The set hot reload value. */
         setHotReload: 'kawaikara:development:set-hot-reload',
-        /** The detach value. */
         detach: 'kawaikara:development:detach',
-        /** The vscode configuration value. */
         vscodeConfiguration: 'kawaikara:development:vscode-configuration',
-        /** The state changed value. */
         stateChanged: 'kawaikara:development:state-changed',
     },
-    /** The overlay value. */
     overlay: {
-        /** The close value. */
         close: 'kawaikara:overlay:close',
-        /** The set view value. */
         setView: 'kawaikara:overlay:set-view',
-        /** The editing changed value. */
         editingChanged: 'kawaikara:overlay:editing-changed',
         /** Reports page-owned Tab navigation independently of text editing. */
         tabNavigationChanged: 'kawaikara:overlay:tab-navigation-changed',
-        /** The show menu value. */
         showMenu: 'kawaikara:overlay:show-menu',
-        /** The show preferences value. */
         showPreferences: 'kawaikara:overlay:show-preferences',
-        /** The show update value. */
         showUpdate: 'kawaikara:overlay:show-update',
         /** Presents a trusted missing-app request over the current Provider. */
         showExternalApp: 'kawaikara:overlay:show-external-app',
         /** Displays external-app consent directly above the active webpage. */
         showExternalAppApproval: 'kawaikara:overlay:show-external-app-approval',
-        /** The request close value. */
         requestClose: 'kawaikara:overlay:request-close',
-        /** The hidden value. */
         hidden: 'kawaikara:overlay:hidden',
     },
-    /** The media value. */
     media: {
-        /** The toggle picture in picture value. */
         togglePictureInPicture: 'kawaikara:media:toggle-picture-in-picture',
-        /** The toggle game picture in picture value. */
         toggleGamePictureInPicture:
             'kawaikara:media:toggle-game-picture-in-picture',
-        /** The picture in picture changed value. */
         pictureInPictureChanged: 'kawaikara:media:picture-in-picture-changed',
     },
     /** Provider-registered file drop routing. */
@@ -209,51 +151,30 @@ export const IPC_CHANNELS = defineIpcChannels({
     },
     /** Video playback and library operations. */
     video: {
-        /** The select local file value. */
         selectLocalFile: 'kawaikara:video:select-local-file',
-        /** The get playback capabilities value. */
         getPlaybackCapabilities: 'kawaikara:video:get-playback-capabilities',
-        /** The get open request value. */
         getOpenRequest: 'kawaikara:video:get-open-request',
-        /** The activate local file value. */
         activateLocalFile: 'kawaikara:video:activate-local-file',
-        /** The open request changed value. */
         openRequestChanged: 'kawaikara:video:open-request-changed',
-        /** The library snapshot value. */
         librarySnapshot: 'kawaikara:video:library-snapshot',
-        /** The list directory value. */
         listDirectory: 'kawaikara:video:list-directory',
-        /** The open path value. */
         openPath: 'kawaikara:video:open-path',
-        /** The search directory value. */
         searchDirectory: 'kawaikara:video:search-directory',
-        /** The pin folder value. */
         pinFolder: 'kawaikara:video:pin-folder',
-        /** The remove folder value. */
         removeFolder: 'kawaikara:video:remove-folder',
-        /** The open library item value. */
         openLibraryItem: 'kawaikara:video:open-library-item',
-        /** The thumbnail value. */
         thumbnail: 'kawaikara:video:thumbnail',
-        /** The presentation changed value. */
         presentationChanged: 'kawaikara:video:presentation-changed',
-        /** The picture in picture changed value. */
         pictureInPictureChanged: 'kawaikara:video:picture-in-picture-changed',
-        /** The picture in picture pointer presence changed value. */
         pictureInPicturePointerChanged:
             'kawaikara:video:picture-in-picture-pointer-changed',
-        /** The visibility changed value. */
         visibilityChanged: 'kawaikara:video:visibility-changed',
-        /** The playback toggle requested value. */
         playbackToggleRequested: 'kawaikara:video:playback-toggle-requested',
         /** Native back/forward command for the mounted local folder browser. */
         directoryNavigationRequested:
             'kawaikara:video:directory-navigation-requested',
-        /** The recover playback renderer value. */
         recoverPlaybackRenderer: 'kawaikara:video:recover-playback-renderer',
-        /** The playback renderer ready value. */
         playbackRendererReady: 'kawaikara:video:playback-renderer-ready',
-        /** The set volume preference value. */
         setVolumePreference: 'kawaikara:video:set-volume-preference',
     },
     /** Provider-owned source actions; no external application implementation is exposed. */
@@ -261,30 +182,20 @@ export const IPC_CHANNELS = defineIpcChannels({
         /** Dispatches through the registered Provider and its scoped app facade. */
         request: 'kawaikara:provider-actions:request',
     },
-    /** The preferences value. */
     preferences: {
-        /** The get value. */
         get: 'kawaikara:preferences:get',
-        /** The preview theme value. */
         previewTheme: 'kawaikara:preferences:preview-theme',
-        /** The update value. */
         update: 'kawaikara:preferences:update',
     },
-    /** The data value. */
     data: {
         /** Selects a directory using the native Windows folder picker. */
         selectLocation: 'kawaikara:data:select-location',
         /** Confirms and schedules a different next-launch data root. */
         changeLocation: 'kawaikara:data:change-location',
-        /** The clear browser profile value. */
         clearBrowserProfile: 'kawaikara:data:clear-browser-profile',
-        /** The clear isolated site value. */
         clearIsolatedSite: 'kawaikara:data:clear-isolated-site',
-        /** The clear all browser profiles value. */
         clearAllBrowserProfiles: 'kawaikara:data:clear-all-browser-profiles',
-        /** The clear application cache value. */
         clearApplicationCache: 'kawaikara:data:clear-application-cache',
-        /** The reset application value. */
         resetApplication: 'kawaikara:data:reset-application',
     },
 } as const);

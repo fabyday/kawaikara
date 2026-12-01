@@ -1,3 +1,5 @@
+import { VIDEO_FILE_EXTENSIONS } from './VideoLibrary';
+import { isObject } from '../../../Common/Validation';
 import {
     BrowserWindow,
     dialog,
@@ -28,24 +30,6 @@ import {
 import { shouldPrewarmVideoSurface } from '../../Platform/Graphics';
 import type { LoggingManager } from '../../Manager/LoggingManager';
 
-/** Defines the shared video file extensions constant. */
-const VIDEO_FILE_EXTENSIONS = new Set([
-    '.3gp',
-    '.avi',
-    '.flv',
-    '.m2ts',
-    '.m4v',
-    '.mkv',
-    '.mov',
-    '.mp4',
-    '.mpeg',
-    '.mpg',
-    '.mts',
-    '.ogv',
-    '.ts',
-    '.webm',
-    '.wmv',
-]);
 /** Capabilities used by VideoController; values are resolved from their owner at dispatch time. */
 export interface VideoControllerHost {
     /** Reads internalVideoPictureInPicture from its owner. */
@@ -124,9 +108,7 @@ export class VideoController {
     internalVideoPresentation: VideoPresentationState = {
         /** Whether the ready option is enabled. */
         ready: false,
-        /** The width value. */
         width: 0,
-        /** The height value. */
         height: 0,
     };
 
@@ -245,15 +227,8 @@ export class VideoController {
             }
         >,
     ): boolean {
-        const video = this.videoView;
-        if (
-            !this.host.internalVideoVisible ||
-            !video ||
-            video.webContents.isDestroyed() ||
-            video.webContents.id !== webContentsId
-        ) {
-            return false;
-        }
+        const video = this.getActiveVideoView();
+        if (!video || video.webContents.id !== webContentsId) return false;
         this.currentVideoOpenRequest = request;
         this.lastLocalVideoOpenRequest = request;
         return true;
@@ -273,14 +248,8 @@ export class VideoController {
     async prepareInternalVideoView(): Promise<void> {
         if (!shouldPrewarmVideoSurface() || this.host.disposing) return;
         const video = await this.ensureVideoView();
-        if (
-            this.host.disposing ||
-            this.host.internalVideoVisible ||
-            video.webContents.isDestroyed() ||
-            this.videoView !== video
-        ) {
-            return;
-        }
+        if (this.host.disposing || this.host.internalVideoVisible) return;
+        if (video.webContents.isDestroyed() || this.videoView !== video) return;
         // Keep the renderer inactive until the Video Provider is selected.
         this.setInternalVideoSiteVisibility(video, false);
     }
@@ -313,15 +282,9 @@ export class VideoController {
     /** Delivers a queued request to an already active Video view. */
     presentQueuedVideoOpenRequest(): boolean {
         const request = this.pendingVideoOpenRequest;
-        const video = this.videoView;
-        if (
-            !request ||
-            !this.host.internalVideoVisible ||
-            !video ||
-            video.webContents.isDestroyed()
-        ) {
-            return false;
-        }
+        if (!request) return false;
+        const video = this.getActiveVideoView();
+        if (!video) return false;
         this.pendingVideoOpenRequest = undefined;
         this.currentVideoOpenRequest = request;
         video.webContents.send(IPC_CHANNELS.video.visibilityChanged, true);
@@ -334,18 +297,10 @@ export class VideoController {
         webContentsId: number,
         value: unknown,
     ): boolean {
-        const video = this.videoView;
-        if (
-            !this.host.internalVideoVisible ||
-            !video ||
-            video.webContents.isDestroyed() ||
-            video.webContents.id !== webContentsId ||
-            !value ||
-            typeof value !== 'object'
-        ) {
-            return false;
-        }
-        const candidate = value as Partial<VideoPresentationState>;
+        const video = this.getActiveVideoView();
+        if (!video || video.webContents.id !== webContentsId) return false;
+        if (!isObject(value)) return false;
+        const candidate = value;
         const width = normalizeVideoDimension(candidate.width);
         const height = normalizeVideoDimension(candidate.height);
         this.internalVideoPresentation = {
@@ -362,11 +317,10 @@ export class VideoController {
         if (
             !this.host.internalVideoVisible ||
             this.host.internalVideoPictureInPicture ||
-            this.host.overlayVisible ||
-            !video ||
-            video.webContents.isDestroyed()
+            this.host.overlayVisible
         )
             return;
+        if (!video || video.webContents.isDestroyed()) return;
         video.webContents.send(
             IPC_CHANNELS.video.directoryNavigationRequested,
             direction,
@@ -462,6 +416,14 @@ export class VideoController {
         return loading;
     }
 
+    /** A renderer may publish state only while the retained Video surface is active and alive. */
+    private getActiveVideoView(): WebContentsView | undefined {
+        if (!this.host.internalVideoVisible) return undefined;
+        const video = this.videoView;
+        if (!video || video.webContents.isDestroyed()) return undefined;
+        return video;
+    }
+
     /** Returns the retained Video view. */
     requireVideoView(): WebContentsView {
         const video = this.videoView;
@@ -477,13 +439,11 @@ export class VideoController {
         if (
             !this.host.internalVideoVisible ||
             this.host.overlayVisible ||
-            this.host.logViewer.isEmbedded() ||
-            !video ||
-            video.webContents.isDestroyed() ||
-            !video.getVisible()
-        ) {
+            this.host.logViewer.isEmbedded()
+        )
             return;
-        }
+        if (!video || video.webContents.isDestroyed() || !video.getVisible())
+            return;
         video.webContents.focus();
     }
 

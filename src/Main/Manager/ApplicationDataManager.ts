@@ -103,7 +103,6 @@ export class ApplicationDataManager {
         if (!target) throw new Error(`Unknown browser profile: ${profileId}`);
         if (!(await confirmDataClear('profile', target.name, locale))) {
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         }
@@ -111,7 +110,6 @@ export class ApplicationDataManager {
             clearSessionStorage(session.fromPartition(target.partition)),
         );
         return {
-            /** The status value. */
             status: 'cleared',
         };
     }
@@ -127,7 +125,6 @@ export class ApplicationDataManager {
         }
         if (!(await confirmDataClear('site', target.name, locale))) {
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         }
@@ -135,7 +132,6 @@ export class ApplicationDataManager {
             clearSessionStorage(session.fromPartition(target.partition)),
         );
         return {
-            /** The status value. */
             status: 'cleared',
         };
     }
@@ -146,7 +142,6 @@ export class ApplicationDataManager {
     ): Promise<ApplicationDataActionResult> {
         if (!(await confirmDataReset('cache', locale)))
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         const sessions = [
@@ -159,7 +154,6 @@ export class ApplicationDataManager {
         requestUserDataReset('cache');
         this.scheduleRelaunch();
         return {
-            /** The status value. */
             status: 'restarting',
         };
     }
@@ -170,7 +164,6 @@ export class ApplicationDataManager {
     ): Promise<ApplicationDataActionResult> {
         if (!(await confirmClearAllProfiles(locale))) {
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         }
@@ -180,7 +173,6 @@ export class ApplicationDataManager {
             );
         }
         return {
-            /** The status value. */
             status: 'cleared',
         };
     }
@@ -191,14 +183,12 @@ export class ApplicationDataManager {
     ): Promise<ApplicationDataActionResult> {
         if (!(await confirmDataReset('application', locale))) {
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         }
         requestUserDataReset('application');
         this.scheduleRelaunch();
         return {
-            /** The status value. */
             status: 'restarting',
         };
     }

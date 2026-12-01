@@ -7,6 +7,24 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Panel, Stack, Text } from '@kawaikara/kawai-ui';
 import type { AppMessages } from '../../../../Common/IPC';
 
+const CONNECTION_STATUS_KEYS = new Map<
+    string,
+    'connecting' | 'copied' | 'revoked'
+>([
+    ['connect', 'connecting'],
+    ['connect-browser', 'connecting'],
+    ['copy', 'copied'],
+    ['revoke', 'revoked'],
+    ['revoke-client', 'revoked'],
+]);
+const CONNECTION_MODE_KEYS = new Map<
+    string,
+    'pageDevelopment' | 'pageProduction'
+>([
+    ['development', 'pageDevelopment'],
+    ['production', 'pageProduction'],
+]);
+
 /** Defines the connection type. */
 type Connection = Awaited<
     ReturnType<typeof window.kawaikara.application.webExtensionConnection>
@@ -86,15 +104,8 @@ export function WebExtensionControl({
                     id,
                 ),
             );
-            setStatus(
-                operation === 'connect' || operation === 'connect-browser'
-                    ? messages.connecting
-                    : operation === 'copy'
-                      ? messages.copied
-                      : operation === 'revoke' || operation === 'revoke-client'
-                        ? messages.revoked
-                        : '',
-            );
+            const statusKey = CONNECTION_STATUS_KEYS.get(operation);
+            setStatus(statusKey ? messages[statusKey] : '');
         } catch {
             setStatus(messages.failed);
         } finally {
@@ -112,17 +123,16 @@ export function WebExtensionControl({
             .catch(() => setStatus(messages.failed))
             .finally(() => setBusy(false));
     };
+    const connectionModeKey = CONNECTION_MODE_KEYS.get(
+        selectedClient?.extension?.connectionMode ?? '',
+    );
     const metadataRows = [
         [messages.extensionName, selectedClient?.extension?.name],
         [messages.versionLabel, selectedClient?.extension?.version],
         ['Extension ID', selectedClient?.client?.replace(/^[^:]+:\/\//, '')],
         [
             messages.connectionMode,
-            selectedClient?.extension?.connectionMode === 'development'
-                ? messages.pageDevelopment
-                : selectedClient?.extension?.connectionMode === 'production'
-                  ? messages.pageProduction
-                  : undefined,
+            connectionModeKey ? messages[connectionModeKey] : undefined,
         ],
         [messages.browserLabel, selectedClient?.extension?.browser],
         [messages.browserVersion, selectedClient?.extension?.browserVersion],

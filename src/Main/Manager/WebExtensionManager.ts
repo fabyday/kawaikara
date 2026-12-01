@@ -1,3 +1,6 @@
+import { applicationPickerOptions } from '../Platform/ExternalApplication';
+const HASHED_BANNER_FILE_PATTERN = /^kawaikara_banner2\.[a-f0-9]+\.png$/;
+
 import { openProviderDownload } from '../Functional/ExternalApps/ProviderDownloads';
 import { app, clipboard, dialog, shell } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
@@ -144,14 +147,9 @@ export class WebExtensionManager {
     }
     /** Lets the user choose a portable or third-party browser without exposing its path to Renderer. */
     async chooseBrowser(development = false): Promise<void> {
-        const selection = await dialog.showOpenDialog({
-            properties: ['openFile'],
-            ...(process.platform === 'darwin'
-                ? { filters: [{ name: 'Application', extensions: ['app'] }] }
-                : process.platform === 'win32'
-                  ? { filters: [{ name: 'Application', extensions: ['exe'] }] }
-                  : {}),
-        });
+        const selection = await dialog.showOpenDialog(
+            applicationPickerOptions(),
+        );
         if (!selection.canceled && selection.filePaths[0])
             await openSelectedBrowser(
                 selection.filePaths[0],
@@ -162,12 +160,9 @@ export class WebExtensionManager {
     status() {
         return {
             ...this.bridge.connectionStatus(),
-            /** The approval value. */
             approval: this.pending
                 ? {
-                      /** The ID value. */
                       id: this.pending.id,
-                      /** The detail value. */
                       detail: this.pending.detail,
                   }
                 : undefined,
@@ -211,5 +206,5 @@ export class WebExtensionManager {
 
 /** Recognizes the content-hashed application banner asset. */
 function isBundledBannerFileName(value: string): boolean {
-    return /^kawaikara_banner2\.[a-f0-9]+\.png$/.test(value);
+    return HASHED_BANNER_FILE_PATTERN.test(value);
 }

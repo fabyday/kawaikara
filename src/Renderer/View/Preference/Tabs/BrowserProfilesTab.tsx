@@ -224,14 +224,16 @@ export function BrowserProfilesTab({
                             site.drm &&
                             defaultProfileId === undefined &&
                             effective !== 'isolated';
-                        const profileWarning = defaultProfileMismatch
-                            ? messages.defaultProfileMismatchWarning.replace(
-                                  '{profile}',
-                                  profileName(defaultProfileId, allProfiles),
-                              )
-                            : unsafeSharedDrm
-                              ? messages.drmProfileWarning
-                              : undefined;
+                        let profileWarning = unsafeSharedDrm
+                            ? messages.drmProfileWarning
+                            : undefined;
+                        if (defaultProfileMismatch) {
+                            profileWarning =
+                                messages.defaultProfileMismatchWarning.replace(
+                                    '{profile}',
+                                    profileName(defaultProfileId, allProfiles),
+                                );
+                        }
                         return (
                             <div className="profile-site-row" key={site.id}>
                                 <div className="profile-site-copy">

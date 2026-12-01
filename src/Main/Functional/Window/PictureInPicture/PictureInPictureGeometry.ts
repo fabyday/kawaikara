@@ -19,21 +19,17 @@ export function resolveAnchoredResizeBounds(
     const maximumX = workRight - width;
     const maximumY = workBottom - height;
     return {
-        /** The x value. */
         x: clampCoordinate(
             anchorRight ? currentRight - width : current.x,
             workArea.x,
             maximumX,
         ),
-        /** The y value. */
         y: clampCoordinate(
             anchorBottom ? currentBottom - height : current.y,
             workArea.y,
             maximumY,
         ),
-        /** The width value. */
         width,
-        /** The height value. */
         height,
     };
 }
@@ -48,13 +44,9 @@ export function interpolateBounds(
     const interpolate = (start: number, end: number): number =>
         Math.round(lerp(start, end, progress));
     return {
-        /** The x value. */
         x: interpolate(from.x, to.x),
-        /** The y value. */
         y: interpolate(from.y, to.y),
-        /** The width value. */
         width: interpolate(from.width, to.width),
-        /** The height value. */
         height: interpolate(from.height, to.height),
     };
 }

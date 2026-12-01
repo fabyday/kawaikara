@@ -1,6 +1,8 @@
 import { clamp } from '../../Math/Scalar';
 import type { ApplicationUpdateProgress } from '../../../Common/IPC';
 
+const HTML_ENTITY_PATTERN = /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi;
+
 /** Describes the application update signal contract. */
 export interface ApplicationUpdateSignal {
     /** Whether the available option is enabled. */
@@ -33,18 +35,13 @@ export function normalizeUpdateProgress(
     progress: ApplicationUpdateProgress,
 ): ApplicationUpdateProgress {
     return {
-        /** The percent value. */
         percent: clamp(progress.percent, 0, 100),
-        /** The bytes per second value. */
         bytesPerSecond: Math.max(0, progress.bytesPerSecond),
-        /** The transferred value. */
         transferred: Math.max(0, progress.transferred),
-        /** The total value. */
         total: Math.max(0, progress.total),
     };
 }
 
-/** Performs the strip release note markup operation. */
 function stripReleaseNoteMarkup(value: string): string {
     return (
         value
@@ -60,9 +57,8 @@ function stripReleaseNoteMarkup(value: string): string {
             .replace(/<li\b[^>]*>/gi, '\n- ')
             .replace(/<\/(?:li|ul|ol|div)\s*>/gi, '\n')
             .replace(/<[^>]+>/g, '')
-            .replace(
-                /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi,
-                (_entity, code: string) => decodeReleaseNoteEntity(code),
+            .replace(HTML_ENTITY_PATTERN, (_entity, code: string) =>
+                decodeReleaseNoteEntity(code),
             )
             .replace(/\n{3,}/g, '\n\n')
             .trim()

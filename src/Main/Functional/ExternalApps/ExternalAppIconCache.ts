@@ -1,3 +1,4 @@
+import { isRecord } from '../../../Common/Validation';
 import { isLowercaseHex256 } from '../../../Common/TextValidation';
 import { isBase64IconPayload } from './ConnectionValidation';
 import { createHash, randomUUID } from 'node:crypto';
@@ -66,12 +67,7 @@ export class ExternalAppIconCache {
                 const text = await readFile(this.file, 'utf8');
                 if (text.length > 4 * 1024 * 1024) return;
                 const records = JSON.parse(text);
-                if (
-                    !records ||
-                    typeof records !== 'object' ||
-                    Array.isArray(records)
-                )
-                    return;
+                if (!isRecord(records)) return;
                 for (const [id, value] of Object.entries(records).slice(
                     0,
                     64,

@@ -101,13 +101,11 @@ export function installDragDropTarget(): void {
                     paths,
                 );
                 const accepted = result.status === 'opened';
-                overlay.show(
-                    accepted
-                        ? 'hidden'
-                        : result.status === 'selection-required'
-                          ? 'ambiguous'
-                          : 'failed',
-                );
+                const rejectedState =
+                    result.status === 'selection-required'
+                        ? 'ambiguous'
+                        : 'failed';
+                overlay.show(accepted ? 'hidden' : rejectedState);
                 if (!accepted)
                     feedbackTimer = setTimeout(
                         () => overlay.show('hidden'),
@@ -128,7 +126,6 @@ export function installDragDropTarget(): void {
     );
 }
 
-/** Determines whether the files condition applies. */
 function hasFiles(dataTransfer: DataTransfer | null): boolean {
     return Boolean(
         dataTransfer &&

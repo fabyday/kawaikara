@@ -349,51 +349,28 @@ export function useVideoBrowser({
     );
 
     return {
-        /** The listing value. */
         listing,
-        /** The address value. */
         address,
-        /** The setAddress value. */
         setAddress,
-        /** The query value. */
         query,
-        /** The setQuery value. */
         setQuery,
-        /** The searchResults value. */
         searchResults,
-        /** The setSearchResults value. */
         setSearchResults,
-        /** The loading value. */
         loading,
-        /** The error value. */
         error,
-        /** The contextMenu value. */
         contextMenu,
-        /** The setContextMenu value. */
         setContextMenu,
-        /** The loadThumbnail value. */
         loadThumbnail,
-        /** The loadDirectory value. */
         loadDirectory,
-        /** The openPath value. */
         openPath,
-        /** The submitAddress value. */
         submitAddress,
-        /** The submitSearch value. */
         submitSearch,
-        /** The showHome value. */
         showHome,
-        /** The setFavorite value. */
         setFavorite,
-        /** The entries value. */
         entries,
-        /** The drives value. */
         drives,
-        /** The favorites value. */
         favorites,
-        /** The kawaikaraFavorites value. */
         kawaikaraFavorites,
-        /** The favoritePaths value. */
         favoritePaths,
     };
 }

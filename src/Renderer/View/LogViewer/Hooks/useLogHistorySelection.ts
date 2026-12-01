@@ -122,11 +122,8 @@ export function useLogHistorySelection({
     };
 
     return {
-        /** The changeRepository value. */
         changeRepository,
-        /** The selectFile value. */
         selectFile,
-        /** The openFileContextMenu value. */
         openFileContextMenu,
     };
 }

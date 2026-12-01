@@ -7,6 +7,11 @@ import type {
 } from '../../../Common/ExternalAppDistribution';
 import { ExternalAppSetupPanel } from './ExternalAppSetupPanel';
 
+const DISTRIBUTION_STATUS_LABELS = new Map<string, 'unsupported' | 'guide'>([
+    ['unsupported', 'unsupported'],
+    ['guide', 'guide'],
+]);
+
 /** OS-selected actions shared by manual manifest previews and Provider requirement cards. */
 export function DistributionControls({
     preview,
@@ -198,11 +203,10 @@ export function DistributionLookup({
                 <ExternalAppSetupPanel
                     app={{ name: preview.descriptor.name, image: preview.icon }}
                     status={
-                        preview.action === 'unsupported'
-                            ? labels.unsupported
-                            : preview.action === 'guide'
-                              ? labels.guide
-                              : labels.available
+                        labels[
+                            DISTRIBUTION_STATUS_LABELS.get(preview.action) ??
+                                'available'
+                        ]
                     }
                     closeLabel={labels.close}
                     onClose={() => setPreview(undefined)}>

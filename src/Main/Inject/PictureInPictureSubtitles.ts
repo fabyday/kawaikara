@@ -117,37 +117,27 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
     const markedVideos = new Map<HTMLVideoElement, string | null>();
     const marker = `data-kawaikara-subtitles-${options.id}`;
     let layoutVideo: HTMLVideoElement | undefined;
-    const selectors = (options.overlaySelectors ?? []).filter((selector) => {
+    const isValidSelector = (selector: string) => {
         try {
             document.querySelector(selector);
             return true;
         } catch {
             return false;
         }
-    });
-    const textSelectors = options.textSelectors?.filter((selector) => {
-        try {
-            document.querySelector(selector);
-            return true;
-        } catch {
-            return false;
-        }
-    });
-    const alignmentSelectors = options.alignmentSelectors?.filter(
-        (selector) => {
-            try {
-                document.querySelector(selector);
-                return true;
-            } catch {
-                return false;
-            }
-        },
-    );
+    };
+    const selectors = (options.overlaySelectors ?? []).filter(isValidSelector);
+    const textSelectors = options.textSelectors?.filter(isValidSelector);
+    const alignmentSelectors =
+        options.alignmentSelectors?.filter(isValidSelector);
     const horizontal =
         options.alignment?.horizontal ??
         (options.layout === 'preserve' ? 'preserve' : 'center');
     const vertical = options.alignment?.vertical ?? 'preserve';
     const boxScaling = options.scaleMode === 'box';
+    const explicitAlignment =
+        options.alignment !== undefined || alignmentSelectors !== undefined;
+    const alignWindows =
+        explicitAlignment || boxScaling || vertical === 'bottom';
     // Keep rolling-player geometry in CSS, not inline overrides which a player
     // can erase in its RAF and expose for one paint before our next RAF runs.
     const stableBoxLayout =
@@ -666,7 +656,38 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
         }
         return relevant;
     };
-    /** Only actual caption/style/Shadow DOM changes require a typography/layout pass. */
+    // Stable box scaling does not measure text, so text-only mutations cannot change layout.
+    const changesOnlyCaptionText = (mutation: MutationRecord) => {
+        switch (mutation.type) {
+            case 'characterData':
+                return true;
+            case 'attributes':
+                return mutation.attributeName === 'style';
+            case 'childList':
+                return [
+                    ...Array.from(mutation.addedNodes),
+                    ...Array.from(mutation.removedNodes),
+                ].every((node) => node.nodeType === Node.TEXT_NODE);
+            default:
+                return false;
+        }
+    };
+    const ignoresMutation = (
+        mutation: MutationRecord,
+        target: Element | null,
+    ) => {
+        if (!target) return false;
+        if (isAppNode(target)) return true;
+        if (mutation.type === 'attributes' && mutation.attributeName !== null) {
+            if (
+                target.getAttribute(mutation.attributeName) ===
+                mutation.oldValue
+            )
+                return true;
+        }
+        if (!stableBoxLayout || target.tagName === 'STYLE') return false;
+        return insideCaption(target) && changesOnlyCaptionText(mutation);
+    };
     const observer = new MutationObserver((mutations) => {
         let relevant = false;
         for (const mutation of mutations) {
@@ -674,138 +695,112 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
                 mutation.target instanceof Element
                     ? mutation.target
                     : mutation.target.parentElement;
-            if (target && isAppNode(target)) continue;
-            if (
-                mutation.type === 'attributes' &&
-                target &&
-                target.getAttribute(mutation.attributeName!) ===
-                    mutation.oldValue
-            )
-                continue;
-            if (
-                stableBoxLayout &&
-                target &&
-                target.tagName !== 'STYLE' &&
-                insideCaption(target) &&
-                (mutation.type === 'characterData' ||
-                    (mutation.type === 'attributes' &&
-                        mutation.attributeName === 'style') ||
-                    (mutation.type === 'childList' &&
-                        [
-                            ...Array.from(mutation.addedNodes),
-                            ...Array.from(mutation.removedNodes),
-                        ].every((node) => node.nodeType === Node.TEXT_NODE)))
-            )
-                continue;
+            if (ignoresMutation(mutation, target)) continue;
             if (
                 target &&
                 (target.tagName === 'STYLE' || affectsCaptions(target))
-            )
+            ) {
                 relevant = true;
-            if (mutation.type === 'childList') {
-                // Do not short-circuit: every added/removed shadow host invalidates roots.
-                for (const node of [
-                    ...Array.from(mutation.addedNodes),
-                    ...Array.from(mutation.removedNodes),
-                ]) {
-                    if (changedSubtree(node)) relevant = true;
-                }
+            }
+            if (mutation.type !== 'childList') continue;
+            // Do not short-circuit: every added/removed shadow host invalidates roots.
+            for (const node of [
+                ...Array.from(mutation.addedNodes),
+                ...Array.from(mutation.removedNodes),
+            ]) {
+                if (changedSubtree(node)) relevant = true;
             }
         }
         if (relevant) schedule();
     });
+    const updateHorizontalCueProperty = <
+        K extends 'align' | 'position' | 'size',
+    >(
+        cue: VTTCue,
+        snapshot: SavedCue,
+        key: K,
+        value: VTTCue[K],
+    ) => {
+        if (cue[key] === value) return;
+        snapshot[key] = cue[key];
+        cue[key] = value;
+    };
+    const placeCueAtBottom = (
+        cue: VTTCue,
+        snapshot: SavedCue,
+        video: HTMLVideoElement,
+    ) => {
+        if (vertical !== 'bottom' || typeof cue.lineAlign !== 'string') return;
+        const bounds = videoBounds(video);
+        const line = 100 * (1 - bottomInset(bounds.height) / bounds.height);
+        let original = snapshot.bottomPlacement;
+        if (!original) {
+            original = snapshot.bottomPlacement = {
+                line: cue.line,
+                snapToLines: cue.snapToLines,
+                lineAlign: cue.lineAlign,
+                appliedLine: line,
+            };
+        } else {
+            if (cue.line !== original.appliedLine) original.line = cue.line;
+            if (cue.snapToLines) original.snapToLines = cue.snapToLines;
+            if (cue.lineAlign !== 'end') original.lineAlign = cue.lineAlign;
+        }
+        if (cue.snapToLines) cue.snapToLines = false;
+        if (cue.lineAlign !== 'end') cue.lineAlign = 'end';
+        if (cue.line !== line) cue.line = line;
+        original.appliedLine = line;
+    };
+    const alignNativeCue = (cue: VTTCue, video: HTMLVideoElement) => {
+        let snapshot = savedCues.get(cue);
+        if (!snapshot) {
+            snapshot = {
+                align: cue.align,
+                position: cue.position,
+                positionAlign:
+                    typeof cue.positionAlign === 'string'
+                        ? cue.positionAlign
+                        : undefined,
+                size: cue.size,
+            };
+            savedCues.set(cue, snapshot);
+        }
+        // VTTCue writes can emit cuechange; unchanged values must never schedule another pass.
+        if (horizontal === 'center') {
+            updateHorizontalCueProperty(cue, snapshot, 'align', 'center');
+            updateHorizontalCueProperty(cue, snapshot, 'position', 50);
+            if (
+                typeof cue.positionAlign === 'string' &&
+                cue.positionAlign !== 'center'
+            ) {
+                snapshot.positionAlign = cue.positionAlign;
+                cue.positionAlign = 'center';
+            }
+            updateHorizontalCueProperty(cue, snapshot, 'size', 92);
+        }
+        placeCueAtBottom(cue, snapshot, video);
+    };
     /** Native captions use cue settings, not DOM text-align or copied page markup. */
     const centerNativeCues = (video: HTMLVideoElement | undefined) => {
         const currentTracks = new Set<TextTrack>();
         const activeCues = new Set<VTTCue>();
-        if (
-            video &&
-            options.nativeCues !== false &&
-            (horizontal !== 'preserve' || vertical === 'bottom')
-        ) {
-            for (let index = 0; index < video.textTracks.length; index += 1) {
-                const track = video.textTracks[index];
-                currentTracks.add(track);
-                if (!tracks.has(track)) {
-                    tracks.add(track);
-                    track.addEventListener('cuechange', schedule);
-                }
-                if (track.mode !== 'showing') continue;
-                for (
-                    let cueIndex = 0;
-                    cueIndex < (track.activeCues?.length ?? 0);
-                    cueIndex += 1
-                ) {
-                    const cue = track.activeCues![cueIndex];
-                    // Vertical writing and region-based/speaker layouts require the player's adapter.
-                    if (!(cue instanceof VTTCue) || cue.vertical || cue.region)
-                        continue;
-                    activeCues.add(cue);
-                    let snapshot = savedCues.get(cue);
-                    if (!snapshot) {
-                        snapshot = {
-                            align: cue.align,
-                            position: cue.position,
-                            positionAlign:
-                                typeof cue.positionAlign === 'string'
-                                    ? cue.positionAlign
-                                    : undefined,
-                            size: cue.size,
-                        };
-                        savedCues.set(cue, snapshot);
-                    }
-                    // Updating VTTCue settings can itself emit cuechange in Chromium.
-                    // Write only changed values; otherwise alignment schedules itself forever.
-                    if (horizontal === 'center' && cue.align !== 'center') {
-                        snapshot.align = cue.align;
-                        cue.align = 'center';
-                    }
-                    if (horizontal === 'center' && cue.position !== 50) {
-                        snapshot.position = cue.position;
-                        cue.position = 50;
-                    }
-                    if (
-                        horizontal === 'center' &&
-                        typeof cue.positionAlign === 'string' &&
-                        cue.positionAlign !== 'center'
-                    ) {
-                        snapshot.positionAlign = cue.positionAlign;
-                        cue.positionAlign = 'center';
-                    }
-                    if (horizontal === 'center' && cue.size !== 92) {
-                        snapshot.size = cue.size;
-                        cue.size = 92;
-                    }
-                    if (
-                        vertical === 'bottom' &&
-                        typeof cue.lineAlign === 'string'
-                    ) {
-                        const bounds = videoBounds(video);
-                        const line =
-                            100 *
-                            (1 - bottomInset(bounds.height) / bounds.height);
-                        let original = snapshot.bottomPlacement;
-                        if (!original) {
-                            original = snapshot.bottomPlacement = {
-                                line: cue.line,
-                                snapToLines: cue.snapToLines,
-                                lineAlign: cue.lineAlign,
-                                appliedLine: line,
-                            };
-                        } else {
-                            if (cue.line !== original.appliedLine)
-                                original.line = cue.line;
-                            if (cue.snapToLines)
-                                original.snapToLines = cue.snapToLines;
-                            if (cue.lineAlign !== 'end')
-                                original.lineAlign = cue.lineAlign;
-                        }
-                        if (cue.snapToLines) cue.snapToLines = false;
-                        if (cue.lineAlign !== 'end') cue.lineAlign = 'end';
-                        if (cue.line !== line) cue.line = line;
-                        original.appliedLine = line;
-                    }
-                }
+        const needsAlignment =
+            horizontal !== 'preserve' || vertical === 'bottom';
+        const nativeVideo =
+            options.nativeCues !== false && needsAlignment ? video : undefined;
+        for (const track of Array.from(nativeVideo?.textTracks ?? [])) {
+            currentTracks.add(track);
+            if (!tracks.has(track)) {
+                tracks.add(track);
+                track.addEventListener('cuechange', schedule);
+            }
+            if (track.mode !== 'showing' || !nativeVideo) continue;
+            for (const cue of Array.from(track.activeCues ?? [])) {
+                // Vertical writing and region-based/speaker layouts require the player's adapter.
+                if (!(cue instanceof VTTCue) || cue.vertical || cue.region)
+                    continue;
+                activeCues.add(cue);
+                alignNativeCue(cue, nativeVideo);
             }
         }
         for (const [cue, snapshot] of savedCues) {
@@ -818,6 +813,45 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
             track.removeEventListener('cuechange', schedule);
             tracks.delete(track);
         }
+    };
+    const selectCaptionElements = (
+        root: Document | ShadowRoot,
+        selected: readonly string[],
+    ) => {
+        const elements: Element[] = [];
+        for (const selector of selected) {
+            for (const element of Array.from(root.querySelectorAll(selector)))
+                elements.push(element);
+        }
+        return elements;
+    };
+    const addHtmlElements = (
+        target: Set<HTMLElement>,
+        elements: Iterable<Element>,
+    ) => {
+        for (const element of elements) {
+            if (element instanceof HTMLElement) target.add(element);
+        }
+    };
+    const hasDirectText = (element: Element): element is HTMLElement => {
+        if (!(element instanceof HTMLElement)) return false;
+        return Array.from(element.childNodes).some(
+            (node) =>
+                node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        );
+    };
+    const captionTextElements = (root: Document | ShadowRoot) => {
+        if (textSelectors) return selectCaptionElements(root, textSelectors);
+        const elements: HTMLElement[] = [];
+        for (const overlay of selectCaptionElements(root, selectors)) {
+            for (const element of [
+                overlay,
+                ...Array.from(overlay.querySelectorAll('*')),
+            ]) {
+                if (hasDirectText(element)) elements.push(element);
+            }
+        }
+        return elements;
     };
     /** Reapply an absolute scale to all caption text, never to unrelated page text. */
     const apply = () => {
@@ -868,55 +902,18 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
             const css = `${reveal}\n${cues}\n${boxCss && !nestedCaptionRoot(root) ? boxCss : ''}`;
             if (style.textContent !== css) style.textContent = css;
             if (!boxScaling || alignmentSelectors === undefined) {
-                for (const selector of selectors) {
-                    for (const overlay of Array.from(
-                        root.querySelectorAll(selector),
-                    )) {
-                        if (overlay instanceof HTMLElement)
-                            overlays.add(overlay);
-                    }
-                }
+                addHtmlElements(
+                    overlays,
+                    selectCaptionElements(root, selectors),
+                );
             }
-            for (const selector of alignmentSelectors ?? []) {
-                for (const element of Array.from(
-                    root.querySelectorAll(selector),
-                )) {
-                    if (element instanceof HTMLElement) windows.add(element);
-                }
-            }
+            addHtmlElements(
+                windows,
+                selectCaptionElements(root, alignmentSelectors ?? []),
+            );
             // Rolling-window scaling never discovers or measures descendant text.
-            if (!boxScaling && textSelectors) {
-                for (const selector of textSelectors) {
-                    for (const element of Array.from(
-                        root.querySelectorAll(selector),
-                    )) {
-                        if (element instanceof HTMLElement)
-                            targets.add(element);
-                    }
-                }
-            } else if (!boxScaling) {
-                for (const selector of selectors) {
-                    for (const overlay of Array.from(
-                        root.querySelectorAll(selector),
-                    )) {
-                        for (const element of [
-                            overlay,
-                            ...Array.from(overlay.querySelectorAll('*')),
-                        ]) {
-                            if (
-                                element instanceof HTMLElement &&
-                                Array.from(element.childNodes).some(
-                                    (node) =>
-                                        node.nodeType === Node.TEXT_NODE &&
-                                        node.textContent?.trim(),
-                                )
-                            ) {
-                                targets.add(element);
-                            }
-                        }
-                    }
-                }
-            }
+            if (!boxScaling)
+                addHtmlElements(targets, captionTextElements(root));
         }
         observedCaptions = new Set([...overlays, ...windows, ...targets]);
         if (layoutVideo !== activeVideo) {
@@ -989,12 +986,7 @@ function updatePictureInPictureSubtitles(options: SubtitleOperation): void {
                 saved.set(element, snapshot);
             }
         }
-        if (
-            options.alignment !== undefined ||
-            alignmentSelectors !== undefined ||
-            boxScaling ||
-            vertical === 'bottom'
-        ) {
+        if (alignWindows) {
             alignCaptionWindows(
                 alignmentSelectors !== undefined ? windows : overlays,
                 activeVideo,

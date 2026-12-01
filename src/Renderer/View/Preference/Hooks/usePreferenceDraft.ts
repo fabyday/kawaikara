@@ -179,21 +179,13 @@ export function usePreferenceDraft({
     };
 
     return {
-        /** The hasChanges value. */
         hasChanges,
-        /** The updateDraft value. */
         updateDraft,
-        /** The completeBack value. */
         completeBack,
-        /** The requestBack value. */
         requestBack,
-        /** The save value. */
         save,
-        /** The runPreferenceAction value. */
         runPreferenceAction,
-        /** The openApplicationLink value. */
         openApplicationLink,
-        /** The checkForUpdates value. */
         checkForUpdates,
     };
 }

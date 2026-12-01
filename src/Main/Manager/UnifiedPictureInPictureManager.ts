@@ -1015,11 +1015,8 @@ export class UnifiedPictureInPictureManager {
             return Promise.resolve();
         }
         return transferWebContentsView({
-            /** The source window value. */
             sourceWindow,
-            /** The target window value. */
             targetWindow: viewerWindow,
-            /** The view value. */
             view: siteView,
         });
     }
@@ -1142,15 +1139,10 @@ export class UnifiedPictureInPictureManager {
         return createEnterUnifiedPictureInPictureScript({
             /** The localized PiP button labels. */
             labels: getLocaleMessages(this.getLocale(), app.getLocale()).video,
-            /** The content overlay selectors value. */
             contentOverlaySelectors: this.getContentOverlaySelectors(),
-            /** The playback button size value. */
             playbackButtonSize: PIP_PLAYBACK_BUTTON_SIZE,
-            /** The playback message value. */
             playbackMessage: PIP_PLAYBACK_MESSAGE,
-            /** The restore message value. */
             restoreMessage: PIP_RESTORE_MESSAGE,
-            /** The intrinsic video-size message prefix value. */
             videoSizeMessage: PIP_VIDEO_SIZE_MESSAGE,
         });
     }

@@ -18,6 +18,18 @@ import { installDragDropTarget } from './DragDrop';
 import { installEditableFocusReporter } from './EditableFocus';
 import { subscribeDirectoryNavigation } from './VideoDirectoryNavigation';
 
+const LOGIN_LABELS = ['sign in', 'log in', 'login', '로그인', 'ログイン'];
+const LOGIN_SELECTORS = [
+    [
+        'netflix.com',
+        '[data-uia*="login" i], a[href*="/login" i], button[aria-label*="login" i], button[aria-label*="sign in" i]',
+    ],
+    [
+        'coupangplay.com',
+        '[data-cy*="login" i], [data-testid*="login" i], a[href*="/login" i], button[aria-label*="login" i]',
+    ],
+] as const;
+
 installDragDropTarget();
 installEditableFocusReporter(true);
 trackScrollbarActivity();
@@ -251,28 +263,11 @@ function installExternalLoginGate(): void {
     const hostname = window.location.hostname
         .toLowerCase()
         .replace(/^www\./, '');
-    const configuration =
-        hostname === 'netflix.com' || hostname.endsWith('.netflix.com')
-            ? {
-                  selector:
-                      '[data-uia*="login" i], a[href*="/login" i], button[aria-label*="login" i], button[aria-label*="sign in" i]',
-                  labels: ['sign in', 'log in', 'login', '로그인', 'ログイン'],
-              }
-            : hostname === 'coupangplay.com' ||
-                hostname.endsWith('.coupangplay.com')
-              ? {
-                    selector:
-                        '[data-cy*="login" i], [data-testid*="login" i], a[href*="/login" i], button[aria-label*="login" i]',
-                    labels: [
-                        'sign in',
-                        'log in',
-                        'login',
-                        '로그인',
-                        'ログイン',
-                    ],
-                }
-              : undefined;
-    if (!configuration) return;
+    const selector = LOGIN_SELECTORS.find(
+        ([domain]) => hostname === domain || hostname.endsWith(`.${domain}`),
+    )?.[1];
+    if (!selector) return;
+    const configuration = { selector, labels: LOGIN_LABELS };
 
     /** Determines whether the login control condition applies. */
     const isLoginControl = (target: EventTarget | null): boolean => {
@@ -451,7 +446,6 @@ function scheduleDownloadMenuItem(label: string, attempt = 0): void {
     );
 }
 
-/** Performs the append download menu item operation. */
 function appendDownloadMenuItem(labelText: string): boolean {
     const menu = document.querySelector<HTMLElement>(
         '.ytp-popup.ytp-contextmenu .ytp-panel-menu',

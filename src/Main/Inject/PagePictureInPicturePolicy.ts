@@ -44,9 +44,7 @@ function installPagePictureInPicturePolicy(
     if (existing) {
         existing.refresh();
         return {
-            /** The installed value. */
             installed: true,
-            /** The reused value. */
             reused: true,
         };
     }
@@ -339,9 +337,7 @@ function installPagePictureInPicturePolicy(
     };
     observe(document);
     return {
-        /** The installed value. */
         installed: true,
-        /** The reused value. */
         reused: false,
     };
 }

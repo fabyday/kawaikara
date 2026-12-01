@@ -64,25 +64,15 @@ export function cloneDevelopmentProjectInfo(
     project: DevelopmentProjectRuntime,
 ): DevelopmentBundleProjectInfo {
     return {
-        /** The ID value. */
         id: project.id,
-        /** The name value. */
         name: project.name,
-        /** The project path value. */
         projectPath: project.projectPath,
-        /** The output directory value. */
         outputDirectory: project.outputDirectory,
-        /** The bundle ID value. */
         bundleId: project.bundleId,
-        /** The hot reload value. */
         hotReload: project.hotReload,
-        /** The status value. */
         status: project.status,
-        /** The revision value. */
         revision: project.revision,
-        /** The last built at value. */
         lastBuiltAt: project.lastBuiltAt,
-        /** The error value. */
         error: project.error,
     };
 }

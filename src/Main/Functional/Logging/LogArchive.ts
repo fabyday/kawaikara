@@ -1,11 +1,11 @@
 import { isLowercaseHex256 } from '../../../Common/TextValidation';
-import { isArchiveLogPath, isLogDeviceId } from './LogValidation';
+import { isArchiveLogPath, isLogDeviceId, isLogRuntime } from './LogValidation';
 import {
     isRecord,
     isBoundedString,
     isFiniteNumber,
 } from '../../../Common/Validation';
-import { isLogRuntime } from './LogValidation';
+
 import { createHash, randomUUID } from 'node:crypto';
 import {
     lstat,
@@ -132,42 +132,25 @@ export async function createKawaiLogArchive(
             usedEntryNames,
         );
         return {
-            /** The archive entry path value. */
             path: `${ARCHIVE_LOG_DIRECTORY}${archiveName}`,
-            /** The original file name value. */
             originalName: source.fileName,
-            /** The uncompressed byte size value. */
             size: source.contents.byteLength,
-            /** The SHA-256 content digest value. */
             sha256: createHash('sha256').update(source.contents).digest('hex'),
-            /** The source log contents value. */
             contents: source.contents,
         };
     });
     const metadata = {
-        /** The archive format identifier value. */
         format: 'kawaikara-log-archive',
-        /** The archive schema version value. */
         schemaVersion: 1,
-        /** The archive ID value. */
         archiveId: randomUUID(),
-        /** The archive alias value. */
         alias: normalizeArchiveText(alias, 120),
-        /** The creation timestamp value. */
         createdAt: new Date().toISOString(),
-        /** The readable installation ID value. */
         deviceId: creator.deviceId,
-        /** The creating application metadata value. */
         creator,
-        /** The archive log manifest values. */
         files: files.map((file) => ({
-            /** The archive entry path value. */
             path: file.path,
-            /** The original file name value. */
             originalName: file.originalName,
-            /** The uncompressed byte size value. */
             size: file.size,
-            /** The SHA-256 content digest value. */
             sha256: file.sha256,
         })),
     };
@@ -180,15 +163,11 @@ export async function createKawaiLogArchive(
     }
     await writeZipArchive(destinationPath, [
         {
-            /** The ZIP entry path value. */
             name: ARCHIVE_METADATA_ENTRY,
-            /** The ZIP entry contents value. */
             contents: metadataContents,
         },
         ...files.map((file) => ({
-            /** The ZIP entry path value. */
             name: file.path,
-            /** The ZIP entry contents value. */
             contents: file.contents,
         })),
     ]);
@@ -445,18 +424,13 @@ async function validateExtractedArchive(
             throw new KawaiLogArchiveError('invalid-format');
         }
         logs.push({
-            /** The original file name value. */
             fileName: file.originalName,
-            /** The safely validated contents value. */
             contents,
         });
     }
     return {
-        /** The archive alias value. */
         alias: metadata.alias,
-        /** The source installation ID value. */
         deviceId: metadata.deviceId,
-        /** The safely validated log values. */
         logs,
     };
 }
@@ -488,11 +462,8 @@ function requireArchiveMetadata(value: unknown): {
         throw new KawaiLogArchiveError('invalid-format');
     }
     return {
-        /** The archive alias value. */
         alias: value.alias,
-        /** The readable installation ID value. */
         deviceId: value.deviceId,
-        /** The validated manifest file values. */
         files,
     };
 }
@@ -546,12 +517,10 @@ function toDosDateTime(value: Date): {
 } {
     const year = Math.max(1980, value.getFullYear());
     return {
-        /** The DOS date value. */
         date:
             ((year - 1980) << 9) |
             ((value.getMonth() + 1) << 5) |
             value.getDate(),
-        /** The DOS time value. */
         time:
             (value.getHours() << 11) |
             (value.getMinutes() << 5) |

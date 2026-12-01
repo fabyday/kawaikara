@@ -1,11 +1,18 @@
+const BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const PROVIDER_IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/;
+const RESOURCE_IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/;
+const INJECTION_IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,511}$/;
+const PROVIDER_ACTION_IDENTIFIER_PATTERN =
+    /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
+
 /** Recognizes the bounded Bundle/profile identifier syntax; colons are excluded. */
 export function isBundleIdentifier(value: string): boolean {
-    return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(value);
+    return BUNDLE_IDENTIFIER_PATTERN.test(value);
 }
 
 /** Recognizes Provider and setting identifiers, including colon-separated namespaces. */
 export function isProviderIdentifier(value: string): boolean {
-    return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(value);
+    return PROVIDER_IDENTIFIER_PATTERN.test(value);
 }
 
 /** Detects the HTTPS prefix case-insensitively; does not validate the remainder of the URL. */
@@ -20,12 +27,12 @@ export function hasWindowsDrivePrefix(value: string): boolean {
 
 /** Recognizes the bounded identity used for Bundle resource declarations. */
 export function isResourceIdentifier(value: string): boolean {
-    return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(value);
+    return RESOURCE_IDENTIFIER_PATTERN.test(value);
 }
 
 /** Recognizes the bounded identity used to register page injections. */
 export function isInjectionIdentifier(value: string): boolean {
-    return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,511}$/.test(value);
+    return INJECTION_IDENTIFIER_PATTERN.test(value);
 }
 
 /** Recognizes a dot followed by one to sixteen lowercase alphanumeric extension characters. */
@@ -35,7 +42,7 @@ export function isLiteralFileExtension(value: string): boolean {
 
 /** Recognizes bounded Provider action names, including colon-separated namespaces. */
 export function isProviderActionIdentifier(value: string): boolean {
-    return /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(value);
+    return PROVIDER_ACTION_IDENTIFIER_PATTERN.test(value);
 }
 
 /** Detects CR or LF characters that cannot appear in a single HTTP header. */

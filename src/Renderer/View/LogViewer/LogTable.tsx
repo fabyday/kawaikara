@@ -101,6 +101,19 @@ export function LogTable({
         observer.observe(scroll);
         return () => observer.disconnect();
     }, [Boolean(document)]);
+    if (!document) {
+        const status = error || (loading ? messages.loading : messages.noFiles);
+        return (
+            <Box as="section" className="log-viewer-log-panel">
+                <Text
+                    className="log-viewer-status"
+                    size="sm"
+                    tone={error ? 'danger' : 'muted'}>
+                    {status}
+                </Text>
+            </Box>
+        );
+    }
     return (
         <Box as="section" className="log-viewer-log-panel">
             {document?.truncated ? (
@@ -108,98 +121,84 @@ export function LogTable({
                     {messages.truncated}
                 </Text>
             ) : null}
-            {error && !document ? (
-                <Text className="log-viewer-status" size="sm" tone="danger">
-                    {error}
-                </Text>
-            ) : loading && !document ? (
-                <Text className="log-viewer-status" size="sm" tone="muted">
-                    {messages.loading}
-                </Text>
-            ) : !document ? (
-                <Text className="log-viewer-status" size="sm" tone="muted">
-                    {messages.noFiles}
-                </Text>
-            ) : (
-                <Box
-                    className="log-viewer-table"
-                    ref={tableRef}
-                    role="table"
-                    aria-rowcount={visibleEntries.length + 1}
-                    style={tableStyle}>
-                    <Box className="log-viewer-header-viewport">
-                        <Box className="log-viewer-header-content">
-                            <Box ref={headerRef}>
-                                <LogTableHeader
-                                    messages={messages}
-                                    setTimestampMode={setTimestampMode}
-                                    startColumnResize={startColumnResize}
-                                />
-                            </Box>
+            <Box
+                className="log-viewer-table"
+                ref={tableRef}
+                role="table"
+                aria-rowcount={visibleEntries.length + 1}
+                style={tableStyle}>
+                <Box className="log-viewer-header-viewport">
+                    <Box className="log-viewer-header-content">
+                        <Box ref={headerRef}>
+                            <LogTableHeader
+                                messages={messages}
+                                setTimestampMode={setTimestampMode}
+                                startColumnResize={startColumnResize}
+                            />
                         </Box>
                     </Box>
-                    <ScrollArea
-                        className="log-viewer-log-scroll"
-                        label={document.file.fileName}
-                        ref={scrollRef}
-                        scrollbar="auto"
-                        onWheel={() => virtualRows.cancelScroll()}
-                        onTouchStart={() => virtualRows.cancelScroll()}
-                        onPointerDown={() => virtualRows.cancelScroll()}
-                        onKeyDown={() => virtualRows.cancelScroll()}
-                        onScroll={(event) => {
-                            const target = event.currentTarget;
-                            if (headerRef.current)
-                                headerRef.current.style.transform = `translateX(${-target.scrollLeft}px)`;
-                            followLatestRef.current =
-                                target.scrollHeight -
-                                    target.scrollTop -
-                                    target.clientHeight <
-                                40;
-                        }}>
-                        {visibleEntries.length === 0 ? (
-                            <Text
-                                className="log-viewer-table-empty"
-                                size="sm"
-                                tone="muted">
-                                {messages.noEntries}
-                            </Text>
-                        ) : (
-                            <Box
-                                className="log-viewer-entries"
-                                ref={logEntriesRef}
-                                role="rowgroup"
-                                style={{
-                                    position: 'relative',
-                                    height: virtualRows.getTotalSize(),
-                                }}>
-                                <div
-                                    style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        transform: `translateY(${rows[0]?.start ?? 0}px)`,
-                                    }}>
-                                    {rows.map((row) => (
-                                        <LogEntryRow
-                                            key={row.key}
-                                            rowIndex={row.index}
-                                            measureElement={
-                                                virtualRows.measureElement
-                                            }
-                                            locale={locale}
-                                            query={query}
-                                            timestampMode={timestampMode}
-                                            entry={visibleEntries[row.index]}
-                                        />
-                                    ))}
-                                </div>
-                            </Box>
-                        )}
-                    </ScrollArea>
                 </Box>
-            )}
+                <ScrollArea
+                    className="log-viewer-log-scroll"
+                    label={document.file.fileName}
+                    ref={scrollRef}
+                    scrollbar="auto"
+                    onWheel={() => virtualRows.cancelScroll()}
+                    onTouchStart={() => virtualRows.cancelScroll()}
+                    onPointerDown={() => virtualRows.cancelScroll()}
+                    onKeyDown={() => virtualRows.cancelScroll()}
+                    onScroll={(event) => {
+                        const target = event.currentTarget;
+                        if (headerRef.current)
+                            headerRef.current.style.transform = `translateX(${-target.scrollLeft}px)`;
+                        followLatestRef.current =
+                            target.scrollHeight -
+                                target.scrollTop -
+                                target.clientHeight <
+                            40;
+                    }}>
+                    {visibleEntries.length === 0 ? (
+                        <Text
+                            className="log-viewer-table-empty"
+                            size="sm"
+                            tone="muted">
+                            {messages.noEntries}
+                        </Text>
+                    ) : (
+                        <Box
+                            className="log-viewer-entries"
+                            ref={logEntriesRef}
+                            role="rowgroup"
+                            style={{
+                                position: 'relative',
+                                height: virtualRows.getTotalSize(),
+                            }}>
+                            <div
+                                style={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    width: '100%',
+                                    transform: `translateY(${rows[0]?.start ?? 0}px)`,
+                                }}>
+                                {rows.map((row) => (
+                                    <LogEntryRow
+                                        key={row.key}
+                                        rowIndex={row.index}
+                                        measureElement={
+                                            virtualRows.measureElement
+                                        }
+                                        locale={locale}
+                                        query={query}
+                                        timestampMode={timestampMode}
+                                        entry={visibleEntries[row.index]}
+                                    />
+                                ))}
+                            </div>
+                        </Box>
+                    )}
+                </ScrollArea>
+            </Box>
         </Box>
     );
 }

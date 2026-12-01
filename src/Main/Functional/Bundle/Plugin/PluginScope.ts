@@ -1,5 +1,4 @@
 import type {
-    CapabilityRegistry,
     Disposable,
     PluginContext,
     PluginMetadata,
@@ -57,16 +56,19 @@ export class PluginScope {
             () => this.assertActive(),
             track,
         );
-        const logger = Object.fromEntries(
-            ['debug', 'info', 'warn', 'error'].map((level) => [
-                level,
-                (message: string, ...args: unknown[]) =>
-                    source.logger[level as keyof SiteLogger](
-                        `[plugin:${metadata.id}] ${message}`,
-                        ...args,
-                    ),
-            ]),
-        ) as unknown as SiteLogger;
+        const pluginLog =
+            (level: keyof SiteLogger) =>
+            (message: string, ...args: unknown[]) =>
+                source.logger[level](
+                    `[plugin:${metadata.id}] ${message}`,
+                    ...args,
+                );
+        const logger: SiteLogger = {
+            debug: pluginLog('debug'),
+            info: pluginLog('info'),
+            warn: pluginLog('warn'),
+            error: pluginLog('error'),
+        };
         const page = source.page
             ? {
                   /** Namespace all page registrations so Plugin ids cannot collide. */
@@ -328,23 +330,35 @@ export class PluginScope {
                 [
                     pluginActivation(this.metadata),
                     ...(this.metadata.settings ?? []),
-                ].map((setting) => [
-                    setting.key,
-                    setting.type === 'boolean'
-                        ? typeof this.values[setting.key] === 'boolean'
-                            ? this.values[setting.key]
-                            : setting.defaultValue
-                        : setting.type === 'select'
-                          ? setting.options.some(
-                                (option) =>
-                                    option.value === this.values[setting.key],
-                            )
-                              ? this.values[setting.key]
-                              : setting.defaultValue
-                          : Array.isArray(this.values[setting.key])
-                            ? this.values[setting.key]
-                            : [],
-                ]),
+                ].map((setting) => {
+                    switch (setting.type) {
+                        case 'boolean':
+                            return [
+                                setting.key,
+                                typeof this.values[setting.key] === 'boolean'
+                                    ? this.values[setting.key]
+                                    : setting.defaultValue,
+                            ];
+                        case 'select':
+                            return [
+                                setting.key,
+                                setting.options.some(
+                                    (option) =>
+                                        option.value ===
+                                        this.values[setting.key],
+                                )
+                                    ? this.values[setting.key]
+                                    : setting.defaultValue,
+                            ];
+                        default:
+                            return [
+                                setting.key,
+                                Array.isArray(this.values[setting.key])
+                                    ? this.values[setting.key]
+                                    : [],
+                            ];
+                    }
+                }),
             ),
         );
     }

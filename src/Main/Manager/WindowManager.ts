@@ -120,15 +120,16 @@ export class WindowManager {
         const previous = this.appWindowPreference;
         const position = this.appWindowPlacementForSave(preference);
         this.appWindowPreference = preference;
-        if (
-            previous.preset === preference.preset &&
+        const sameDisplay =
             previous.monitor === preference.monitor &&
-            previous.displayId === preference.displayId &&
-            (preference.preset !== 'custom' ||
-                (previous.width === preference.width &&
-                    previous.height === preference.height))
-        )
-            return;
+            previous.displayId === preference.displayId;
+        const sameDimensions =
+            previous.width === preference.width &&
+            previous.height === preference.height;
+        const sameSize =
+            previous.preset === preference.preset &&
+            (preference.preset !== 'custom' || sameDimensions);
+        if (sameDisplay && sameSize) return;
         const viewer = this.viewerWindow;
         if (!viewer || viewer.isDestroyed()) return;
         const bounds = resolveAppWindowBounds(
@@ -223,14 +224,10 @@ export class WindowManager {
 
     /** Restacks behind this display's fullscreen owner, respecting a retained explicit viewer activation. */
     yieldToExternalFullscreen(viewer: BrowserWindow): void {
-        if (
-            !this.appAlwaysOnTop ||
-            !this.externalFullscreenBlocksAlwaysOnTop ||
-            this.presentationSuppressed ||
-            viewer.isDestroyed() ||
-            !viewer.isVisible() ||
-            viewer.isMinimized()
-        )
+        const shouldYield =
+            this.appAlwaysOnTop && this.externalFullscreenBlocksAlwaysOnTop;
+        if (!shouldYield || this.presentationSuppressed) return;
+        if (viewer.isDestroyed() || !viewer.isVisible() || viewer.isMinimized())
             return;
         const anchor = this.externalFullscreenMonitor.getYieldTarget(viewer);
         if (!anchor) return;

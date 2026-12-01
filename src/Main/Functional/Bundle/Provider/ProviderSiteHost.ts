@@ -324,27 +324,20 @@ export class ProviderSiteHost {
         };
         const page = createSitePagePipeline(webContents, logger);
         return {
-            /** The video effects value. */
             videoEffects: permissions.has('script-injection')
                 ? createVideoEffectsHost(webContents, page, logger)
                 : undefined,
-            /** The viewer value. */
             viewer,
             // ProviderManager keeps this core pipeline for application-owned policies
             // and removes it from the Provider view when permission is not granted.
-            /** The page value. */
             page,
-            /** The browser value. */
             browser: permissions.has('network-interception')
                 ? {
-                      /** The use identity value. */
                       useIdentity: (options) =>
                           this.useSiteBrowserIdentity(webContents, options),
                   }
                 : undefined,
-            /** The actions value. */
             actions: {
-                /** The create URL value. */
                 createUrl: (action) => {
                     if (!permissions.has('script-injection')) {
                         throw new Error(
@@ -357,17 +350,13 @@ export class ProviderSiteHost {
                     return `kawaikara-action://invoke/${encodeURIComponent(action)}`;
                 },
             },
-            /** The external browser value. */
             externalBrowser,
-            /** The cookies value. */
             cookies: permissions.has('cookies')
                 ? createSiteCookieStore(siteSession, () =>
                       this.requireCurrentSiteContext(webContents),
                   )
                 : undefined,
-            /** The logger value. */
             logger,
-            /** The open external value. */
             openExternal: (url) => {
                 this.requireCurrentSiteContext(webContents);
                 if (!permissions.has('navigation')) {
@@ -489,9 +478,7 @@ export class ProviderSiteHost {
             `Activated ${runtime.siteId} in browser profile ${runtime.id} (${runtime.partition}).`,
         );
         return {
-            /** The site session value. */
             siteSession,
-            /** The web contents value. */
             webContents: siteView.webContents,
         };
     }
@@ -755,7 +742,6 @@ export class ProviderSiteHost {
             return webContents;
         };
         return {
-            /** The load URL value. */
             loadURL: async (url) => {
                 if (!permissions.has('navigation')) {
                     throw new Error(
@@ -773,7 +759,6 @@ export class ProviderSiteHost {
                 // keeps the previous Provider's document in this shared WebContents.
                 contents.navigationHistory.clear();
             },
-            /** The load internal view value. */
             loadInternalView: async (viewId) => {
                 if (!permissions.has('internal-view')) {
                     throw new Error(
@@ -852,7 +837,6 @@ export class ProviderSiteHost {
         this.siteBrowserIdentity = identity;
         if (userAgent) webContents.setUserAgent(userAgent);
         return {
-            /** The dispose value. */
             dispose: () => {
                 if (this.siteBrowserIdentity !== identity) return;
                 this.siteBrowserIdentity = undefined;

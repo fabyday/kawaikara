@@ -429,16 +429,18 @@ export class ViewerController {
         if (
             !view ||
             view.webContents !== contents ||
-            !this.host.siteViewAttached ||
-            this.internalVideoVisible ||
-            contents.isDestroyed() ||
-            transition?.phase === 'failed' ||
-            (transition?.phase === 'loading' &&
-                transition.siteId !== this.host.siteViewSiteId) ||
-            !contents.getURL() ||
-            contents.getURL() === 'about:blank'
+            !this.host.siteViewAttached
         )
             return;
+        if (this.internalVideoVisible || contents.isDestroyed()) return;
+        if (transition?.phase === 'failed') return;
+        if (
+            transition?.phase === 'loading' &&
+            transition.siteId !== this.host.siteViewSiteId
+        )
+            return;
+        const url = contents.getURL();
+        if (!url || url === 'about:blank') return;
         if (!view.getVisible()) {
             view.setVisible(true);
             contents.invalidate();

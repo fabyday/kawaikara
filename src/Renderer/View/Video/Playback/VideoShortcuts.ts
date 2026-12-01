@@ -69,9 +69,7 @@ export function matchVideoAccelerator(
     const key = parts.pop();
     if (!key)
         return {
-            /** The matched value. */
             matched: false,
-            /** The precision value. */
             precision: 1,
         };
 
@@ -105,9 +103,7 @@ export function matchVideoAccelerator(
                 break;
             default:
                 return {
-                    /** The matched value. */
                     matched: false,
-                    /** The precision value. */
                     precision: 1,
                 };
         }
@@ -126,16 +122,12 @@ export function matchVideoAccelerator(
         normalizeKeyboardEventKey(event) !== normalizeKey(key)
     ) {
         return {
-            /** The matched value. */
             matched: false,
-            /** The precision value. */
             precision: 1,
         };
     }
     return {
-        /** The matched value. */
         matched: true,
-        /** The precision value. */
         precision: (extraControl ? 0.5 : 1) * (extraAlt ? 0.25 : 1),
     };
 }

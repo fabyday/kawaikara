@@ -1,3 +1,4 @@
+import { isRecord } from '../../../Common/Validation';
 import { isLowercaseHex256 } from '../../../Common/TextValidation';
 import { isConnectionRecordFileName } from './ConnectionValidation';
 import { createHash, randomUUID } from 'node:crypto';
@@ -32,16 +33,16 @@ export async function readRecord(
 ): Promise<Record<string, unknown> | undefined> {
     try {
         const info = await stat(file);
-        if (
-            !info.isFile() ||
-            info.size > 4096 ||
-            (process.platform !== 'win32' &&
-                ((info.mode & 0o077) !== 0 || info.uid !== process.getuid?.()))
-        )
+        if (!info.isFile() || info.size > 4096)
             throw new Error('Unsafe connection record.');
+        if (process.platform !== 'win32') {
+            const isPrivate = (info.mode & 0o077) === 0;
+            const isOwned = info.uid === process.getuid?.();
+            if (!isPrivate || !isOwned)
+                throw new Error('Unsafe connection record.');
+        }
         const value = JSON.parse(await readFile(file, 'utf8'));
-        if (!value || typeof value !== 'object' || Array.isArray(value))
-            throw new Error('Invalid connection record.');
+        if (!isRecord(value)) throw new Error('Invalid connection record.');
         return value;
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT')
@@ -105,15 +106,14 @@ export async function clients(directory: string): Promise<ClientPresence[]> {
         .slice(0, 64)) {
         try {
             const value = await readRecord(path.join(folder, name));
+            if (!value || value.schemaVersion !== 1) continue;
             if (
-                !value ||
-                value.schemaVersion !== 1 ||
                 name !== `${value.clientId}.json` ||
-                typeof value.appId !== 'string' ||
-                !isLowercaseHex256(String(value.token)) ||
-                !Number.isSafeInteger(value.pid) ||
-                Number(value.pid) < 1
+                typeof value.appId !== 'string'
             )
+                continue;
+            if (!isLowercaseHex256(String(value.token))) continue;
+            if (!Number.isSafeInteger(value.pid) || Number(value.pid) < 1)
                 continue;
             process.kill(Number(value.pid), 0);
             result.push(value as unknown as ClientPresence);

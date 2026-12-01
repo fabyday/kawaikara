@@ -110,13 +110,9 @@ export function useBundleActions({
     };
 
     return {
-        /** The refreshBundleState value. */
         refreshBundleState,
-        /** The installBundle value. */
         installBundle,
-        /** The updateBundle value. */
         updateBundle,
-        /** The removeBundle value. */
         removeBundle,
     };
 }

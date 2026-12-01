@@ -1,3 +1,4 @@
+import { isRecord } from '../../../Common/Validation';
 import {
     getFileSystemRootLabel,
     normalizeFilePathKey,
@@ -24,7 +25,7 @@ export const MAX_RECENT_VIDEOS = 12;
 /** Defines the shared max path length constant. */
 export const MAX_PATH_LENGTH = 4_096;
 /** Defines the shared video file extensions constant. */
-const VIDEO_FILE_EXTENSIONS = new Set([
+export const VIDEO_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
     '.3gp',
     '.avi',
     '.flv',
@@ -71,11 +72,8 @@ export interface StandardVideoLocation {
 
 /** Defines the shared empty video library state constant. */
 export const EMPTY_VIDEO_LIBRARY_STATE: StoredVideoLibraryState = {
-    /** The version value. */
     version: 1,
-    /** The recent folders value. */
     recentFolders: [],
-    /** The recent videos value. */
     recentVideos: [],
 };
 
@@ -83,20 +81,16 @@ export const EMPTY_VIDEO_LIBRARY_STATE: StoredVideoLibraryState = {
 export function validateStoredVideoLibraryState(
     value: unknown,
 ): StoredVideoLibraryState {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (!isRecord(value)) {
         return EMPTY_VIDEO_LIBRARY_STATE;
     }
     const candidate = value as Record<string, unknown>;
     return {
-        /** The version value. */
         version: 1,
-        /** The last directory value. */
         lastDirectory: validateStoredPath(candidate.lastDirectory),
-        /** The recent folders value. */
         recentFolders: trimVideoLibraryFolders(
             validateStoredFolders(candidate.recentFolders),
         ),
-        /** The recent videos value. */
         recentVideos: validateStoredVideos(candidate.recentVideos).slice(
             0,
             MAX_RECENT_VIDEOS,
@@ -154,7 +148,6 @@ export function compareVideoDirectoryEntries(
 ): number {
     if (left.kind !== right.kind) return left.kind === 'directory' ? -1 : 1;
     return left.name.localeCompare(right.name, undefined, {
-        /** The numeric value. */
         numeric: true,
     });
 }
@@ -167,24 +160,16 @@ export async function createVideoEntry(
     try {
         const fileStat = await stat(filePath);
         return {
-            /** The kind value. */
             kind: 'video',
-            /** The name value. */
             name,
-            /** The path value. */
             path: filePath,
-            /** The size value. */
             size: fileStat.size,
-            /** The modified at value. */
             modifiedAt: fileStat.mtime.toISOString(),
         };
     } catch {
         return {
-            /** The kind value. */
             kind: 'video',
-            /** The name value. */
             name,
-            /** The path value. */
             path: filePath,
         };
     }
@@ -202,15 +187,10 @@ export function createLocalVideoRequest(filePath: string): Extract<
         throw new Error('The selected file is not a supported video.');
     }
     return {
-        /** The kind value. */
         kind: 'local',
-        /** The display name value. */
         displayName: path.basename(filePath),
-        /** The directory value. */
         directory: path.dirname(filePath),
-        /** The path value. */
         path: filePath,
-        /** The URL value. */
         url: pathToFileURL(filePath).href,
     };
 }
@@ -293,7 +273,7 @@ function validateStoredFolders(value: unknown): VideoLibraryFolder[] {
     if (!Array.isArray(value)) return [];
     const seen = new Set<string>();
     return value.flatMap((item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+        if (!isRecord(item)) return [];
         const candidate = item as Record<string, unknown>;
         const folderPath = validateStoredPath(candidate.path);
         const name = validateStoredName(candidate.name);
@@ -318,7 +298,7 @@ function validateStoredVideos(value: unknown): VideoLibraryVideo[] {
     if (!Array.isArray(value)) return [];
     const seen = new Set<string>();
     return value.flatMap((item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+        if (!isRecord(item)) return [];
         const candidate = item as Record<string, unknown>;
         const filePath = validateStoredPath(candidate.path);
         const directory = validateStoredPath(candidate.directory);

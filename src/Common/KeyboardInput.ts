@@ -45,3 +45,17 @@ export function isPlainSpaceInput(
         [' ', 'space'].includes(input.key.toLowerCase())
     );
 }
+
+/** Recognizes a single physical key press, excluding repeats and IME composition. */
+export function isInitialKeyDown(input: {
+    /** Native event phase; only keyDown begins an action. */
+    type: string;
+    /** Held-key repetitions must not restart one-shot actions. */
+    isAutoRepeat?: boolean;
+    /** IME-owned events remain with the text editor. */
+    isComposing?: boolean;
+}): boolean {
+    return (
+        input.type === 'keyDown' && !input.isAutoRepeat && !input.isComposing
+    );
+}

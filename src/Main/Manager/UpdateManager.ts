@@ -27,6 +27,9 @@ import {
 } from '../Platform/Updates';
 import type { LoggingManager } from './LoggingManager';
 
+const NATIVE_SIGNATURE_FAILURE_PATTERN =
+    /code signature.*(?:did not pass validation|could not|invalid)|failed to satisfy specified code requirement/i;
+
 /** Defines the shared check timeout ms constant. */
 const CHECK_TIMEOUT_MS = 60_000;
 /** Give the renderer time to paint a readable restart notice before installer handoff. */
@@ -318,11 +321,8 @@ export class UpdateManager {
             };
             this.finishCheckState(unsupported);
             return {
-                /** The status value. */
                 status: 'unsupported',
-                /** The channel value. */
                 channel: __KAWAIKARA_BUILD_CHANNEL__,
-                /** The current version value. */
                 currentVersion,
             };
         }
@@ -352,13 +352,9 @@ export class UpdateManager {
             }
 
             return {
-                /** The status value. */
                 status: signal.available ? 'update-available' : 'up-to-date',
-                /** The channel value. */
                 channel: __KAWAIKARA_BUILD_CHANNEL__,
-                /** The current version value. */
                 currentVersion,
-                /** The latest version value. */
                 latestVersion: signal.version,
             };
         } catch (reason) {
@@ -376,13 +372,9 @@ export class UpdateManager {
             };
             this.finishCheckState(failedState);
             return {
-                /** The status value. */
                 status: 'error',
-                /** The channel value. */
                 channel: __KAWAIKARA_BUILD_CHANNEL__,
-                /** The current version value. */
                 currentVersion,
-                /** The error value. */
                 error,
             };
         }
@@ -613,7 +605,5 @@ function getUpdaterErrorCode(reason: unknown): string | undefined {
 
 /** Recognizes updater errors caused by application signature validation. */
 function isCodeSignatureFailure(value: string): boolean {
-    return /code signature.*(?:did not pass validation|could not|invalid)|failed to satisfy specified code requirement/i.test(
-        value,
-    );
+    return NATIVE_SIGNATURE_FAILURE_PATTERN.test(value);
 }

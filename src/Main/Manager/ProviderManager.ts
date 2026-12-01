@@ -2,7 +2,13 @@ import {
     hasHttpScheme,
     isProviderActionIdentifier,
 } from '../../Common/TextValidation';
-import { listProviderExternalApps } from '../Functional/Bundle/Provider/ProviderCatalog';
+import {
+    listProviderExternalApps,
+    listBundleRuntimeInfo,
+    listProviderMenuItems,
+    listProviderWebExtensions,
+    type ProviderCatalogContext,
+} from '../Functional/Bundle/Provider/ProviderCatalog';
 import type { ExternalAppCookie } from '../Functional/ExternalApps/ExternalAppAdapter';
 import type { ExternalAppManager } from './ExternalAppManager';
 import { dispatchProviderDownload } from '../Functional/Bundle/Provider/ProviderDownloads';
@@ -46,12 +52,7 @@ import {
     listProviderBrowserDataPartitions,
     resolveProviderBrowserProfile,
 } from '../Functional/Bundle/Provider/ProviderBrowserProfiles';
-import {
-    listBundleRuntimeInfo,
-    listProviderMenuItems,
-    listProviderWebExtensions,
-    type ProviderCatalogContext,
-} from '../Functional/Bundle/Provider/ProviderCatalog';
+
 import { resolveProviderLocales } from '../Functional/Bundle/Provider/ProviderLocale';
 import {
     installProviderBrowserIdentity,
@@ -643,11 +644,8 @@ export class ProviderManager {
         if (!profile) return undefined;
         const runtime = createSharedRuntime('', profile);
         return {
-            /** The ID value. */
             id: profile.id,
-            /** The name value. */
             name: profile.name,
-            /** The partition value. */
             partition: runtime.partition,
         };
     }
@@ -661,11 +659,8 @@ export class ProviderManager {
         const runtime = this.resolveBrowserProfile(registration);
         if (runtime.id !== `isolated:${siteId}`) return undefined;
         return {
-            /** The ID value. */
             id: siteId,
-            /** The name value. */
             name: registration.metadata.title,
-            /** The partition value. */
             partition: runtime.partition,
         };
     }

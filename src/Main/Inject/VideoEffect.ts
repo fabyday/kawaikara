@@ -38,7 +38,7 @@ export function installVideoEffect(
         /** Rolling mean of recorded effect-render durations in milliseconds. */
         averageProcessingMs: number;
     };
-    const scope = window as unknown as {
+    const scope = window as Window & {
         __kawaikaraEffects?: Map<string, () => void>;
         __kawaikaraEffectStatus?: Map<string, EffectStatus>;
     };
@@ -81,7 +81,7 @@ export function installVideoEffect(
     let encryptedListener: (() => void) | undefined;
     let interval: ReturnType<typeof setInterval>;
     const diagnostics = new Set<string>();
-    const owners = window as unknown as {
+    const owners = window as Window & {
         __kawaikaraEffectOwners?: WeakMap<HTMLVideoElement, string>;
         __kawaikaraEffectCleanup?: WeakMap<HTMLVideoElement, Promise<void>>;
     };
@@ -170,12 +170,50 @@ export function installVideoEffect(
             style.display === 'none';
         if (canvas.hidden !== hidden) canvas.hidden = hidden;
     };
+    const frameSuspensionReason = (
+        video: HTMLVideoElement,
+    ): string | undefined => {
+        if (document.hidden) return 'page-hidden';
+        if (video.seeking) return 'seeking';
+        if (video.readyState < 2) return 'waiting-for-frame';
+        return undefined;
+    };
+    const recordFrameTiming = (elapsed: number) => {
+        status.renderedFrames++;
+        status.processingMs = Math.round(elapsed * 100) / 100;
+        timings.push(elapsed);
+        if (timings.length > 60) timings.shift();
+        const average =
+            timings.reduce((sum, value) => sum + value, 0) / timings.length;
+        status.averageProcessingMs = Math.round(average * 100) / 100;
+        status.output = canvas ? `${canvas.width}x${canvas.height}` : '';
+    };
+    const presentFrame = (elapsed: number, frameSeekEpoch: number) => {
+        if (elapsed <= 40 && frameSeekEpoch === seekEpoch) {
+            position();
+            status.state = 'suspended';
+            status.reason = 'output-hidden';
+            if (canvas && !canvas.hidden) {
+                status.presentedFrames++;
+                status.state = 'applied';
+                status.reason = 'frame-presented';
+                report('applied');
+            }
+            return;
+        }
+        if (!canvas) return;
+        canvas.hidden = true;
+        status.state = 'suspended';
+        status.reason =
+            frameSeekEpoch !== seekEpoch ? 'seeking' : 'frame-too-slow';
+    };
     /** One asynchronous GPU submission at a time; never accumulate a frame queue. */
     const frame = async (
         token: number,
         video: HTMLVideoElement,
     ): Promise<void> => {
-        if (retired || token !== generation || !engine || busy) return;
+        if (retired || token !== generation) return;
+        if (!engine || busy) return;
         if (video.mediaKeys) {
             fail('protected-content');
             return;
@@ -190,14 +228,11 @@ export function installVideoEffect(
             fail('target-unavailable', error);
             return;
         }
-        if (document.hidden || video.seeking || video.readyState < 2) {
+        const suspension = frameSuspensionReason(video);
+        if (suspension) {
             if (canvas) canvas.hidden = true;
             status.state = 'suspended';
-            status.reason = document.hidden
-                ? 'page-hidden'
-                : video.seeking
-                  ? 'seeking'
-                  : 'waiting-for-frame';
+            status.reason = suspension;
             callback = video.requestVideoFrameCallback(() => {
                 void frame(token, video);
             });
@@ -212,17 +247,7 @@ export function installVideoEffect(
             await inFlight;
             if (retired || generation !== token) return;
             const elapsed = performance.now() - start;
-            status.renderedFrames++;
-            status.processingMs = Math.round(elapsed * 100) / 100;
-            timings.push(elapsed);
-            if (timings.length > 60) timings.shift();
-            status.averageProcessingMs =
-                Math.round(
-                    (timings.reduce((sum, value) => sum + value, 0) /
-                        timings.length) *
-                        100,
-                ) / 100;
-            status.output = canvas ? `${canvas.width}x${canvas.height}` : '';
+            recordFrameTiming(elapsed);
             // Cold shader compilation is initialization, not steady-state playback latency.
             if (warmed) {
                 slowFrames =
@@ -233,23 +258,7 @@ export function installVideoEffect(
                 }
             }
             warmed = true;
-            if (elapsed <= 40 && frameSeekEpoch === seekEpoch) {
-                position();
-                if (canvas && !canvas.hidden) {
-                    status.presentedFrames++;
-                    status.state = 'applied';
-                    status.reason = 'frame-presented';
-                    report('applied');
-                } else {
-                    status.state = 'suspended';
-                    status.reason = 'output-hidden';
-                }
-            } else if (canvas) {
-                canvas.hidden = true;
-                status.state = 'suspended';
-                status.reason =
-                    frameSeekEpoch !== seekEpoch ? 'seeking' : 'frame-too-slow';
-            }
+            presentFrame(elapsed, frameSeekEpoch);
         } catch (error) {
             if (token === generation) fail('processing-failed', error);
             return;
@@ -279,19 +288,12 @@ export function installVideoEffect(
             // MSE players can stop delivering frame callbacks across their initial
             // seek/readiness transition. Resume the existing engine once decoded
             // data is available instead of leaving a hidden, initialized surface.
-            if (
-                video &&
-                engine &&
-                !busy &&
-                status.state === 'suspended' &&
-                !document.hidden &&
-                !video.seeking &&
-                video.readyState >= 2
-            ) {
-                if (callback) video.cancelVideoFrameCallback(callback);
-                callback = 0;
-                void frame(generation, video);
-            }
+            const canResume = engine && !busy && status.state === 'suspended';
+            if (!video || !canResume) return;
+            if (frameSuspensionReason(video) !== undefined) return;
+            if (callback) video.cancelVideoFrameCallback(callback);
+            callback = 0;
+            void frame(generation, video);
             return;
         }
         clear();

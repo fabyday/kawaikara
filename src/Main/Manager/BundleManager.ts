@@ -1,43 +1,14 @@
 import { getLocaleMessages } from '../Functional/Localization/Locale';
-import { app, dialog, net } from 'electron';
+import { app, dialog } from 'electron';
 import {
-    KAWAIKARA_MANIFEST_VERSION,
-    KAWAIKARA_SITE_API_VERSION,
-    defineBundle,
-    definePlugin,
-    defineProvider,
-    type BundleBrowserProfileDescriptor,
     type BundleDefinition,
-    type BundleLocaleDescriptor,
     type BundleManifest,
     type BundleUpdateDefinition,
-    type BundleUpdateManifest,
-    type BundleUpdateResolver,
-    type PluginConstructor,
-    type PluginDefinition,
-    type PluginManifest,
-    type ProviderConstructor,
-    type ProviderDefinition,
-    type ProviderManifest,
-    type ProviderManifestDescriptors,
-    type ProviderLocaleResource,
-    type SitePermission,
 } from '@kawaikara/site-api';
-import * as SiteApi from '@kawaikara/site-api';
-import extractZip from 'extract-zip';
+
 import { randomUUID } from 'node:crypto';
-import {
-    lstat,
-    mkdir,
-    readFile,
-    readdir,
-    realpath,
-    rename,
-    rm,
-    stat,
-    writeFile,
-} from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { mkdir, readdir, realpath, rename, rm, stat } from 'node:fs/promises';
+
 import path from 'node:path';
 import type {
     AppLocale,
@@ -46,15 +17,7 @@ import type {
     BundleRemoveResult,
     BundleUpdateResult,
 } from '../../Common/IPC';
-import {
-    optionalBoundedString,
-    requireBoundedString,
-    requireJsonObject as requireObject,
-    requireSafeRelativePath,
-    validateProviderLocaleDescriptor,
-    validateProviderLocaleResource,
-    validateStringArray,
-} from '../Functional/Bundle/BundleValidation';
+
 import { evictRequireCache } from '../Functional/Bundle/ModuleCache';
 import {
     MAX_ARCHIVE_BYTES,
@@ -309,7 +272,6 @@ export class BundleManager {
         const archivePath = selection.filePaths[0];
         if (selection.canceled || !archivePath)
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         if (path.extname(archivePath).toLowerCase() !== '.kawai') {
@@ -371,7 +333,6 @@ export class BundleManager {
             });
             if (confirmation.response !== 1)
                 return {
-                    /** The status value. */
                     status: 'cancelled',
                 };
 
@@ -397,9 +358,7 @@ export class BundleManager {
             this.setUpdateDefinition(manifest.id, updateDefinition);
             this.records.set(info.id, info);
             return {
-                /** The status value. */
                 status: 'installed',
-                /** The bundle value. */
                 bundle: info,
             };
         } finally {
@@ -427,7 +386,6 @@ export class BundleManager {
         });
         if (confirmation.response !== 1)
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
 
@@ -500,9 +458,7 @@ export class BundleManager {
             );
             this.records.set(id, info);
             return {
-                /** The status value. */
                 status: 'updated',
-                /** The bundle value. */
                 bundle: info,
             };
         } finally {
@@ -529,7 +485,6 @@ export class BundleManager {
         });
         if (confirmation.response !== 1)
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         await rm(path.join(this.bundleDirectoryPath, id), {
@@ -539,9 +494,7 @@ export class BundleManager {
         this.records.delete(id);
         this.updateDefinitions.delete(id);
         return {
-            /** The status value. */
             status: 'removed',
-            /** The bundle ID value. */
             bundleId: id,
         };
     }

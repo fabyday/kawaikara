@@ -122,15 +122,10 @@ export function usePreferenceDataActions({
     };
 
     return {
-        /** The clearBrowserProfileData value. */
         clearBrowserProfileData,
-        /** The clearIsolatedSiteData value. */
         clearIsolatedSiteData,
-        /** The clearApplicationCache value. */
         clearApplicationCache,
-        /** The clearAllBrowserProfiles value. */
         clearAllBrowserProfiles,
-        /** The resetApplication value. */
         resetApplication,
     };
 }

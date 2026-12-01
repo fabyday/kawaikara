@@ -4,6 +4,9 @@ import { getErrorText } from '../Presentation';
 import { MpvRawEvent, PlaybackSourceValidation } from '../Types';
 import { MPV_SOURCE_VALIDATION_TIMEOUT_MS } from './PlayerDefaults';
 
+const NATIVE_MODULE_FAILURE_PATTERN =
+    /mpv_addon|libmpv|native module|unsupported platform|sharedTexture API|module could not be found|was compiled against|specified module could not be found/i;
+
 /** Monitors whether the next libmpv source becomes a decodable video. */
 export function monitorMpvSourceValidation(
     player: MpvVideoElement,
@@ -100,9 +103,7 @@ export function monitorMpvSourceValidation(
 /** Determines whether the MPV runtime error condition applies. */
 export function isMpvRuntimeError(reason: unknown): boolean {
     const message = getErrorText(reason);
-    return /mpv_addon|libmpv|native module|unsupported platform|sharedTexture API|module could not be found|was compiled against|specified module could not be found/i.test(
-        message,
-    );
+    return NATIVE_MODULE_FAILURE_PATTERN.test(message);
 }
 
 /** Prevents the package from probing the frozen shared-texture path on retry. */

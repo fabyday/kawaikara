@@ -28,9 +28,7 @@ export function usePreferenceApplicationActions({
     };
 
     return {
-        /** The openLogDirectory value. */
         openLogDirectory,
-        /** The openDevTools value. */
         openDevTools,
     };
 }

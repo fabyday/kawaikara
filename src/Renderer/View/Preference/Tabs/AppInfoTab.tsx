@@ -1,9 +1,6 @@
 import { ApplicationInfoControl } from '../../../Component/ApplicationInfoControl';
-import type { LogViewerMessages } from '../../../../Common/IPC';
-import { Button, Flex, Head, Stack, Switch, Text } from '@kawaikara/kawai-ui';
-import kawaikaraIcon from '../../../../../resources/icons/app-kawaikara.png';
-import type { ReleaseChannel } from '../../../../Common/BuildConfig';
 import type {
+    LogViewerMessages,
     ApplicationInfo,
     ApplicationLinkId,
     ApplicationUpdateCheckResult,
@@ -12,6 +9,10 @@ import type {
     PreferencePatch,
     PreferenceState,
 } from '../../../../Common/IPC';
+import { Button, Flex, Head, Stack, Switch, Text } from '@kawaikara/kawai-ui';
+import kawaikaraIcon from '../../../../../resources/icons/app-kawaikara.png';
+import type { ReleaseChannel } from '../../../../Common/BuildConfig';
+
 import { DeveloperLinks } from '../DeveloperLinks';
 
 /** Performs the app info tab operation. */

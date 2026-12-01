@@ -1,3 +1,4 @@
+import { isBoundedString, isBoundedArray } from '../../../Common/Validation';
 import { isExternalLogGroupId } from './LogValidation';
 import { shell } from 'electron';
 import { randomUUID } from 'node:crypto';
@@ -86,19 +87,14 @@ export async function listLogGroups(
             ),
         );
         groups.push({
-            /** The stable group ID value. */
             id: EXTERNAL_UNGROUPED_GROUP_ID,
-            /** The user-assigned alias value. */
             alias: '',
-            /** The source installation ID values. */
             sourceDeviceIds: [],
-            /** The import timestamp value. */
             importedAt:
                 fileMetadata
                     .map((metadata) => metadata.mtime.toISOString())
                     .sort()
                     .at(-1) ?? new Date(0).toISOString(),
-            /** The contained log count value. */
             fileCount: ungroupedFiles.length,
         });
     }
@@ -112,15 +108,10 @@ export async function listLogGroups(
             path.join(externalDirectory, entry.name),
         );
         groups.push({
-            /** The stable group ID value. */
             id: metadata.id,
-            /** The user-assigned alias value. */
             alias: metadata.alias,
-            /** The source installation ID values. */
             sourceDeviceIds: metadata.sourceDeviceIds,
-            /** The import timestamp value. */
             importedAt: metadata.importedAt,
-            /** The contained log count value. */
             fileCount: files.length,
         });
     }
@@ -143,15 +134,10 @@ export async function listLogFiles(
         entries.map(async (entry) => {
             const metadata = await stat(path.join(directory, entry.name));
             return {
-                /** The repository value. */
                 repository,
-                /** The file name value. */
                 fileName: entry.name,
-                /** The owning external group ID value. */
                 groupId: repository === 'external' ? groupId : undefined,
-                /** The byte size value. */
                 size: metadata.size,
-                /** The modified timestamp value. */
                 modifiedAt: metadata.mtime.toISOString(),
                 /** Whether this is the active log value. */
                 active:
@@ -200,11 +186,8 @@ export async function readLogDocument(
         throw new Error('The external log failed safety validation.');
     }
     const document = {
-        /** The source file summary value. */
         file,
-        /** The validated metadata header value. */
         metadata: parsed.metadata,
-        /** The parsed entries value. */
         entries: parsed.entries,
         /** Whether older entries were omitted. */
         truncated: parsed.truncated,
@@ -232,15 +215,10 @@ export async function requireLogFile(
     if (!metadata.isFile() || metadata.isSymbolicLink())
         throw new Error('A regular log file is required.');
     return {
-        /** The repository value. */
         repository,
-        /** The file name value. */
         fileName,
-        /** The group ID value. */
         groupId: repository === 'external' ? groupId : undefined,
-        /** The size value. */
         size: metadata.size,
-        /** The modified at value. */
         modifiedAt: metadata.mtime.toISOString(),
         /** Whether the active option is enabled. */
         active: repository === 'application' && fileName === state.logFileName,
@@ -341,7 +319,6 @@ export async function deleteLogFiles(
     return {
         /** The number of deleted log files. */
         deleted,
-        /** The skipped log file values. */
         skipped,
     };
 }
@@ -359,33 +336,23 @@ async function readExternalGroupMetadata(
             maxBytes: 64 * 1024,
             rejectSymbolicLinks: true,
         });
-        if (
-            !isRecord(value) ||
-            value.schemaVersion !== 1 ||
-            typeof value.id !== 'string' ||
-            !isExternalLogGroupId(value.id) ||
-            typeof value.alias !== 'string' ||
-            value.alias.length > 120 ||
-            !Array.isArray(value.sourceDeviceIds) ||
-            value.sourceDeviceIds.length > 64 ||
-            !value.sourceDeviceIds.every(
-                (entry) => typeof entry === 'string' && entry.length <= 80,
-            ) ||
-            typeof value.importedAt !== 'string' ||
-            value.importedAt.length > 80
-        ) {
+        if (!isRecord(value) || value.schemaVersion !== 1) return undefined;
+        if (typeof value.id !== 'string' || !isExternalLogGroupId(value.id))
             return undefined;
-        }
+        if (!isBoundedString(value.alias, 120)) return undefined;
+        if (!isBoundedArray(value.sourceDeviceIds, 64)) return undefined;
+        if (
+            !value.sourceDeviceIds.every((entry): entry is string =>
+                isBoundedString(entry, 80),
+            )
+        )
+            return undefined;
+        if (!isBoundedString(value.importedAt, 80)) return undefined;
         return {
-            /** The metadata schema version value. */
             schemaVersion: 1,
-            /** The stable readable group ID value. */
             id: value.id,
-            /** The user-assigned alias value. */
             alias: value.alias,
-            /** The source installation ID values. */
             sourceDeviceIds: value.sourceDeviceIds,
-            /** The import timestamp value. */
             importedAt: value.importedAt,
         };
     } catch {
@@ -470,15 +437,10 @@ export async function writeImportedLog(
     });
     const metadata = await stat(destinationPath);
     return {
-        /** The repository value. */
         repository: 'external',
-        /** The file name value. */
         fileName,
-        /** The owning external group ID value. */
         groupId,
-        /** The byte size value. */
         size: metadata.size,
-        /** The modified timestamp value. */
         modifiedAt: metadata.mtime.toISOString(),
         /** Whether this is the active log value. */
         active: false,

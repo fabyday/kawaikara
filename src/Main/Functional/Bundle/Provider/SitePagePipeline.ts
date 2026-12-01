@@ -7,6 +7,9 @@ import type {
     SitePagePipeline,
 } from '@kawaikara/site-api';
 
+const PAGE_PHASES = new Set(['dom-ready', 'did-finish-load', 'frame-ready']);
+const INJECTION_FRAMES = new Set(['main', 'all']);
+
 /** Build the page-world execution pipeline owned by one active Site view. */
 export function createSitePagePipeline(
     webContents: WebContents,
@@ -137,7 +140,6 @@ export function createSitePagePipeline(
     };
 
     return {
-        /** The register value. */
         register: (injection) => {
             getWebContents();
             if (!isInjectionIdentifier(injection.id)) {
@@ -155,23 +157,18 @@ export function createSitePagePipeline(
                     injection.phases ?? ['dom-ready', 'did-finish-load'],
                 ),
             ];
+            const lifecycleError = `Invalid site page injection lifecycle: ${injection.id}`;
             if (
                 phases.length === 0 ||
-                phases.some(
-                    (phase) =>
-                        ![
-                            'dom-ready',
-                            'did-finish-load',
-                            'frame-ready',
-                        ].includes(phase),
-                ) ||
-                (injection.frames !== undefined &&
-                    injection.frames !== 'main' &&
-                    injection.frames !== 'all')
+                phases.some((phase) => !PAGE_PHASES.has(phase))
             ) {
-                throw new Error(
-                    `Invalid site page injection lifecycle: ${injection.id}`,
-                );
+                throw new Error(lifecycleError);
+            }
+            if (
+                injection.frames !== undefined &&
+                !INJECTION_FRAMES.has(injection.frames)
+            ) {
+                throw new Error(lifecycleError);
             }
             injections.set(injection.id, injection);
             const hooks = phases.map((phase) =>
@@ -207,21 +204,15 @@ export function createSitePagePipeline(
             disposables.add(registration);
             return registration;
         },
-        /** The refresh value. */
         refresh: run,
-        /** The execute value. */
         execute,
-        /** The execute in all frames value. */
         executeInAllFrames,
-        /** The on value. */
         on,
-        /** The send key press value. */
         sendKeyPress: (key) => {
             const contents = getWebContents();
             contents.sendInputEvent({ type: 'keyDown', keyCode: key });
             contents.sendInputEvent({ type: 'keyUp', keyCode: key });
         },
-        /** The dispose value. */
         dispose: () => {
             if (disposed) return;
             disposed = true;

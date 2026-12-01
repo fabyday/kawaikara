@@ -4,6 +4,8 @@ import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
+const STORAGE_ROOT_CONFIG_PATTERN = /^\[storage\]\r?\nroot=([^\r\n]+)\r?\n?$/;
+
 /** Reads the per-user NSIS locator; never falls back silently from a broken selected profile. */
 export function readWindowsDataRoot(
     appData: string,
@@ -30,7 +32,7 @@ export function readWindowsDataRoot(
         bytes[0] === 0xff && bytes[1] === 0xfe
             ? bytes.subarray(2).toString('utf16le')
             : bytes.toString('utf8');
-    const match = /^\[storage\]\r?\nroot=([^\r\n]+)\r?\n?$/.exec(text);
+    const match = STORAGE_ROOT_CONFIG_PATTERN.exec(text);
     if (!match) throw new Error(`Invalid app data locator: ${locator}`);
     const selected = match[1];
     const normalized = path.win32.normalize(selected);

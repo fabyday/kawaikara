@@ -1043,21 +1043,15 @@ export function getRendererMessages(
     const resolved = resolveAppLocale(locale, systemLocale);
     const messages = getLocaleMessages(locale, systemLocale);
     return {
-        /** The locale value. */
         locale: resolved,
         /** Localized update panel copy. */
         update: messages.update,
         /** Localized generic Provider action copy. */
         providerActions: messages.providerActions,
-        /** The app value. */
         app: messages.app,
-        /** The log viewer value. */
         logViewer: messages.logViewer,
-        /** The video value. */
         video: messages.video,
-        /** The video browser value. */
         videoBrowser: messages.videoBrowser,
-        /** The video library value. */
         videoLibrary: messages.videoLibrary,
     };
 }

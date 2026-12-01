@@ -2,6 +2,12 @@ import { summarizeLogText } from './LogMessageSummary';
 import { app } from 'electron';
 import type { LogLevelPreference } from '../../../Common/IPC';
 
+const AUTHORIZATION_SECRET_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
+const QUERY_SECRET_PATTERN =
+    /([?&](?:access_token|refresh_token|id_token|token|code|password|secret|api_key)=)[^&#\s]+/gi;
+const STRUCTURED_SECRET_PATTERN =
+    /(["']?(?:authorization|cookie|set-cookie|password|secret|api[-_]?key|token|access[-_]?token|refresh[-_]?token)["']?\s*[:=]\s*)[^,;\s}\]]+/gi;
+
 /** Defines the shared log levels constant. */
 const LOG_LEVELS = [
     'error',
@@ -44,24 +50,18 @@ export function sanitizeLogValue(
     depth = 0,
 ): unknown {
     if (typeof value === 'string') return sanitizeString(value);
-    if (
-        value === null ||
-        value === undefined ||
-        typeof value === 'number' ||
-        typeof value === 'boolean' ||
-        typeof value === 'bigint'
-    ) {
-        return value;
+    if (value === null || value === undefined) return value;
+    switch (typeof value) {
+        case 'number':
+        case 'boolean':
+        case 'bigint':
+            return value;
     }
     if (value instanceof Error) {
         return {
-            /** The name value. */
             name: value.name,
-            /** The message value. */
             message: sanitizeString(value.message),
-            /** The stack value. */
             stack: value.stack ? sanitizeString(value.stack) : undefined,
-            /** The cause value. */
             cause:
                 depth < 4
                     ? sanitizeLogValue(value.cause, seen, depth + 1)
@@ -96,15 +96,13 @@ export function sanitizeLogValue(
 /** Resolves the log level. */
 export function resolveLogLevel(): LogLevel {
     const configured = resolveEnvironmentLogLevel();
-    return configured ? configured : app.isPackaged ? 'info' : 'debug';
+    return configured || (app.isPackaged ? 'info' : 'debug');
 }
 
 /** Resolves the environment log level. */
 export function resolveEnvironmentLogLevel(): LogLevel | undefined {
     const configured = process.env.KAWAIKARA_LOG_LEVEL?.toLowerCase();
-    return LOG_LEVELS.includes(configured as LogLevel)
-        ? (configured as LogLevel)
-        : undefined;
+    return LOG_LEVELS.find((level) => level === configured);
 }
 
 /** Maps the hierarchical preference onto electron-log's transport threshold. */
@@ -115,23 +113,15 @@ export function resolvePreferenceLogLevel(
     return value === 'all' ? 'silly' : value;
 }
 
-/** Performs the sanitize string operation. */
 function sanitizeString(value: string): string {
     return summarizeLogText(value)
         .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, sanitizeUrlText)
-        .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, '$1 [REDACTED]')
-        .replace(
-            /([?&](?:access_token|refresh_token|id_token|token|code|password|secret|api_key)=)[^&#\s]+/gi,
-            '$1[REDACTED]',
-        )
-        .replace(
-            /(["']?(?:authorization|cookie|set-cookie|password|secret|api[-_]?key|token|access[-_]?token|refresh[-_]?token)["']?\s*[:=]\s*)[^,;\s}\]]+/gi,
-            '$1[REDACTED]',
-        )
+        .replace(AUTHORIZATION_SECRET_PATTERN, '$1 [REDACTED]')
+        .replace(QUERY_SECRET_PATTERN, '$1[REDACTED]')
+        .replace(STRUCTURED_SECRET_PATTERN, '$1[REDACTED]')
         .replace(/(https?:\/\/)[^/@\s]+@/gi, '$1[REDACTED]@');
 }
 
-/** Performs the sanitize URL text operation. */
 function sanitizeUrlText(value: string): string {
     try {
         const url = new URL(value);

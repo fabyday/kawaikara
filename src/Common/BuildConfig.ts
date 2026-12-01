@@ -13,25 +13,16 @@ export const UPDATE_REPOSITORIES: Readonly<
         }
     >
 > = {
-    /** The stable value. */
     stable: {
-        /** The owner value. */
         owner: 'fabyday',
-        /** The repo value. */
         repo: 'kawaikara',
     },
-    /** The staging value. */
     staging: {
-        /** The owner value. */
         owner: 'Kawaikara',
-        /** The repo value. */
         repo: 'kawaikara-staging',
     },
-    /** The nightly value. */
     nightly: {
-        /** The owner value. */
         owner: 'Kawaikara',
-        /** The repo value. */
         repo: 'kawaikara-nightly',
     },
 };

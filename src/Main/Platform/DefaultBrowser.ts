@@ -1,3 +1,4 @@
+import { hasUrlCredentials } from '../../Common/UrlValidation';
 import * as darwin from './Darwin/DefaultBrowser';
 import * as linux from './Linux/DefaultBrowser';
 import { selectPlatform } from './Runtime';
@@ -22,8 +23,7 @@ export async function openInDefaultBrowser(value: string): Promise<void> {
     const target = new URL(value);
     if (
         (target.protocol !== 'https:' && target.protocol !== 'http:') ||
-        target.username ||
-        target.password
+        hasUrlCredentials(target)
     ) {
         throw new Error(
             'Only credential-free HTTP(S) URLs can open externally.',

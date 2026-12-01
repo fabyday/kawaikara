@@ -7,9 +7,7 @@ export function profileOptions(
 ) {
     return [
         {
-            /** The label value. */
             label: messages.isolatedProfile,
-            /** The value value. */
             value: 'isolated',
         },
         ...profiles.map((profile) => ({

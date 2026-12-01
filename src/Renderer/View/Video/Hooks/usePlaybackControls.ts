@@ -228,11 +228,8 @@ export function usePlaybackControls({
     }, [revealControls, seekTo]);
 
     return {
-        /** The togglePlayback value. */
         togglePlayback,
-        /** The seekTo value. */
         seekTo,
-        /** The goToLiveEdge value. */
         goToLiveEdge,
     };
 }

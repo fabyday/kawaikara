@@ -1,3 +1,4 @@
+import { hasKeyboardModifiers } from '../Common/KeyboardInput';
 import { ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../Common/IPC';
 
@@ -38,13 +39,7 @@ export function installEditableFocusReporter(
             'keydown',
             (event) => {
                 if (event.isComposing) return;
-                if (
-                    event.key === 'Escape' &&
-                    !event.ctrlKey &&
-                    !event.metaKey &&
-                    !event.altKey &&
-                    !event.shiftKey
-                ) {
+                if (event.key === 'Escape' && !hasKeyboardModifiers(event)) {
                     navigationReleased = true;
                     const active = getDeepActiveElement();
                     if (
@@ -86,7 +81,6 @@ function getDeepActiveElement(): Element | null {
     return activeElement;
 }
 
-/** Determines whether the editable element condition applies. */
 function isEditableElement(element: Element | null): boolean {
     if (!element) return false;
     if (

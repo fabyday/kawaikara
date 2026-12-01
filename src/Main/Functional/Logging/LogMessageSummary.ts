@@ -1,9 +1,10 @@
+const SCRIPT_SYNTAX_PATTERN =
+    /(?:\bfunction\b|\bvar\b|\bconst\b|\blet\b|=>|;|\}\))/g;
+
 /** Identifies dense source lines without interpreting strings inside code as errors. */
 function isEmbeddedSource(line: string): boolean {
     if (line.length < 2000) return false;
-    const statements = line.match(
-        /(?:\bfunction\b|\bvar\b|\bconst\b|\blet\b|=>|;|\}\))/g,
-    );
+    const statements = line.match(SCRIPT_SYNTAX_PATTERN);
     return (statements?.length ?? 0) >= 20;
 }
 

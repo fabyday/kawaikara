@@ -15,23 +15,24 @@ export function ShortcutKeycaps({
     readonly emptyLabel?: ReactNode;
 }) {
     const parts = formatAccelerator(accelerator);
+    const placeholder = emptyLabel ? (
+        <span className="shortcut-empty">{emptyLabel}</span>
+    ) : null;
     return (
         <div
             aria-hidden="true"
             className={['shortcut-key-group', className ?? '']
                 .filter(Boolean)
                 .join(' ')}>
-            {parts.length ? (
-                parts.map((part, index) => (
-                    <span
-                        className="shortcut-key-part"
-                        key={`${part}-${String(index)}`}>
-                        <kbd>{part}</kbd>
-                    </span>
-                ))
-            ) : emptyLabel ? (
-                <span className="shortcut-empty">{emptyLabel}</span>
-            ) : null}
+            {parts.length
+                ? parts.map((part, index) => (
+                      <span
+                          className="shortcut-key-part"
+                          key={`${part}-${String(index)}`}>
+                          <kbd>{part}</kbd>
+                      </span>
+                  ))
+                : placeholder}
         </div>
     );
 }

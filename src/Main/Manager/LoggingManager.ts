@@ -69,9 +69,7 @@ export class LoggingManager {
     private enabledSourceIds?: ReadonlySet<string>;
     /** Filesystem root and parsed-document cache for this session. */
     private readonly repository: LogRepositoryState = {
-        /** The directory value. */
         directory: getKawaiDataPath('logs'),
-        /** The log file name value. */
         logFileName: this.logFileName,
     };
     /** Returns trusted current-session metadata without reading a log file. */
@@ -165,23 +163,17 @@ export class LoggingManager {
         const filePaths = await selectLogImportPaths(locale);
         if (filePaths.length === 0) {
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
         }
         const token = randomUUID();
         this.pendingImports.set(token, {
-            /** The selected absolute path values. */
             filePaths: filePaths,
-            /** The selection creation timestamp value. */
             createdAt: Date.now(),
         });
         return {
-            /** The status value. */
             status: 'ready',
-            /** The opaque pending import token value. */
             token,
-            /** The selected input count value. */
             inputCount: filePaths.length,
         };
     }

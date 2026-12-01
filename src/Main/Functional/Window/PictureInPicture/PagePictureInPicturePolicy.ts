@@ -50,9 +50,7 @@ export function createPagePictureInPicturePolicyScript(
     options: PagePictureInPicturePolicyOptions = {},
 ): string {
     return createPagePictureInPicturePolicyInjectionScript({
-        /** The page request policy value. */
         pageRequestPolicy: options.pageRequestPolicy ?? 'block',
-        /** The selectors value. */
         selectors: [
             ...new Set([
                 ...DEFAULT_PAGE_PIP_CONTROL_SELECTORS,

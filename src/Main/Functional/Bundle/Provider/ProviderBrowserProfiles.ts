@@ -74,13 +74,9 @@ export function findBrowserProfile(
     );
     return profile
         ? {
-              /** The ID value. */
               id,
-              /** The name value. */
               name: profile.name,
-              /** The persistent value. */
               persistent: profile.persistent,
-              /** The source value. */
               source: 'user',
           }
         : undefined;

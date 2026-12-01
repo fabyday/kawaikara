@@ -104,10 +104,8 @@ export function resolveProviderLocaleDescriptors(
                   providerId,
               )
             : undefined,
-        /** The menu value. */
         menu: {
             ...metadata.menu,
-            /** The panels value. */
             panels: metadata.menu.panels?.map((panel) => ({
                 ...panel,
                 title: requiredText(
@@ -116,11 +114,9 @@ export function resolveProviderLocaleDescriptors(
                 ),
             })),
         },
-        /** The shortcut value. */
         shortcut: metadata.shortcut
             ? {
                   ...metadata.shortcut,
-                  /** The actions value. */
                   actions: metadata.shortcut.actions?.map((action) => ({
                       ...action,
                       title: requiredText(
@@ -134,10 +130,8 @@ export function resolveProviderLocaleDescriptors(
                   })),
               }
             : undefined,
-        /** The settings value. */
         settings: metadata.settings
             ? {
-                  /** The categories value. */
                   categories: metadata.settings.categories.map((category) => ({
                       ...category,
                       title: requiredText(

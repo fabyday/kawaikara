@@ -1,4 +1,5 @@
-import { isFiniteNumber } from '../../../Common/Validation';
+import { isRecord, isFiniteNumber } from '../../../Common/Validation';
+
 import type { WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { gunzip } from 'node:zlib';
@@ -20,9 +21,7 @@ const decode = promisify(gunzip);
 function serializeOptions(options: unknown): string {
     if (options === undefined) return '{}';
     if (
-        !options ||
-        typeof options !== 'object' ||
-        Array.isArray(options) ||
+        !isRecord(options) ||
         ![Object.prototype, null].includes(Object.getPrototypeOf(options))
     ) {
         throw new Error('Invalid video-effect options.');

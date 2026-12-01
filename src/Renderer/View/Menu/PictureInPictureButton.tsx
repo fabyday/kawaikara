@@ -42,7 +42,6 @@ export function PictureInPictureButton({
     );
 }
 
-/** Performs the picture in picture icon operation. */
 function PictureInPictureIcon() {
     return (
         <svg

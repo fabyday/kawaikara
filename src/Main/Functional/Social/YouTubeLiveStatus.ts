@@ -1,6 +1,9 @@
 import { session } from 'electron';
 import type { DeveloperYouTubeStatus } from '../../../Common/IPC';
 
+const OFFLINE_PLAYABILITY_PATTERN =
+    /"playabilityStatus"\s*:\s*\{[^}]*"status"\s*:\s*"LIVE_STREAM_OFFLINE"/;
+
 /** Determines whether the you tube live page condition applies. */
 export function isYouTubeLivePage(html: string): boolean {
     if (/"isLiveNow"\s*:\s*true/.test(html)) return true;
@@ -10,10 +13,7 @@ export function isYouTubeLivePage(html: string): boolean {
     const hasLiveBroadcastDetails = /"liveBroadcastDetails"\s*:/.test(html);
     const hasWatchEndpoint =
         /"watchEndpoint"\s*:/.test(html) || /watch\?v=/.test(html);
-    const hasOfflineSignal =
-        /"playabilityStatus"\s*:\s*\{[^}]*"status"\s*:\s*"LIVE_STREAM_OFFLINE"/.test(
-            html,
-        );
+    const hasOfflineSignal = OFFLINE_PLAYABILITY_PATTERN.test(html);
     const hasUpcomingSignal =
         /"isUpcoming"\s*:\s*true/.test(html) ||
         /"upcomingEventData"\s*:/.test(html);
@@ -37,7 +37,6 @@ const STATUS_ERROR_TTL_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 12_000;
 /** Defines the shared YouTube page headers constant. */
 const YOUTUBE_PAGE_HEADERS = {
-    /** The accept language value. */
     'accept-language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
 };
 
@@ -94,15 +93,16 @@ export function createYouTubeLiveStatusLookup(
         pending = request;
         try {
             const value = await request;
-            const ttl = value.error
-                ? STATUS_ERROR_TTL_MS
-                : value.isLive
-                  ? LIVE_STATUS_TTL_MS
-                  : OFFLINE_STATUS_TTL_MS;
+            const ttl = statusCacheLifetime(value);
             cached = { value, expiresAt: Date.now() + ttl };
             return value;
         } finally {
             if (pending === request) pending = undefined;
         }
     };
+}
+
+function statusCacheLifetime(value: DeveloperYouTubeStatus): number {
+    if (value.error) return STATUS_ERROR_TTL_MS;
+    return value.isLive ? LIVE_STATUS_TTL_MS : OFFLINE_STATUS_TTL_MS;
 }

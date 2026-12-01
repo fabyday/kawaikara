@@ -1,12 +1,20 @@
 import {
+    isObject,
+    isRecord,
+    isBoundedString,
+} from '../../../Common/Validation';
+import {
+    browserClientExtension,
+    type BridgeState,
+    type BrowserClient,
+} from './WebExtensionSession';
+import {
     isLoopbackRequestHost,
     hasExactDeclaredActions,
-} from './ConnectionValidation';
-import {
     isBrowserExtensionOrigin,
-    isInlinePngIcon,
     isBridgeRequestId,
 } from './ConnectionValidation';
+
 import {
     isLowercaseHex256,
     isConnectionInstanceId,
@@ -42,65 +50,12 @@ import {
     type WebExtensionAction,
 } from '@kawaikara/site-api';
 
-/** One desktop-approved origin and operation scope. */
-interface Grant {
-    /** Provider identity. */
-    id: string;
-    /** Scope fingerprint; additions invalidate previous consent. */
-    key: string;
-    /** Explicitly enabled operations. */
-    actions: WebExtensionAction[];
-    /** Provider-declared browser preference values. */
-    settings: Record<string, boolean>;
-}
-
-/** Independent authorization for one browser installation/profile. */
-interface BrowserClient {
-    /** The ID value. */
-    id: string;
-    /** The client value. */
-    client: string;
-    /** The instance value. */
-    instance?: string;
-    /** The token value. */
-    token: string;
-    /** The grants value. */
-    grants: Grant[];
-    /** Whether the revoked option is enabled. */
-    revoked?: boolean;
-    /** The extension value. */
-    extension?: {
-        /** The version value. */
-        version: string;
-        /** Whether the development option is enabled. */
-        development: boolean;
-        /** The browser value. */
-        browser: string;
-        /** The connection mode value. */
-        connectionMode?: 'development' | 'production';
-        /** The name value. */
-        name?: string;
-        /** The icon value. */
-        icon?: string;
-        /** The browser version value. */
-        browserVersion?: string;
-        /** The OS value. */
-        os?: string;
-        /** The OS version value. */
-        osVersion?: string;
-        /** The cpu value. */
-        cpu?: string;
-    };
-}
-/** Describes the bridge state contract. */
-interface BridgeState {
-    /** The port value. */
-    port: number;
-    /** Whether the use development option is enabled. */
-    useDevelopment?: boolean;
-    /** The clients value. */
-    clients: BrowserClient[];
-}
+const CONNECTION_PAGE_ROUTES = new Set([
+    '/extension-connect',
+    '/extension-connect-status.js',
+    '/extension-connect.css',
+    '/extension-connect.png',
+]);
 
 /** Desktop dependencies, kept separate from the transport for tests and reuse. */
 export interface WebExtensionBridgeOptions {
@@ -148,9 +103,7 @@ export interface WebExtensionBridgeOptions {
 export class WebExtensionBridge {
     /** Current persistent authorization. */
     private state: BridgeState = {
-        /** The port value. */
         port: 0,
-        /** The clients value. */
         clients: [],
     };
     /** Active listener. */
@@ -200,20 +153,23 @@ export class WebExtensionBridge {
                 saved.port >= 1024 &&
                 saved.port <= 65535
             ) {
-                const clients = Array.isArray(saved.clients)
-                    ? saved.clients
-                    : typeof saved.client === 'string' &&
-                        isLowercaseHex256(saved.token)
-                      ? [
-                            {
-                                id: randomBytes(16).toString('hex'),
-                                client: saved.client,
-                                token: saved.token,
-                                grants: saved.grants,
-                                extension: saved.extension,
-                            },
-                        ]
-                      : [];
+                let clients: BrowserClient[] = [];
+                if (Array.isArray(saved.clients)) {
+                    clients = saved.clients;
+                } else if (
+                    typeof saved.client === 'string' &&
+                    isLowercaseHex256(saved.token)
+                ) {
+                    clients = [
+                        {
+                            id: randomBytes(16).toString('hex'),
+                            client: saved.client,
+                            token: saved.token,
+                            grants: saved.grants,
+                            extension: saved.extension,
+                        },
+                    ];
+                }
                 this.state = {
                     port: saved.port,
                     useDevelopment:
@@ -273,11 +229,8 @@ export class WebExtensionBridge {
         };
         await this.persist();
         return JSON.stringify({
-            /** The version value. */
             version: 1,
-            /** The URL value. */
             url: `http://127.0.0.1:${this.state.port}`,
-            /** The token value. */
             token: this.setup.token,
         });
     }
@@ -308,16 +261,11 @@ export class WebExtensionBridge {
                 extension: c.extension,
             }));
         return {
-            /** The connected value. */
             connected: connections.length > 0,
-            /** The use development value. */
             useDevelopment:
                 this.state.useDevelopment ?? this.options.development ?? false,
-            /** The client value. */
             client: connections[0]?.client ?? '',
-            /** The extension value. */
             extension: connections[0]?.extension,
-            /** The connections value. */
             connections,
         };
     }
@@ -401,7 +349,6 @@ export class WebExtensionBridge {
             .digest('hex');
         return {
             ...payload,
-            /** The revision value. */
             revision,
         };
     }
@@ -418,46 +365,14 @@ export class WebExtensionBridge {
             response.statusCode = status;
             response.end(JSON.stringify(body));
         };
-        if (
+        const isConnectionPage =
             request.method === 'GET' &&
-            [
-                '/extension-connect',
-                '/extension-connect-status.js',
-                '/extension-connect.css',
-                '/extension-connect.png',
-            ].includes(request.url || '') &&
+            CONNECTION_PAGE_ROUTES.has(request.url ?? '');
+        const isCurrentListener =
             isLoopbackRequestHost(request.headers.host, this.state.port) &&
-            request.socket.localPort === this.state.port
-        ) {
-            response.setHeader('X-Content-Type-Options', 'nosniff');
-            response.setHeader('Referrer-Policy', 'no-referrer');
-            if (request.url === '/extension-connect.png') {
-                try {
-                    const image = await this.options.pageImage?.();
-                    if (!image) throw new Error('No image');
-                    response.setHeader('Content-Type', 'image/png');
-                    response.end(image);
-                } catch {
-                    response.statusCode = 404;
-                    response.end();
-                }
-            } else if (request.url === '/extension-connect.css') {
-                response.setHeader('Content-Type', 'text/css; charset=utf-8');
-                response.end(connectionPageCss);
-            } else if (request.url === '/extension-connect-status.js') {
-                response.setHeader(
-                    'Content-Type',
-                    'application/javascript; charset=utf-8',
-                );
-                response.end(connectionPageScript);
-            } else {
-                response.setHeader('Content-Type', 'text/html; charset=utf-8');
-                response.setHeader(
-                    'Content-Security-Policy',
-                    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-                );
-                response.end(connectionPage(this.options.pageLabels?.()));
-            }
+            request.socket.localPort === this.state.port;
+        if (isConnectionPage && isCurrentListener) {
+            await this.serveConnectionPage(request, response);
             return;
         }
         const client = request.headers['x-kawaikara-client'];
@@ -594,7 +509,7 @@ export class WebExtensionBridge {
                         return;
                     }
                 }
-                const data = JSON.parse(body || '{}');
+                const parsed: unknown = JSON.parse(body || '{}');
                 if (
                     generation !== this.generation ||
                     (!pairing && authenticatedToken !== session.token)
@@ -602,445 +517,19 @@ export class WebExtensionBridge {
                     reply(401, { error: 'revoked' });
                     return;
                 }
-                if (automatic) {
-                    if (data.adapterVersion !== 2) {
-                        reply(400, { error: 'unsupported-adapter-version' });
-                        return;
-                    }
-                    const ticket = this.handoff;
-                    const appInitiated =
-                        typeof data.handoff === 'string' &&
-                        isLowercaseHex256(data.handoff) &&
-                        ticket &&
-                        ticket.expires >= Date.now() &&
-                        timingSafeEqual(
-                            Buffer.from(ticket.token),
-                            Buffer.from(data.handoff),
-                        );
-                    if (data.handoff !== undefined && !appInitiated) {
-                        reply(403, { error: 'handoff-expired-or-invalid' });
-                        return;
-                    }
-                    if (
-                        appInitiated &&
-                        ticket.development !==
-                            (data.extension?.development === true)
-                    ) {
-                        reply(409, { error: 'extension-channel-mismatch' });
-                        return;
-                    }
-                    if (appInitiated) this.handoff = undefined;
-                    if (!appInitiated && Date.now() < this.nextConnectAt) {
-                        reply(429, { error: 'connection-rate-limited' });
-                        return;
-                    }
-                    this.nextConnectAt = Date.now() + 10_000;
-                    if (
-                        (!appInitiated &&
-                            !(await this.options.confirm(
-                                `Connect browser extension ${client}? Site access is approved separately.`,
-                            ))) ||
-                        generation !== this.generation ||
-                        response.destroyed
-                    ) {
-                        reply(403, { error: 'denied' });
-                        return;
-                    }
-                    if (session.revoked) session.grants = [];
-                    this.setup = undefined;
-                    this.handoff = undefined;
-                    this.generation++;
-                    session.client = client;
-                    session.extension = {
-                        connectionMode:
-                            data.extension?.development === true
-                                ? 'development'
-                                : 'production',
-                        ...Object.fromEntries(
-                            [
-                                'name',
-                                'browserVersion',
-                                'os',
-                                'osVersion',
-                                'cpu',
-                            ].flatMap((key) =>
-                                typeof data.extension?.[key] === 'string'
-                                    ? [[key, data.extension[key].slice(0, 160)]]
-                                    : [],
-                            ),
-                        ),
-                        ...(typeof data.extension?.icon === 'string' &&
-                        data.extension.icon.length <= 13000 &&
-                        isInlinePngIcon(data.extension.icon)
-                            ? { icon: data.extension.icon }
-                            : {}),
-                        version:
-                            typeof data.extension?.version === 'string'
-                                ? data.extension.version.slice(0, 64)
-                                : 'unknown',
-                        development:
-                            typeof data.extension?.buildDevelopment ===
-                            'boolean'
-                                ? data.extension.buildDevelopment
-                                : data.extension?.development === true,
-                        browser: client.startsWith('moz-extension:')
-                            ? 'Firefox'
-                            : 'Chrome',
-                    };
-                    session.token = randomBytes(32).toString('hex');
-                    session.instance = instance;
-                    session.revoked = false;
-                    this.state.clients = [
-                        ...this.state.clients.filter(
-                            (c) => c.id !== session.id,
-                        ),
-                        session,
-                    ];
-                    await this.persist();
-                    reply(200, {
-                        token: session.token,
-                        adapterVersion: 2,
-                        launchUrl:
-                            this.options.launchUrl === undefined
-                                ? 'kawaikara://bridge/wake'
-                                : this.options.launchUrl,
-                    });
-                    return;
-                }
-                if (pairing) {
-                    if (data.adapterVersion !== 2) {
-                        reply(400, { error: 'unsupported-adapter-version' });
-                        return;
-                    }
-                    const pending = this.setup;
-                    this.setup = undefined;
-                    if (
-                        !(await this.options.confirm(
-                            `Connect browser extension ${client}? Site access is approved separately.`,
-                        )) ||
-                        generation !== this.generation ||
-                        !pending ||
-                        pending.expires < Date.now()
-                    ) {
-                        reply(403, { error: 'denied' });
-                        return;
-                    }
-                    session.client = client;
-                    session.extension = {
-                        connectionMode:
-                            data.extension?.development === true
-                                ? 'development'
-                                : 'production',
-                        ...Object.fromEntries(
-                            [
-                                'name',
-                                'browserVersion',
-                                'os',
-                                'osVersion',
-                                'cpu',
-                            ].flatMap((key) =>
-                                typeof data.extension?.[key] === 'string'
-                                    ? [[key, data.extension[key].slice(0, 160)]]
-                                    : [],
-                            ),
-                        ),
-                        ...(typeof data.extension?.icon === 'string' &&
-                        data.extension.icon.length <= 13000 &&
-                        isInlinePngIcon(data.extension.icon)
-                            ? { icon: data.extension.icon }
-                            : {}),
-                        version:
-                            typeof data.extension?.version === 'string'
-                                ? data.extension.version.slice(0, 64)
-                                : 'unknown',
-                        development:
-                            typeof data.extension?.buildDevelopment ===
-                            'boolean'
-                                ? data.extension.buildDevelopment
-                                : data.extension?.development === true,
-                        browser: client.startsWith('moz-extension:')
-                            ? 'Firefox'
-                            : 'Chrome',
-                    };
-                    session.token = randomBytes(32).toString('hex');
-                    session.instance = instance;
-                    session.revoked = false;
-                    this.state.clients = [
-                        ...this.state.clients.filter(
-                            (c) => c.id !== session.id,
-                        ),
-                        session,
-                    ];
-                    await this.persist();
-                    reply(200, {
-                        token: session.token,
-                        adapterVersion: 2,
-                        launchUrl:
-                            this.options.launchUrl === undefined
-                                ? 'kawaikara://bridge/wake'
-                                : this.options.launchUrl,
-                    });
-                    return;
-                }
-                if (request.url === '/v1/wake') {
-                    this.options.focus?.();
-                    reply(200, { ok: true });
-                    return;
-                }
-                if (request.url === '/v1/disconnect') {
-                    await this.revoke(session.id);
-                    reply(200, { ok: true });
-                    return;
-                }
-                const authorization = session.token;
-                const snapshot = this.snapshot(session);
-                if (request.url === '/v1/configure') {
-                    if (data.revision !== snapshot.revision) {
-                        reply(409, { error: 'catalog-changed' });
-                        return;
-                    }
-                    if (
-                        !Array.isArray(data.changes) ||
-                        !data.changes.length ||
-                        data.changes.length > snapshot.providers.length
-                    ) {
-                        reply(400, { error: 'invalid-changes' });
-                        return;
-                    }
-                    const ids = new Set<string>();
-                    const next = new Map(
-                        snapshot.grants.map((grant) => [grant.id, grant]),
-                    );
-                    const summary: string[] = [];
-                    for (const change of data.changes) {
-                        if (
-                            !change ||
-                            typeof change.providerId !== 'string' ||
-                            typeof change.enabled !== 'boolean' ||
-                            ids.has(change.providerId)
-                        ) {
-                            reply(400, { error: 'invalid-changes' });
-                            return;
-                        }
-                        ids.add(change.providerId);
-                        const entry = snapshot.providers.find(
-                            (provider) => provider.id === change.providerId,
-                        );
-                        if (!entry) {
-                            reply(404, { error: 'provider-removed' });
-                            return;
-                        }
-                        if (change.enabled) {
-                            const settings = webExtensionSettings(
-                                entry,
-                                change.settings ?? {},
-                            );
-                            next.set(entry.id, {
-                                id: entry.id,
-                                key: webExtensionPermissionKey(entry),
-                                actions: [...entry.actions],
-                                settings,
-                            });
-                            summary.push(
-                                `${entry.title} (${entry.id}) — ${snapshot.grants.some((grant) => grant.id === entry.id) ? 'Update' : 'Enable'}\nSites: ${entry.domains.join(', ')}\nActions: ${Object.values(
-                                    entry.actionDefinitions,
-                                )
-                                    .map((action) => action.title)
-                                    .join(
-                                        ', ',
-                                    )}\nDOM access: ${Boolean(entry.domActions?.length)}\nSettings: ${
-                                    Object.entries(settings)
-                                        .map(
-                                            ([key, value]) =>
-                                                `${key}: ${value}`,
-                                        )
-                                        .join(', ') || 'None'
-                                }`,
-                            );
-                        } else {
-                            next.delete(entry.id);
-                            summary.push(
-                                `${entry.title} (${entry.id}) — Disable`,
-                            );
-                        }
-                    }
-                    if (
-                        !(await this.options.confirm(
-                            `${data.changes.length} Provider changes\n\n${summary.join('\n\n')}`,
-                        ))
-                    ) {
-                        reply(403, { error: 'denied' });
-                        return;
-                    }
-                    if (
-                        generation !== this.generation ||
-                        authorization !== session.token ||
-                        session.revoked ||
-                        response.destroyed ||
-                        this.snapshot(session).revision !== snapshot.revision
-                    ) {
-                        reply(409, { error: 'authorization-changed' });
-                        return;
-                    }
-                    const previous = session.grants;
-                    session.grants = [...next.values()];
-                    try {
-                        await this.persist();
-                    } catch (error) {
-                        session.grants = previous;
-                        throw error;
-                    }
-                    reply(200, { ok: true });
-                    return;
-                }
-                const provider = snapshot.providers.find(
-                    (entry) => entry.id === data.providerId,
-                );
-                if (!provider) {
-                    reply(404, { error: 'provider-removed' });
-                    return;
-                }
-                if (request.url === '/v1/revoke') {
-                    session.grants = session.grants.filter(
-                        (grant) => grant.id !== provider.id,
-                    );
-                    await this.persist();
-                    reply(200, { ok: true });
-                    return;
-                }
-                if (data.revision !== snapshot.revision) {
-                    reply(409, { error: 'catalog-changed' });
-                    return;
-                }
-                if (request.url === '/v1/settings') {
-                    const grant = session.grants.find(
-                        (entry) =>
-                            entry.id === provider.id &&
-                            entry.key === webExtensionPermissionKey(provider),
-                    );
-                    if (!grant) {
-                        reply(403, { error: 'provider-disabled' });
-                        return;
-                    }
-                    grant.settings = webExtensionSettings(
-                        provider,
-                        data.settings,
-                    );
-                    await this.persist();
-                    reply(200, { ok: true });
-                    return;
-                }
-                if (request.url === '/v1/grant') {
-                    if (
-                        !hasExactDeclaredActions(data.actions, provider.actions)
-                    ) {
-                        reply(400, { error: 'invalid-actions' });
-                        return;
-                    }
-                    const settings = webExtensionSettings(
-                        provider,
-                        data.settings ?? {},
-                    );
-                    const key = webExtensionPermissionKey(provider);
-                    if (
-                        !(await this.options.confirm(
-                            `${provider.title} (${provider.id})\nSites (including subdomains): ${provider.domains.join(', ')}\nActions: ${data.actions.join(', ')}\nDOM access: ${Boolean(provider.domActions?.length)}`,
-                        ))
-                    ) {
-                        reply(403, { error: 'denied' });
-                        return;
-                    }
-                    const current = this.snapshot(session).providers.find(
-                        (entry) => entry.id === provider.id,
-                    );
-                    if (
-                        authorization !== session.token ||
-                        session.revoked ||
-                        !current ||
-                        key !== webExtensionPermissionKey(current)
-                    ) {
-                        reply(409, { error: 'authorization-changed' });
-                        return;
-                    }
-                    session.grants = [
-                        ...session.grants.filter(
-                            (grant) => grant.id !== provider.id,
-                        ),
-                        {
-                            id: provider.id,
-                            key,
-                            settings,
-                            actions: [
-                                ...new Set<WebExtensionAction>(data.actions),
-                            ],
-                        },
-                    ];
-                    await this.persist();
-                    reply(200, { ok: true });
-                    return;
-                }
-                if (request.url === '/v1/invoke') {
-                    const grant = snapshot.grants.find(
-                        (entry) => entry.id === provider.id,
-                    );
-                    if (
-                        !grant?.actions.includes(data.action) ||
-                        typeof data.url !== 'string' ||
-                        resolveWebExtensionProvider([provider], data.url)
-                            ?.id !== provider.id ||
-                        typeof data.requestId !== 'string' ||
-                        !isBridgeRequestId(data.requestId)
-                    ) {
-                        reply(403, { error: 'permission-denied' });
-                        return;
-                    }
-                    if (this.requests.has(data.requestId)) {
-                        reply(409, { error: 'duplicate-request' });
-                        return;
-                    }
-                    if (this.requests.size >= 4096) {
-                        reply(429, { error: 'session-request-limit' });
-                        return;
-                    }
-                    this.requests.add(data.requestId);
-                    const target = new URL(data.url);
-                    target.protocol = 'https:';
-                    const result = await this.options.execute(
-                        provider.id,
-                        data.action,
-                        target.href,
-                        webExtensionSettings(provider, grant.settings ?? {}),
-                    );
-                    if (
-                        result !== undefined &&
-                        (result === null ||
-                            typeof result !== 'object' ||
-                            Array.isArray(result) ||
-                            Object.keys(result).some(
-                                (key) => key !== 'clipboard',
-                            ))
-                    ) {
-                        reply(400, { error: 'invalid-browser-effect' });
-                        return;
-                    }
-                    if (
-                        result?.clipboard !== undefined &&
-                        (!provider.actionDefinitions[data.action]?.clipboard ||
-                            typeof result.clipboard !== 'string' ||
-                            result.clipboard.length > 16384)
-                    ) {
-                        reply(400, { error: 'invalid-browser-effect' });
-                        return;
-                    }
-                    reply(200, {
-                        ok: true,
-                        ...(result?.clipboard === undefined
-                            ? {}
-                            : { clipboard: result.clipboard }),
-                    });
-                    return;
-                }
-                reply(404, { error: 'unknown-operation' });
+                const data = bridgeRequestFields(parsed, request.url);
+                const context: BridgeRequestContext = {
+                    reply,
+                    session,
+                    client,
+                    instance,
+                    generation,
+                    response,
+                };
+                await this.dispatch(context, data, request.url, {
+                    automatic,
+                    pairing,
+                });
             } finally {
                 this.busy = false;
             }
@@ -1048,6 +537,471 @@ export class WebExtensionBridge {
             if (!response.writableEnded)
                 reply(400, { error: 'request-failed' });
         }
+    }
+
+    /** Serves fixed local assets after the listener/host boundary has accepted the request. */
+    private async serveConnectionPage(
+        request: IncomingMessage,
+        response: ServerResponse,
+    ): Promise<void> {
+        response.setHeader('X-Content-Type-Options', 'nosniff');
+        response.setHeader('Referrer-Policy', 'no-referrer');
+        if (request.url === '/extension-connect.png') {
+            try {
+                const image = await this.options.pageImage?.();
+                if (!image) throw new Error('No image');
+                response.setHeader('Content-Type', 'image/png');
+                response.end(image);
+            } catch {
+                response.statusCode = 404;
+                response.end();
+            }
+        } else if (request.url === '/extension-connect.css') {
+            response.setHeader('Content-Type', 'text/css; charset=utf-8');
+            response.end(connectionPageCss);
+        } else if (request.url === '/extension-connect-status.js') {
+            response.setHeader(
+                'Content-Type',
+                'application/javascript; charset=utf-8',
+            );
+            response.end(connectionPageScript);
+        } else {
+            response.setHeader('Content-Type', 'text/html; charset=utf-8');
+            response.setHeader(
+                'Content-Security-Policy',
+                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            );
+            response.end(connectionPage(this.options.pageLabels?.()));
+        }
+    }
+
+    /** Resolves provider operations against one authenticated catalog snapshot. */
+    private async dispatch(
+        context: BridgeRequestContext,
+        data: Record<string, unknown>,
+        route: string | undefined,
+        mode: {
+            /** Initial connection uses app handoff or an explicit consent prompt. */
+            automatic: boolean;
+            /** Explicit setup-token pairing bypasses established-session authentication. */
+            pairing: boolean;
+        },
+    ): Promise<void> {
+        const { reply, session } = context;
+        const { automatic, pairing } = mode;
+        if (automatic) {
+            return await this.connectClient(context, data);
+        }
+        if (pairing) {
+            return await this.pairClient(context, data);
+        }
+        if (route === '/v1/wake') {
+            this.options.focus?.();
+            reply(200, { ok: true });
+            return;
+        }
+        if (route === '/v1/disconnect') {
+            await this.revoke(session.id);
+            reply(200, { ok: true });
+            return;
+        }
+        const authorization = session.token;
+        const snapshot = this.snapshot(session);
+        const authorizedContext: AuthorizedBridgeRequest = {
+            ...context,
+            authorization,
+            snapshot,
+        };
+        if (route === '/v1/configure') {
+            return await this.configureProviders(authorizedContext, data);
+        }
+        const provider = snapshot.providers.find(
+            (entry) => entry.id === data.providerId,
+        );
+        if (!provider) {
+            reply(404, { error: 'provider-removed' });
+            return;
+        }
+        const providerContext: ProviderBridgeRequest = {
+            ...authorizedContext,
+            provider,
+        };
+        if (route === '/v1/revoke') {
+            session.grants = session.grants.filter(
+                (grant) => grant.id !== provider.id,
+            );
+            await this.persist();
+            reply(200, { ok: true });
+            return;
+        }
+        if (data.revision !== snapshot.revision) {
+            reply(409, { error: 'catalog-changed' });
+            return;
+        }
+        if (route === '/v1/settings') {
+            return await this.updateProviderSettings(providerContext, data);
+        }
+        if (route === '/v1/grant') {
+            return await this.grantProvider(providerContext, data);
+        }
+        if (route === '/v1/invoke') {
+            return await this.invokeProvider(providerContext, data);
+        }
+        reply(404, { error: 'unknown-operation' });
+    }
+
+    /** Handles connect client after transport authentication. */
+    private async connectClient(
+        context: BridgeRequestContext,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const { reply, session, client, generation, response } = context;
+        const extension = isObject(data.extension) ? data.extension : {};
+
+        if (data.adapterVersion !== 2) {
+            reply(400, { error: 'unsupported-adapter-version' });
+            return;
+        }
+        const ticket = this.handoff;
+        const appInitiated =
+            typeof data.handoff === 'string' &&
+            isLowercaseHex256(data.handoff) &&
+            ticket &&
+            ticket.expires >= Date.now() &&
+            timingSafeEqual(
+                Buffer.from(ticket.token),
+                Buffer.from(data.handoff),
+            );
+        if (data.handoff !== undefined && !appInitiated) {
+            reply(403, { error: 'handoff-expired-or-invalid' });
+            return;
+        }
+        if (
+            appInitiated &&
+            ticket.development !== (extension.development === true)
+        ) {
+            reply(409, { error: 'extension-channel-mismatch' });
+            return;
+        }
+        if (appInitiated) this.handoff = undefined;
+        if (!appInitiated && Date.now() < this.nextConnectAt) {
+            reply(429, { error: 'connection-rate-limited' });
+            return;
+        }
+        this.nextConnectAt = Date.now() + 10_000;
+        if (
+            (!appInitiated &&
+                !(await this.options.confirm(
+                    `Connect browser extension ${client}? Site access is approved separately.`,
+                ))) ||
+            generation !== this.generation ||
+            response.destroyed
+        ) {
+            reply(403, { error: 'denied' });
+            return;
+        }
+        if (session.revoked) session.grants = [];
+        this.setup = undefined;
+        this.handoff = undefined;
+        this.generation++;
+        return await this.completePairing(context, data.extension);
+    }
+
+    /** Handles pair client after transport authentication. */
+    private async pairClient(
+        context: BridgeRequestContext,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const { reply, client, generation } = context;
+
+        if (data.adapterVersion !== 2) {
+            reply(400, { error: 'unsupported-adapter-version' });
+            return;
+        }
+        const pending = this.setup;
+        this.setup = undefined;
+        if (
+            !(await this.options.confirm(
+                `Connect browser extension ${client}? Site access is approved separately.`,
+            )) ||
+            generation !== this.generation ||
+            !pending ||
+            pending.expires < Date.now()
+        ) {
+            reply(403, { error: 'denied' });
+            return;
+        }
+        return await this.completePairing(context, data.extension);
+    }
+
+    /** Handles configure providers after transport authentication. */
+    private async configureProviders(
+        context: AuthorizedBridgeRequest,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const {
+            reply,
+            session,
+            generation,
+            response,
+            authorization,
+            snapshot,
+        } = context;
+
+        if (data.revision !== snapshot.revision) {
+            reply(409, { error: 'catalog-changed' });
+            return;
+        }
+        if (
+            !Array.isArray(data.changes) ||
+            !data.changes.length ||
+            data.changes.length > snapshot.providers.length
+        ) {
+            reply(400, { error: 'invalid-changes' });
+            return;
+        }
+        const ids = new Set<string>();
+        const next = new Map(snapshot.grants.map((grant) => [grant.id, grant]));
+        const summary: string[] = [];
+        for (const change of data.changes) {
+            if (!isObject(change) || typeof change.providerId !== 'string') {
+                reply(400, { error: 'invalid-changes' });
+                return;
+            }
+            if (
+                typeof change.enabled !== 'boolean' ||
+                ids.has(change.providerId)
+            ) {
+                reply(400, { error: 'invalid-changes' });
+                return;
+            }
+            ids.add(change.providerId);
+            const entry = snapshot.providers.find(
+                (provider) => provider.id === change.providerId,
+            );
+            if (!entry) {
+                reply(404, { error: 'provider-removed' });
+                return;
+            }
+            if (change.enabled) {
+                const settings = webExtensionSettings(
+                    entry,
+                    change.settings ?? {},
+                );
+                next.set(entry.id, {
+                    id: entry.id,
+                    key: webExtensionPermissionKey(entry),
+                    actions: [...entry.actions],
+                    settings,
+                });
+                summary.push(
+                    `${entry.title} (${entry.id}) — ${snapshot.grants.some((grant) => grant.id === entry.id) ? 'Update' : 'Enable'}\nSites: ${entry.domains.join(', ')}\nActions: ${Object.values(
+                        entry.actionDefinitions,
+                    )
+                        .map((action) => action.title)
+                        .join(
+                            ', ',
+                        )}\nDOM access: ${Boolean(entry.domActions?.length)}\nSettings: ${
+                        Object.entries(settings)
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join(', ') || 'None'
+                    }`,
+                );
+            } else {
+                next.delete(entry.id);
+                summary.push(`${entry.title} (${entry.id}) — Disable`);
+            }
+        }
+        if (
+            !(await this.options.confirm(
+                `${data.changes.length} Provider changes\n\n${summary.join('\n\n')}`,
+            ))
+        ) {
+            reply(403, { error: 'denied' });
+            return;
+        }
+        const authorizationChanged =
+            generation !== this.generation ||
+            authorization !== session.token ||
+            session.revoked;
+        if (authorizationChanged || response.destroyed) {
+            reply(409, { error: 'authorization-changed' });
+            return;
+        }
+        if (this.snapshot(session).revision !== snapshot.revision) {
+            reply(409, { error: 'authorization-changed' });
+            return;
+        }
+        const previous = session.grants;
+        session.grants = [...next.values()];
+        try {
+            await this.persist();
+        } catch (error) {
+            session.grants = previous;
+            throw error;
+        }
+        reply(200, { ok: true });
+        return;
+    }
+
+    /** Handles update provider settings after transport authentication. */
+    private async updateProviderSettings(
+        context: ProviderBridgeRequest,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const { reply, session, provider } = context;
+
+        const grant = session.grants.find(
+            (entry) =>
+                entry.id === provider.id &&
+                entry.key === webExtensionPermissionKey(provider),
+        );
+        if (!grant) {
+            reply(403, { error: 'provider-disabled' });
+            return;
+        }
+        grant.settings = webExtensionSettings(provider, data.settings);
+        await this.persist();
+        reply(200, { ok: true });
+        return;
+    }
+
+    /** Handles grant provider after transport authentication. */
+    private async grantProvider(
+        context: ProviderBridgeRequest,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const { reply, session, authorization, provider } = context;
+
+        if (!hasExactDeclaredActions(data.actions, provider.actions)) {
+            reply(400, { error: 'invalid-actions' });
+            return;
+        }
+        const settings = webExtensionSettings(provider, data.settings ?? {});
+        const key = webExtensionPermissionKey(provider);
+        if (
+            !(await this.options.confirm(
+                `${provider.title} (${provider.id})\nSites (including subdomains): ${provider.domains.join(', ')}\nActions: ${data.actions.join(', ')}\nDOM access: ${Boolean(provider.domActions?.length)}`,
+            ))
+        ) {
+            reply(403, { error: 'denied' });
+            return;
+        }
+        const current = this.snapshot(session).providers.find(
+            (entry) => entry.id === provider.id,
+        );
+        if (authorization !== session.token || session.revoked) {
+            reply(409, { error: 'authorization-changed' });
+            return;
+        }
+        if (!current || key !== webExtensionPermissionKey(current)) {
+            reply(409, { error: 'authorization-changed' });
+            return;
+        }
+        session.grants = [
+            ...session.grants.filter((grant) => grant.id !== provider.id),
+            {
+                id: provider.id,
+                key,
+                settings,
+                actions: [...new Set<WebExtensionAction>(data.actions)],
+            },
+        ];
+        await this.persist();
+        reply(200, { ok: true });
+        return;
+    }
+
+    /** Handles invoke provider after transport authentication. */
+    private async invokeProvider(
+        context: ProviderBridgeRequest,
+        data: Record<string, unknown>,
+    ): Promise<void> {
+        const { reply, snapshot, provider } = context;
+
+        const grant = snapshot.grants.find((entry) => entry.id === provider.id);
+        if (
+            typeof data.action !== 'string' ||
+            !grant?.actions.includes(data.action)
+        ) {
+            reply(403, { error: 'permission-denied' });
+            return;
+        }
+        if (
+            typeof data.url !== 'string' ||
+            resolveWebExtensionProvider([provider], data.url)?.id !==
+                provider.id
+        ) {
+            reply(403, { error: 'permission-denied' });
+            return;
+        }
+        if (
+            typeof data.requestId !== 'string' ||
+            !isBridgeRequestId(data.requestId)
+        ) {
+            reply(403, { error: 'permission-denied' });
+            return;
+        }
+        if (this.requests.has(data.requestId)) {
+            reply(409, { error: 'duplicate-request' });
+            return;
+        }
+        if (this.requests.size >= 4096) {
+            reply(429, { error: 'session-request-limit' });
+            return;
+        }
+        this.requests.add(data.requestId);
+        const target = new URL(data.url);
+        target.protocol = 'https:';
+        const result = await this.options.execute(
+            provider.id,
+            data.action,
+            target.href,
+            webExtensionSettings(provider, grant.settings ?? {}),
+        );
+        if (
+            !isPermittedBrowserEffect(
+                result,
+                provider.actionDefinitions[data.action]?.clipboard,
+            )
+        ) {
+            reply(400, { error: 'invalid-browser-effect' });
+            return;
+        }
+        reply(200, {
+            ok: true,
+            ...(result?.clipboard === undefined
+                ? {}
+                : { clipboard: result.clipboard }),
+        });
+        return;
+    }
+
+    /** Commits the shared pairing result after the selected consent flow has completed. */
+    private async completePairing(
+        context: BridgeRequestContext,
+        extension: unknown,
+    ): Promise<void> {
+        const { session, client, instance, reply } = context;
+        session.client = client;
+        session.extension = browserClientExtension(extension, client);
+        session.token = randomBytes(32).toString('hex');
+        session.instance = instance;
+        session.revoked = false;
+        this.state.clients = [
+            ...this.state.clients.filter((c) => c.id !== session.id),
+            session,
+        ];
+        await this.persist();
+        reply(200, {
+            token: session.token,
+            adapterVersion: 2,
+            launchUrl:
+                this.options.launchUrl === undefined
+                    ? 'kawaikara://bridge/wake'
+                    : this.options.launchUrl,
+        });
+        return;
     }
 
     /** Atomically stores credentials with owner-only POSIX permissions. */
@@ -1065,4 +1019,54 @@ export class WebExtensionBridge {
             });
         return this.writes;
     }
+}
+
+/** Transport lifetime shared by one authenticated request and its consent operation. */
+interface BridgeRequestContext {
+    /** Sends the bounded protocol result through this request’s response. */
+    reply(status: number, body: unknown): void;
+    /** Mutable session whose identity must be rechecked after consent. */
+    session: BrowserClient;
+    /** Validated browser-extension origin. */
+    client: string;
+    /** Optional installation/profile identity supplied by the extension. */
+    instance: string | undefined;
+    /** Bridge generation captured before asynchronous body and consent processing. */
+    generation: number;
+    /** Response lifetime used to reject an abandoned consent operation. */
+    response: ServerResponse;
+}
+/** Immutable authorization snapshot captured before provider operations. */
+interface AuthorizedBridgeRequest extends BridgeRequestContext {
+    /** Captured token; session rotation invalidates this operation. */
+    authorization: string;
+    /** Catalog and grants resolved together before provider dispatch. */
+    snapshot: ReturnType<WebExtensionBridge['snapshot']>;
+}
+/** Provider resolution belongs to the same catalog snapshot as its authority. */
+interface ProviderBridgeRequest extends AuthorizedBridgeRequest {
+    /** Provider descriptor from the captured catalog. */
+    provider: WebExtensionProvider;
+}
+function bridgeRequestFields(
+    value: unknown,
+    route: string | undefined,
+): Record<string, unknown> {
+    if (isObject(value)) return value;
+    if (value === null && route !== '/v1/wake' && route !== '/v1/disconnect')
+        throw new Error('Invalid request body.');
+    return {};
+}
+
+function isPermittedBrowserEffect(
+    value: unknown,
+    clipboardAllowed: boolean | undefined,
+): boolean {
+    if (value === undefined) return true;
+    if (!isRecord(value)) return false;
+    if (Object.keys(value).some((key) => key !== 'clipboard')) return false;
+    if (value.clipboard === undefined) return true;
+    return (
+        Boolean(clipboardAllowed) && isBoundedString(value.clipboard, 16_384)
+    );
 }

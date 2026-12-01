@@ -254,9 +254,7 @@ export class ViewerPictureInPicture {
             }
             if (!this.canEnterPictureInPicture()) {
                 return {
-                    /** The status value. */
                     status: 'no-video' as const,
-                    /** The mode value. */
                     mode: 'video' as const,
                 };
             }
@@ -275,9 +273,7 @@ export class ViewerPictureInPicture {
             }
             if (!this.canEnterPictureInPicture()) {
                 return {
-                    /** The status value. */
                     status: 'no-video' as const,
-                    /** The mode value. */
                     mode: 'window' as const,
                 };
             }
@@ -361,25 +357,19 @@ export class ViewerPictureInPicture {
             this.host.focusViewer();
             this.host.restoreOverlayAfterPictureInPicture();
             return {
-                /** The status value. */
                 status: 'exited' as const,
-                /** The mode value. */
                 mode: 'window' as const,
             };
         }
         if (!this.host.internalVideoPresentation.ready) {
             return {
-                /** The status value. */
                 status: 'no-video' as const,
-                /** The mode value. */
                 mode: 'window' as const,
             };
         }
         if (!this.host.prepareOverlayForPictureInPicture()) {
             return {
-                /** The status value. */
                 status: 'disabled' as const,
-                /** The mode value. */
                 mode: 'window' as const,
             };
         }
@@ -474,9 +464,7 @@ export class ViewerPictureInPicture {
             mode: 'window',
         });
         return {
-            /** The status value. */
             status: 'entered' as const,
-            /** The mode value. */
             mode: 'window' as const,
         };
     }

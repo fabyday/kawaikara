@@ -62,11 +62,8 @@ export function useOverlayNavigation({
     };
 
     return {
-        /** The setOverlayView value. */
         setOverlayView,
-        /** The dismissUpdate value. */
         dismissUpdate,
-        /** The retryUpdate value. */
         retryUpdate,
     };
 }

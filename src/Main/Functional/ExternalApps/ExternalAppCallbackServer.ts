@@ -7,6 +7,9 @@ import {
     type ServerResponse,
 } from 'node:http';
 
+const CALLBACK_EVENT_PATH_PATTERN =
+    /^\/v1\/events\/([A-Za-z0-9-]{8,100})(?:\/host)?$/;
+
 /** Maximum accepted callback payload size. */
 const CALLBACK_BODY_LIMIT = 64 * 1024;
 /** Time allowed for an external app to acknowledge a launched request. */
@@ -110,11 +113,8 @@ export class ExternalAppCallbackServer {
             token,
         });
         return {
-            /** The callback URL value. */
             callbackUrl: `http://127.0.0.1:${String(port)}/v1/events/${requestId}`,
-            /** The request ID value. */
             requestId,
-            /** The token value. */
             token,
         };
     }
@@ -179,9 +179,7 @@ export class ExternalAppCallbackServer {
             const requestId = new URL(
                 request.url ?? '/',
                 'http://127.0.0.1',
-            ).pathname.match(
-                /^\/v1\/events\/([A-Za-z0-9-]{8,100})(?:\/host)?$/,
-            )?.[1];
+            ).pathname.match(CALLBACK_EVENT_PATH_PATTERN)?.[1];
             const pending = requestId ? this.pending.get(requestId) : undefined;
             if (
                 !requestId ||
@@ -207,12 +205,17 @@ export class ExternalAppCallbackServer {
                     return;
                 }
                 try {
-                    const result =
-                        call.method === 'resource.url'
-                            ? pending.host.getUrl(call.permission)
-                            : call.method === 'cookies.read'
-                              ? await pending.host.getCookies(call.permission)
-                              : undefined;
+                    let result: unknown;
+                    switch (call.method) {
+                        case 'resource.url':
+                            result = pending.host.getUrl(call.permission);
+                            break;
+                        case 'cookies.read':
+                            result = await pending.host.getCookies(
+                                call.permission,
+                            );
+                            break;
+                    }
                     if (result === undefined) {
                         respond(response, 400);
                         return;

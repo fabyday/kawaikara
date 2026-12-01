@@ -97,13 +97,9 @@ export function useShortcutOverrides({
         .join(', ');
 
     return {
-        /** The updateShortcut value. */
         updateShortcut,
-        /** The cancelShortcutOverwrite value. */
         cancelShortcutOverwrite,
-        /** The confirmShortcutOverwrite value. */
         confirmShortcutOverwrite,
-        /** The conflictNames value. */
         conflictNames,
     };
 }

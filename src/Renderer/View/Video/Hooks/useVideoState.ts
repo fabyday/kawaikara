@@ -141,169 +141,88 @@ export function useVideoState() {
     });
 
     return {
-        /** The playerHostRef value. */
         playerHostRef,
-        /** The playerRef value. */
         playerRef,
-        /** The fallbackVideoRef value. */
         fallbackVideoRef,
-        /** The hlsRef value. */
         hlsRef,
-        /** The fallbackFrameSamplesRef value. */
         fallbackFrameSamplesRef,
-        /** The rendererLogSignatureRef value. */
         rendererLogSignatureRef,
-        /** The playerStateRef value. */
         playerStateRef,
-        /** The pendingMpvStateRef value. */
         pendingMpvStateRef,
-        /** The mpvStateUiTimerRef value. */
         mpvStateUiTimerRef,
-        /** The backendRef value. */
         backendRef,
-        /** The sourceRef value. */
         sourceRef,
-        /** The viewVisibleRef value. */
         viewVisibleRef,
-        /** The controlsHideTimerRef value. */
         controlsHideTimerRef,
-        /** The titleHideTimerRef value. */
         titleHideTimerRef,
-        /** The timelineRef value. */
         timelineRef,
-        /** The scrubbingRef value. */
         scrubbingRef,
-        /** The scrubPointerIdRef value. */
         scrubPointerIdRef,
-        /** The scrubTargetRef value. */
         scrubTargetRef,
-        /** The lastScrubPreviewAtRef value. */
         lastScrubPreviewAtRef,
-        /** The volumeRef value. */
         volumeRef,
-        /** The pendingVolumePersistRef value. */
         pendingVolumePersistRef,
-        /** The volumePersistTimerRef value. */
         volumePersistTimerRef,
-        /** The openGenerationRef value. */
         openGenerationRef,
-        /** The sourceOpeningRef value. */
         sourceOpeningRef,
         /** Completion-aware native seek scheduling. */
         mpvSeekQueueRef,
-        /** The replayInFlightRef value. */
         replayInFlightRef,
-        /** The labelsRef value. */
         labelsRef,
-        /** The revealControlsRef value. */
         revealControlsRef,
-        /** The backend value. */
         backend,
-        /** The setBackend value. */
         setBackend,
-        /** The fallbackReason value. */
         fallbackReason,
-        /** The setFallbackReason value. */
         setFallbackReason,
-        /** The hardwareAccelerationDisabled value. */
         hardwareAccelerationDisabled,
-        /** The setHardwareAccelerationDisabled value. */
         setHardwareAccelerationDisabled,
-        /** The electronGpuAccelerationEnabled value. */
         electronGpuAccelerationEnabled,
-        /** The setElectronGpuAccelerationEnabled value. */
         setElectronGpuAccelerationEnabled,
-        /** The mpvRenderMode value. */
         mpvRenderMode,
-        /** The setMpvRenderMode value. */
         setMpvRenderMode,
-        /** The playerState value. */
         playerState,
-        /** The setPlayerState value. */
         setPlayerState,
-        /** The source value. */
         source,
-        /** The setSource value. */
         setSource,
-        /** The sourceRevision value. */
         sourceRevision,
-        /** The setSourceRevision value. */
         setSourceRevision,
-        /** The hlsUrl value. */
         hlsUrl,
-        /** The setHlsUrl value. */
         setHlsUrl,
-        /** The error value. */
         error,
-        /** The setError value. */
         setError,
-        /** The loading value. */
         loading,
-        /** The setLoading value. */
         setLoading,
-        /** The sourcePanelOpen value. */
         sourcePanelOpen,
-        /** The setSourcePanelOpen value. */
         setSourcePanelOpen,
-        /** The initialRequestResolved value. */
         initialRequestResolved,
-        /** The setInitialRequestResolved value. */
         setInitialRequestResolved,
-        /** The requestedDirectory value. */
         requestedDirectory,
-        /** The setRequestedDirectory value. */
         setRequestedDirectory,
-        /** The lastBrowseDirectory value. */
         lastBrowseDirectory,
-        /** The setLastBrowseDirectory value. */
         setLastBrowseDirectory,
-        /** The fullScreen value. */
         fullScreen,
-        /** The setFullScreen value. */
         setFullScreen,
-        /** The pictureInPicture value. */
         pictureInPicture,
-        /** The setPictureInPicture value. */
         setPictureInPicture,
-        /** The pictureInPicturePointerInside value. */
         pictureInPicturePointerInside,
-        /** The setPictureInPicturePointerInside value. */
         setPictureInPicturePointerInside,
-        /** The hlsPanelOpen value. */
         hlsPanelOpen,
-        /** The setHlsPanelOpen value. */
         setHlsPanelOpen,
-        /** The controlsVisible value. */
         controlsVisible,
-        /** The setControlsVisible value. */
         setControlsVisible,
-        /** The titleVisible value. */
         titleVisible,
-        /** The setTitleVisible value. */
         setTitleVisible,
-        /** The scrubTime value. */
         scrubTime,
-        /** The setScrubTime value. */
         setScrubTime,
-        /** The hlsSeekRange value. */
         hlsSeekRange,
-        /** The setHlsSeekRange value. */
         setHlsSeekRange,
-        /** The followingLive value. */
         followingLive,
-        /** The setFollowingLive value. */
         setFollowingLive,
-        /** The volume value. */
         volume,
-        /** The setVolume value. */
         setVolume,
-        /** The localization value. */
         localization,
-        /** The setLocalization value. */
         setLocalization,
-        /** The preferences value. */
         preferences,
-        /** The setPreferences value. */
         setPreferences,
     };
 }

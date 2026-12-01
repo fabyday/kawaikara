@@ -154,7 +154,6 @@ export function PictureInPictureSizeControl({
     );
 }
 
-/** Performs the preset label operation. */
 function presetLabel(
     preset: Exclude<PictureInPictureSizePreset, 'custom'>,
     messages: PictureInPictureSizeControlMessages,

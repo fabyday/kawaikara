@@ -114,11 +114,8 @@ function enterUnifiedPictureInPicture(
     const existing = pageWindow.__kawaikaraUnifiedPictureInPicture;
     if (existing) {
         return {
-            /** The status value. */
             status: 'entered',
-            /** The video height value. */
             videoHeight: existing.video.videoHeight,
-            /** The video width value. */
             videoWidth: existing.video.videoWidth,
         };
     }
@@ -255,7 +252,6 @@ function enterUnifiedPictureInPicture(
     const video = videos[0];
     if (!video)
         return {
-            /** The status value. */
             status: 'no-video',
         };
     if (
@@ -263,7 +259,6 @@ function enterUnifiedPictureInPicture(
         !video.videoWidth
     ) {
         return {
-            /** The status value. */
             status: 'not-ready',
         };
     }
@@ -649,11 +644,8 @@ function enterUnifiedPictureInPicture(
     };
     video.controls = false;
     return {
-        /** The status value. */
         status: 'entered',
-        /** The video height value. */
         videoHeight: video.videoHeight,
-        /** The video width value. */
         videoWidth: video.videoWidth,
     };
 }
@@ -670,7 +662,6 @@ function refreshUnifiedPictureInPictureVideo(): UnifiedPictureInPicturePageResul
     const state = pageWindow.__kawaikaraUnifiedPictureInPicture;
     if (!state)
         return {
-            /** The status value. */
             status: 'missing',
         };
     const videos: HTMLVideoElement[] = [];
@@ -716,18 +707,14 @@ function refreshUnifiedPictureInPictureVideo(): UnifiedPictureInPicturePageResul
         !video.videoWidth
     ) {
         return {
-            /** The status value. */
             status: 'not-ready',
         };
     }
     if (video === state.video && !state.layoutReleased) {
         state.synchronizeVideoPath();
         return {
-            /** The status value. */
             status: 'unchanged',
-            /** The video height value. */
             videoHeight: video.videoHeight,
-            /** The video width value. */
             videoWidth: video.videoWidth,
         };
     }
@@ -825,11 +812,8 @@ function refreshUnifiedPictureInPictureVideo(): UnifiedPictureInPicturePageResul
     video.addEventListener('resize', state.reportVideoSize);
     state.renderPlaybackButton();
     return {
-        /** The status value. */
         status: 'refreshed',
-        /** The video height value. */
         videoHeight: video.videoHeight,
-        /** The video width value. */
         videoWidth: video.videoWidth,
     };
 }
@@ -875,7 +859,6 @@ function enterUnifiedPictureInPictureHost(
     };
     if (pageWindow.__kawaikaraUnifiedPictureInPictureHost) {
         return {
-            /** The status value. */
             status: 'entered',
         };
     }
@@ -906,7 +889,6 @@ function enterUnifiedPictureInPictureHost(
         }) ?? candidates[0];
     if (!target)
         return {
-            /** The status value. */
             status: 'no-frame',
         };
 
@@ -970,7 +952,6 @@ function enterUnifiedPictureInPictureHost(
     document.head.append(style);
     pageWindow.__kawaikaraUnifiedPictureInPictureHost = { elements, style };
     return {
-        /** The status value. */
         status: 'entered',
     };
 }
@@ -995,7 +976,6 @@ export function createEnterUnifiedPictureInPictureHostScript(
     childFrameUrl: string,
 ): string {
     return serializePageInjectionWithOptions(enterUnifiedPictureInPictureHost, {
-        /** The child frame URL value. */
         childFrameUrl,
     });
 }

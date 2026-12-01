@@ -1,3 +1,4 @@
+import { isStringArray, isRecord } from '../../../Common/Validation';
 import type { AppUpdater, VerifyUpdateCodeSignature } from 'electron-updater';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
@@ -238,9 +239,7 @@ function parseSignatureInspection(value: string): WindowsSignatureInspection {
     if (!isRecord(parsed))
         throw new Error('Invalid Windows signature inspection result.');
     return {
-        /** The current application signature value. */
         current: parseAuthenticodeIdentity(parsed.current),
-        /** The update installer signature value. */
         update: parseAuthenticodeIdentity(parsed.update),
     };
 }
@@ -249,30 +248,23 @@ function parseSignatureInspection(value: string): WindowsSignatureInspection {
 function parseAuthenticodeIdentity(
     value: unknown,
 ): WindowsAuthenticodeIdentity {
+    const message = 'Invalid Windows Authenticode identity.';
+    if (!isRecord(value)) throw new Error(message);
+    if (typeof value.path !== 'string' || typeof value.status !== 'string')
+        throw new Error(message);
     if (
-        !isRecord(value) ||
-        typeof value.path !== 'string' ||
-        typeof value.status !== 'string' ||
         typeof value.thumbprint !== 'string' ||
-        typeof value.subject !== 'string' ||
-        typeof value.chainValid !== 'boolean' ||
-        !Array.isArray(value.chainStatus) ||
-        !value.chainStatus.every((status) => typeof status === 'string')
-    ) {
-        throw new Error('Invalid Windows Authenticode identity.');
-    }
+        typeof value.subject !== 'string'
+    )
+        throw new Error(message);
+    if (typeof value.chainValid !== 'boolean') throw new Error(message);
+    if (!isStringArray(value.chainStatus)) throw new Error(message);
     return {
-        /** The path value. */
         path: value.path,
-        /** The status value. */
         status: value.status,
-        /** The thumbprint value. */
         thumbprint: value.thumbprint,
-        /** The subject value. */
         subject: value.subject,
-        /** The chain valid value. */
         chainValid: value.chainValid,
-        /** The chain status value. */
         chainStatus: value.chainStatus,
     };
 }
@@ -322,9 +314,4 @@ function normalizeDistinguishedName(value: string): string {
 /** Normalizes an inspected Windows path without resolving through a shell. */
 function normalizeWindowsPath(value: string): string {
     return path.win32.normalize(value).toUpperCase();
-}
-
-/** Determines whether a value is a plain record. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

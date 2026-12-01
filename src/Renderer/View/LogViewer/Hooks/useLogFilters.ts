@@ -124,21 +124,13 @@ export function useLogFilters({
     );
 
     return {
-        /** The sourceOptions value. */
         sourceOptions,
-        /** The levelOptions value. */
         levelOptions,
-        /** The selectedLevels value. */
         selectedLevels,
-        /** The selectedSources value. */
         selectedSources,
-        /** The visibleEntries value. */
         visibleEntries,
-        /** The visibleGroups value. */
         visibleGroups,
-        /** The selectedFiles value. */
         selectedFiles,
-        /** The selectedReferences value. */
         selectedReferences,
     };
 }

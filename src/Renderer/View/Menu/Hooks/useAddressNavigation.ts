@@ -137,15 +137,10 @@ export function useAddressNavigation({
     };
 
     return {
-        /** The openAddressValue value. */
         openAddressValue,
-        /** The openAddress value. */
         openAddress,
-        /** The copyAddress value. */
         copyAddress,
-        /** The navigateAddressHistory value. */
         navigateAddressHistory,
-        /** The chooseAddressSuggestion value. */
         chooseAddressSuggestion,
     };
 }

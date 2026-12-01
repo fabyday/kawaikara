@@ -34,11 +34,8 @@ export function preInitializeApplication(): PreInitializedApplication {
     configureGraphics(preferenceFilePath, applicationLog);
     registerProtocolClient();
     return {
-        /** The application log value. */
         applicationLog,
-        /** The logging value. */
         logging,
-        /** The preference file path value. */
         preferenceFilePath,
     };
 }

@@ -1,3 +1,7 @@
+import {
+    isObject,
+    isPositiveFiniteNumber,
+} from '../../../../Common/Validation';
 import { PIP_VIDEO_SIZE_MESSAGE } from './PictureInPictureConstants';
 
 /** Parses a trusted in-page video-size notification into an aspect ratio. */
@@ -13,15 +17,14 @@ export function parseVideoSizeMessage(message: string): number | undefined {
 
 /** Read page lifecycle status without trusting untyped remote values. */
 export function readPageResultStatus(value: unknown): string | undefined {
-    if (!value || typeof value !== 'object' || !('status' in value))
-        return undefined;
+    if (!isObject(value) || !('status' in value)) return undefined;
     return typeof value.status === 'string' ? value.status : undefined;
 }
 
 /** Reads an aspect ratio from a page-script result. */
 export function readVideoAspectRatio(value: unknown): number | undefined {
-    if (!value || typeof value !== 'object') return undefined;
-    const candidate = value as { videoHeight?: unknown; videoWidth?: unknown };
+    if (!isObject(value)) return undefined;
+    const candidate = value;
     return createVideoAspectRatio(
         Number(candidate.videoWidth),
         Number(candidate.videoHeight),
@@ -33,12 +36,7 @@ function createVideoAspectRatio(
     width: number,
     height: number,
 ): number | undefined {
-    if (
-        !Number.isFinite(width) ||
-        !Number.isFinite(height) ||
-        width <= 0 ||
-        height <= 0
-    ) {
+    if (!isPositiveFiniteNumber(width) || !isPositiveFiniteNumber(height)) {
         return undefined;
     }
     const aspectRatio = width / height;

@@ -23,7 +23,14 @@ import {
     VIDEO_SCRUB_PREVIEW_INTERVAL_MS,
 } from './Playback/PlayerDefaults';
 import { finiteSeekRange } from './Playback/SeekRange';
-import { getMpvErrorMessage, getStreamLabel, isHttpUrl } from './Presentation';
+import {
+    getMpvErrorMessage,
+    getStreamLabel,
+    isHttpUrl,
+    getVideoBackendLabel,
+    getVideoBackendWarning,
+    getTimelineProgress,
+} from './Presentation';
 import { PlayerSource } from './Types';
 import { VideoBrowser } from './VideoBrowser';
 import { VideoControls } from './VideoControls';
@@ -88,22 +95,12 @@ export function VideoView() {
         : finiteSeekRange(playerState.duration);
     const hasTimeline = timelineRange !== undefined;
     const displayedTime = scrubTime ?? playerState.time;
-    const timelineProgress =
-        isHls && followingLive
-            ? 100
-            : timelineRange
-              ? Math.min(
-                    100,
-                    Math.max(
-                        0,
-                        ((displayedTime - timelineRange.start) /
-                            (timelineRange.end - timelineRange.start)) *
-                            100,
-                    ),
-                )
-              : isHls
-                ? 100
-                : 0;
+    const timelineProgress = getTimelineProgress(
+        timelineRange,
+        displayedTime,
+        isHls,
+        followingLive,
+    );
     const behindLiveEdge = Boolean(isHls && !followingLive);
 
     useEffect(() => clearMpvStateUiTimer, [clearMpvStateUiTimer]);
@@ -316,26 +313,16 @@ export function VideoView() {
                 sourcePanelOpen &&
                 !pictureInPicture ? (
                     <VideoBrowser
-                        backendLabel={
-                            backend === 'libmpv'
-                                ? 'libmpv'
-                                : backend === 'chromium'
-                                  ? labels.chromiumFallback
-                                  : labels.detectingBackend
-                        }
-                        backendWarning={
-                            !electronGpuAccelerationEnabled
-                                ? labels.captureCompatibleRenderingWarning
-                                : hardwareAccelerationDisabled
-                                  ? labels.softwareRenderingWarning
-                                  : backend === 'chromium'
-                                    ? fallbackReason === 'intel-mac'
-                                        ? labels.intelMacFallback
-                                        : fallbackReason === 'native-error'
-                                          ? labels.nativeErrorFallback
-                                          : labels.nativeUnavailableFallback
-                                    : undefined
-                        }
+                        backendLabel={getVideoBackendLabel(backend, labels)}
+                        backendWarning={getVideoBackendWarning(
+                            {
+                                backend,
+                                electronGpuAccelerationEnabled,
+                                hardwareAccelerationDisabled,
+                                fallbackReason,
+                            },
+                            labels,
+                        )}
                         canClose={Boolean(source)}
                         initialDirectory={requestedDirectory}
                         labels={localization.videoBrowser}

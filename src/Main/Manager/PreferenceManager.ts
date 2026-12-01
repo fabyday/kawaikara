@@ -1,3 +1,4 @@
+import { isRecord } from '../../Common/Validation';
 import path from 'node:path';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { PreferencePatch, PreferenceState } from '../../Common/IPC';
@@ -46,10 +47,8 @@ export class PreferenceManager {
             appWindowLastPosition: this.state.appWindowLastPosition
                 ? { ...this.state.appWindowLastPosition }
                 : undefined,
-            /** The picture in picture placement value. */
             pictureInPicturePlacement: {
                 ...this.state.pictureInPicturePlacement,
-                /** The monitor value. */
                 monitor: { ...this.state.pictureInPicturePlacement.monitor },
                 ...(this.state.pictureInPicturePlacement.lastPlacement
                     ? {
@@ -60,23 +59,16 @@ export class PreferenceManager {
                       }
                     : {}),
             },
-            /** The picture in picture size value. */
             pictureInPictureSize: { ...this.state.pictureInPictureSize },
-            /** The picture in picture portrait size value. */
             pictureInPicturePortraitSize: {
                 ...this.state.pictureInPicturePortraitSize,
             },
-            /** The plugin locales value. */
             pluginLocales: { ...this.state.pluginLocales },
-            /** The site locales value. */
             siteLocales: { ...this.state.siteLocales },
-            /** The browser profiles value. */
             browserProfiles: this.state.browserProfiles.map((profile) => ({
                 ...profile,
             })),
-            /** The site browser profiles value. */
             siteBrowserProfiles: { ...this.state.siteBrowserProfiles },
-            /** The provider settings value. */
             providerSettings: Object.fromEntries(
                 Object.entries(this.state.providerSettings).map(
                     ([providerId, settings]) => [
@@ -92,18 +84,15 @@ export class PreferenceManager {
                     ],
                 ),
             ),
-            /** The menu category order value. */
             menuCategoryOrder: [...this.state.menuCategoryOrder],
-            /** The menu site order value. */
             menuSiteOrder: [...this.state.menuSiteOrder],
-            /** The shortcuts value. */
             shortcuts: { ...this.state.shortcuts },
         };
     }
 
     /** Updates the operation. */
     async update(patch: unknown): Promise<PreferenceState> {
-        if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+        if (!isRecord(patch)) {
             throw new TypeError('Preference update must be an object.');
         }
         this.state = mergeValidatedPreferences({

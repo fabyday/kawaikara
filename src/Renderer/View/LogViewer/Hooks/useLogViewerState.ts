@@ -98,111 +98,58 @@ export function useLogViewerState() {
     );
 
     return {
-        /** The repository value. */
         repository,
-        /** The setRepository value. */
         setRepository,
-        /** The groups value. */
         groups,
-        /** The setGroups value. */
         setGroups,
-        /** The selectedGroupId value. */
         selectedGroupId,
-        /** The setSelectedGroupId value. */
         setSelectedGroupId,
-        /** The groupQuery value. */
         groupQuery,
-        /** The setGroupQuery value. */
         setGroupQuery,
-        /** The files value. */
         files,
-        /** The setFiles value. */
         setFiles,
-        /** The activeFile value. */
         activeFile,
-        /** The setActiveFile value. */
         setActiveFile,
-        /** The selectedFileNames value. */
         selectedFileNames,
-        /** The setSelectedFileNames value. */
         setSelectedFileNames,
-        /** The document value. */
         document,
-        /** The setDocument value. */
         setDocument,
-        /** The query value. */
         query,
-        /** The setQuery value. */
         setQuery,
-        /** The excludedLevels value. */
         excludedLevels,
-        /** The setExcludedLevels value. */
         setExcludedLevels,
-        /** The excludedSources value. */
         excludedSources,
-        /** The setExcludedSources value. */
         setExcludedSources,
-        /** The timestampMode value. */
         timestampMode,
-        /** The setTimestampMode value. */
         setTimestampMode,
-        /** The columnWidths value. */
         columnWidths,
-        /** The setColumnWidths value. */
         setColumnWidths,
-        /** The contextMenu value. */
         contextMenu,
-        /** The setContextMenu value. */
         setContextMenu,
-        /** The importSelection value. */
         importSelection,
-        /** The setImportSelection value. */
         setImportSelection,
-        /** The importing value. */
         importing,
-        /** The setImporting value. */
         setImporting,
-        /** The deleteReferences value. */
         deleteReferences,
-        /** The setDeleteReferences value. */
         setDeleteReferences,
-        /** The deleting value. */
         deleting,
-        /** The setDeleting value. */
         setDeleting,
-        /** The notice value. */
         notice,
-        /** The setNotice value. */
         setNotice,
-        /** The loading value. */
         loading,
-        /** The setLoading value. */
         setLoading,
-        /** The error value. */
         error,
-        /** The setError value. */
         setError,
-        /** The scrollRef value. */
         scrollRef,
-        /** The fileListRef value. */
         fileListRef,
-        /** The logEntriesRef value. */
         logEntriesRef,
-        /** The selectionAnchorRef value. */
         selectionAnchorRef,
-        /** The followLatestRef value. */
         followLatestRef,
-        /** The readSequenceRef value. */
         readSequenceRef,
-        /** The listSequenceRef value. */
         listSequenceRef,
-        /** The groupSequenceRef value. */
         groupSequenceRef,
-        /** The resizeCleanupRef value. */
         resizeCleanupRef,
-        /** The importSelectionRef value. */
         importSelectionRef,
-        /** The activeFileIsCurrent value. */
         activeFileIsCurrent,
     };
 }

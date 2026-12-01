@@ -30,13 +30,7 @@ export function resolvePictureInPictureAlignment(
                 mode: 'current',
             },
             /** Quadrant maps directly to a corner. */
-            position: top
-                ? left
-                    ? 'top-left'
-                    : 'top-right'
-                : left
-                  ? 'bottom-left'
-                  : 'bottom-right',
+            position: `${top ? 'top' : 'bottom'}-${left ? 'left' : 'right'}`,
         },
     );
 }

@@ -1,5 +1,13 @@
 import type { VideoMessages } from '../Common/IPC';
 
+const DROP_TITLE_FIELDS = {
+    hidden: 'dropVideo',
+    dragging: 'dropVideo',
+    opening: 'dropVideoOpening',
+    failed: 'dropVideoFailed',
+    ambiguous: 'dropSelectionRequired',
+} as const;
+
 /** App-owned drop feedback, isolated from each Provider's page styles. */
 export function createVideoDropOverlay() {
     let host: HTMLElement | undefined;
@@ -53,15 +61,8 @@ export function createVideoDropOverlay() {
         host.toggleAttribute('data-visible', state !== 'hidden');
         host.toggleAttribute('data-failed', state === 'failed');
         host.setAttribute('aria-hidden', String(state === 'hidden'));
-        title.textContent = labels
-            ? state === 'ambiguous'
-                ? labels.dropSelectionRequired
-                : state === 'failed'
-                  ? labels.dropVideoFailed
-                  : state === 'opening'
-                    ? labels.dropVideoOpening
-                    : labels.dropVideo
-            : '';
+        title.textContent =
+            labels?.[DROP_TITLE_FIELDS[state] ?? 'dropVideo'] ?? '';
         hint.textContent =
             labels && state === 'dragging' ? labels.dropVideoHint : '';
     };

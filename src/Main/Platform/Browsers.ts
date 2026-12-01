@@ -9,11 +9,8 @@ import { selectPlatform } from './Runtime';
 export type BrowserId = 'chrome' | 'firefox';
 /** Stores the native value. */
 const native = selectPlatform({
-    /** The darwin value. */
     darwin,
-    /** The win32 value. */
     win32: windows,
-    /** The linux value. */
     linux,
 });
 /** Public browser choice without native executable or profile paths. */

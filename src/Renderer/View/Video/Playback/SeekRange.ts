@@ -28,9 +28,7 @@ export function clampSeekableVideoTime(
 export function finiteSeekRange(duration: number): VideoSeekRange | undefined {
     return Number.isFinite(duration) && duration > 0
         ? {
-              /** The start value. */
               start: 0,
-              /** The end value. */
               end: duration,
           }
         : undefined;
@@ -51,9 +49,7 @@ export function readVideoSeekRange(
             : seekableEnd;
     return Number.isFinite(start) && Number.isFinite(end) && end > start
         ? {
-              /** The start value. */
               start,
-              /** The end value. */
               end,
           }
         : undefined;

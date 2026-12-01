@@ -1,5 +1,6 @@
 import {
     hasNativeKeyboardModifiers,
+    isInitialKeyDown,
     isPlainSpaceInput,
 } from '../../../../Common/KeyboardInput';
 import type { UnifiedPictureInPictureState } from './PictureInPictureRuntime';
@@ -11,6 +12,13 @@ import {
     PIP_RETURN_BUTTON_BOUNDS,
     PIP_PLAYBACK_BUTTON_SIZE,
 } from './PictureInPictureConstants';
+
+const POINTER_EVENTS = new Set([
+    'mouseDown',
+    'mouseMove',
+    'mouseUp',
+    'mouseLeave',
+]);
 
 /** Semantic operations requested by native pointer input. */
 export interface PictureInPicturePointerActions {
@@ -39,14 +47,7 @@ export function handlePictureInPicturePointerInput(
     actions: PictureInPicturePointerActions,
 ): void {
     if (state.closing || state.pipWindow.isDestroyed()) return;
-    if (
-        input.type !== 'mouseDown' &&
-        input.type !== 'mouseMove' &&
-        input.type !== 'mouseUp' &&
-        input.type !== 'mouseLeave'
-    ) {
-        return;
-    }
+    if (!POINTER_EVENTS.has(input.type)) return;
 
     const mouseInput = input as Electron.MouseInputEvent;
     // Hover and drag must use the same WebContents-wide input surface. A
@@ -147,9 +148,7 @@ export function createPictureInPictureInputListener(
             return;
         }
         if (
-            input.type === 'keyDown' &&
-            !input.isAutoRepeat &&
-            !input.isComposing &&
+            isInitialKeyDown(input) &&
             !hasNativeKeyboardModifiers(input) &&
             input.key.toLowerCase() === 'escape'
         ) {

@@ -62,12 +62,15 @@ export function PictureInPicturePlacementControl({
     value,
     onChange,
 }: PictureInPicturePlacementControlProps) {
-    const monitorValue =
-        value.monitor.mode === 'display' && value.monitor.displayId
-            ? displays.some((display) => display.id === value.monitor.displayId)
-                ? `display:${value.monitor.displayId}`
-                : 'current'
-            : value.monitor.mode;
+    let monitorValue: string = value.monitor.mode;
+    if (value.monitor.mode === 'display' && value.monitor.displayId) {
+        const available = displays.some(
+            (display) => display.id === value.monitor.displayId,
+        );
+        monitorValue = available
+            ? `display:${value.monitor.displayId}`
+            : 'current';
+    }
     const monitorOptions = [
         { label: messages.currentDisplay, value: 'current' },
         { label: messages.lastPosition, value: 'last-position' },
@@ -135,7 +138,6 @@ export function PictureInPicturePlacementControl({
     );
 }
 
-/** Performs the position options operation. */
 function positionOptions(
     messages: PictureInPicturePlacementControlMessages,
 ): Array<{
@@ -146,33 +148,24 @@ function positionOptions(
 }> {
     return [
         {
-            /** The label value. */
             label: messages.topLeft,
-            /** The value value. */
             value: 'top-left',
         },
         {
-            /** The label value. */
             label: messages.topRight,
-            /** The value value. */
             value: 'top-right',
         },
         {
-            /** The label value. */
             label: messages.bottomLeft,
-            /** The value value. */
             value: 'bottom-left',
         },
         {
-            /** The label value. */
             label: messages.bottomRight,
-            /** The value value. */
             value: 'bottom-right',
         },
     ];
 }
 
-/** Performs the display label operation. */
 function displayLabel(
     display: DisplayInfo,
     index: number,

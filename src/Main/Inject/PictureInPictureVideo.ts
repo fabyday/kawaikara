@@ -53,9 +53,7 @@ function findPictureInPictureVideo(): PageVideoCandidate {
     visit(document);
     if (videos.length === 0)
         return {
-            /** The status value. */
             status: 'no-video',
-            /** The score value. */
             score: 0,
         };
 
@@ -63,23 +61,17 @@ function findPictureInPictureVideo(): PageVideoCandidate {
     const video = videos[0];
     if (!video)
         return {
-            /** The status value. */
             status: 'no-video',
-            /** The score value. */
             score: 0,
         };
     return {
-        /** The status value. */
         status:
             video.readyState === HTMLMediaElement.HAVE_NOTHING ||
             !video.videoWidth
                 ? 'not-ready'
                 : 'ready',
-        /** The score value. */
         score: score(video),
-        /** The video height value. */
         videoHeight: video.videoHeight,
-        /** The video width value. */
         videoWidth: video.videoWidth,
     };
 }

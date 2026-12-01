@@ -7,6 +7,8 @@ import {
     type ReactNode,
 } from 'react';
 
+const DECIMAL_PRECISION_PATTERN = /^(?:\d+)(?:\.(\d+))?(?:e-?(\d+))?$/i;
+
 /** Describes the number input props contract. */
 export interface NumberInputProps
     extends Omit<
@@ -263,10 +265,9 @@ function normalizeNumber(
         : fallback;
 }
 
-/** Performs the decimal places operation. */
 function decimalPlaces(value: number): number {
     const [, fraction = '', exponent = '0'] =
-        String(value).match(/^(?:\d+)(?:\.(\d+))?(?:e-?(\d+))?$/i) ?? [];
+        String(value).match(DECIMAL_PRECISION_PATTERN) ?? [];
     return Math.max(fraction.length, Number(exponent) || 0);
 }
 

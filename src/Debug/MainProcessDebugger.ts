@@ -62,13 +62,9 @@ export class MainProcessDebugger {
             enabled: this.enabled,
             /** Whether the active option is enabled. */
             active: Boolean(url),
-            /** The address value. */
             address: INSPECTOR_ADDRESS,
-            /** The port value. */
             port: readInspectorPort(url) ?? this.port,
-            /** The URL value. */
             url,
-            /** The error value. */
             error: this.error,
         };
     }
@@ -121,7 +117,6 @@ function readInspectorPort(url: string | undefined): number | undefined {
     }
 }
 
-/** Performs the to error message operation. */
 function toErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }

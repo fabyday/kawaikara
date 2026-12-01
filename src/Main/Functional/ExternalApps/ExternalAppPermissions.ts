@@ -1,5 +1,15 @@
-import { isProviderIdentifier } from '../../../Common/TextValidation';
-import { createHash, randomUUID } from 'node:crypto';
+import { externalAppFingerprint } from './ExternalAppDescriptor';
+export {
+    validateExternalAppDescriptor,
+    externalAppFingerprint,
+} from './ExternalAppDescriptor';
+const PERMISSION_CHOICES: ReadonlySet<unknown> = new Set([
+    'deny',
+    'once',
+    'always',
+]);
+import { isRecord, isObject, isStringArray } from '../../../Common/Validation';
+import { randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExternalAppDescriptor } from '@kawaikara/site-api';
@@ -10,82 +20,6 @@ import type {
     ExternalAppRegistration,
     ExternalAppSettingsState,
 } from '../../../Common/ExternalApps';
-
-/**
- * Validates and snapshots app declarations before displaying or persisting their authority.
- * @param value - App-owned data descriptor; executable adapter code is not loaded here.
- * @returns A detached declaration with unique bounded identities and exact HTTPS scopes.
- * @throws Unsupported schema/host operations, wildcard origins and undeclared action requirements.
- */
-export function validateExternalAppDescriptor(
-    value: ExternalAppDescriptor,
-): ExternalAppDescriptor {
-    const descriptor = structuredClone(value);
-    /** Accepts bounded stable identifiers, never executable paths or arbitrary code. */
-    const identifier = (id: unknown) =>
-        typeof id === 'string' && isProviderIdentifier(id);
-    if (
-        descriptor.schemaVersion !== 1 ||
-        !identifier(descriptor.id) ||
-        typeof descriptor.name !== 'string' ||
-        !descriptor.name ||
-        descriptor.name.length > 200 ||
-        !identifier(descriptor.revision) ||
-        !Array.isArray(descriptor.permissions) ||
-        !Array.isArray(descriptor.actions) ||
-        descriptor.permissions.length > 64 ||
-        descriptor.actions.length > 128
-    )
-        throw new Error('Invalid external app descriptor.');
-    const permissions = new Set<string>();
-    for (const permission of descriptor.permissions) {
-        if (
-            !identifier(permission.id) ||
-            permissions.has(permission.id) ||
-            !['resource.url', 'cookies.read'].includes(permission.kind) ||
-            !Array.isArray(permission.origins) ||
-            !permission.origins.length ||
-            permission.origins.length > 64
-        )
-            throw new Error('Invalid external app permission.');
-        for (const origin of permission.origins) {
-            const url = new URL(origin);
-            if (
-                url.protocol !== 'https:' ||
-                url.hostname.includes('*') ||
-                url.origin !== origin ||
-                url.username ||
-                url.password ||
-                url.port
-            )
-                throw new Error(
-                    'External app permissions require exact HTTPS origins.',
-                );
-        }
-        permissions.add(permission.id);
-    }
-    const actions = new Set<string>();
-    for (const action of descriptor.actions) {
-        if (
-            !identifier(action.id) ||
-            actions.has(action.id) ||
-            !Array.isArray(action.permissions) ||
-            action.permissions.some((id: string) => !permissions.has(id))
-        )
-            throw new Error('Invalid external app action.');
-        actions.add(action.id);
-    }
-    return descriptor;
-}
-
-/** Binds grants to the complete declaration, including optional permissions and action requirements. */
-export function externalAppFingerprint(
-    descriptor: ExternalAppDescriptor,
-): string {
-    return createHash('sha256')
-        .update(JSON.stringify(descriptor))
-        .digest('hex');
-}
 
 /** Internal prompt result; undefined is cancellation, while an empty grant list is explicit approval. */
 interface ExternalAppDecision {
@@ -157,38 +91,24 @@ export class ExternalAppPermissions {
             );
             if (!Array.isArray(value)) return;
             for (const record of value) {
+                if (!isObject(record) || typeof record.appId !== 'string')
+                    continue;
                 if (
-                    record &&
-                    typeof record.appId === 'string' &&
-                    typeof record.name === 'string' &&
-                    typeof record.fingerprint === 'string' &&
-                    Array.isArray(record.grants) &&
-                    record.grants.every((id: unknown) => typeof id === 'string')
+                    typeof record.name !== 'string' ||
+                    typeof record.fingerprint !== 'string'
                 )
-                    this.registrations.set(record.appId, {
-                        ...record,
-                        providers: Array.isArray(record.providers)
-                            ? record.providers.filter(
-                                  (grant: ExternalAppProviderGrant) =>
-                                      grant &&
-                                      typeof grant.providerId === 'string' &&
-                                      typeof grant.enabled === 'boolean' &&
-                                      Array.isArray(grant.grants) &&
-                                      grant.grants.every(
-                                          (id) => typeof id === 'string',
-                                      ) &&
-                                      grant.cookies &&
-                                      typeof grant.cookies === 'object' &&
-                                      !Array.isArray(grant.cookies) &&
-                                      Object.values(grant.cookies).every(
-                                          (mode) =>
-                                              ['ask', 'allow', 'deny'].includes(
-                                                  mode,
-                                              ),
-                                      ),
-                              )
-                            : [],
-                    });
+                    continue;
+                if (!isStringArray(record.grants)) continue;
+                this.registrations.set(record.appId, {
+                    ...record,
+                    appId: record.appId,
+                    name: record.name,
+                    fingerprint: record.fingerprint,
+                    grants: record.grants,
+                    providers: Array.isArray(record.providers)
+                        ? record.providers.filter(isStoredProviderGrant)
+                        : [],
+                });
             }
         } catch (error) {
             if (
@@ -505,14 +425,7 @@ export class ExternalAppPermissions {
                                       )
                                       .map((item) => [
                                           item.id,
-                                          decision.choices?.[item.id] ===
-                                          'always'
-                                              ? 'allow'
-                                              : decision.grants.includes(
-                                                      item.id,
-                                                  )
-                                                ? 'ask'
-                                                : 'deny',
+                                          cookieDecisionMode(item.id, decision),
                                       ]),
                               ),
                           }
@@ -538,7 +451,9 @@ export class ExternalAppPermissions {
                     providers: providerGrant
                         ? [
                               ...(latest?.providers ?? []).filter(
-                                  (item) => item.providerId !== provider!.id,
+                                  (item) =>
+                                      item.providerId !==
+                                      providerGrant.providerId,
                               ),
                               providerGrant,
                           ]
@@ -572,30 +487,33 @@ export class ExternalAppPermissions {
     }
     /** Validates per-permission choices before resolving a registration prompt. */
     decideChoices(id: string, value: unknown): void {
+        const pending = this.pending;
         if (
-            !value ||
-            typeof value !== 'object' ||
-            Array.isArray(value) ||
+            !isRecord(value) ||
             Object.values(value).some(
-                (choice) => !['deny', 'once', 'always'].includes(choice),
+                (choice) => !PERMISSION_CHOICES.has(choice),
             )
         )
             throw new Error('Invalid external app permission choices.');
         const choices =
             value as import('../../../Common/ExternalApps').ExternalAppPermissionChoices;
         if (
-            !this.pending ||
-            this.pending.approval.id !== id ||
-            this.pending.approval.cookiePermission ||
+            !pending ||
+            pending.approval.id !== id ||
+            pending.approval.cookiePermission
+        ) {
+            throw new Error('Invalid external app approval.');
+        }
+        if (
             Object.keys(choices).some(
                 (key) =>
-                    !this.pending!.approval.descriptor.permissions.some(
+                    !pending.approval.descriptor.permissions.some(
                         (p) => p.id === key,
                     ),
             )
         )
             throw new Error('Invalid external app approval.');
-        this.pending.resolve({
+        pending.resolve({
             grants: Object.keys(choices).filter(
                 (key) => choices[key] !== 'deny',
             ),
@@ -615,27 +533,26 @@ export class ExternalAppPermissions {
         grants: readonly string[] | undefined,
         remember = false,
     ): void {
-        if (!this.pending || this.pending.approval.id !== id)
+        const pending = this.pending;
+        if (!pending || pending.approval.id !== id)
             throw new Error('External app approval expired.');
         if (
             grants &&
             (!Array.isArray(grants) ||
                 grants.some(
                     (grant) =>
-                        !this.pending!.approval.descriptor.permissions.some(
+                        !pending.approval.descriptor.permissions.some(
                             (permission) => permission.id === grant,
                         ),
                 ))
         )
             throw new Error('Undeclared external app permission.');
         if (
-            this.pending.approval.cookiePermission &&
-            grants?.some(
-                (grant) => grant !== this.pending!.approval.cookiePermission,
-            )
+            pending.approval.cookiePermission &&
+            grants?.some((grant) => grant !== pending.approval.cookiePermission)
         )
             throw new Error('Invalid cookie permission decision.');
-        this.pending.resolve(
+        pending.resolve(
             grants ? { grants: [...new Set(grants)], remember } : undefined,
         );
     }
@@ -676,13 +593,7 @@ function isProviderGrantAllowed(
         typeof grant.enabled !== 'boolean'
     )
         return false;
-    if (
-        !Array.isArray(grant.grants) ||
-        !grant.cookies ||
-        typeof grant.cookies !== 'object' ||
-        Array.isArray(grant.cookies)
-    )
-        return false;
+    if (!Array.isArray(grant.grants) || !isRecord(grant.cookies)) return false;
     const hasDeclaredResources = grant.grants.every((id) =>
         descriptor.permissions.some(
             (permission) =>
@@ -699,3 +610,22 @@ function isProviderGrantAllowed(
     );
     return hasDeclaredResources && hasValidCookiePolicies;
 }
+
+function cookieDecisionMode(
+    permissionId: string,
+    decision: ExternalAppDecision,
+): 'allow' | 'ask' | 'deny' {
+    if (decision.choices?.[permissionId] === 'always') return 'allow';
+    return decision.grants.includes(permissionId) ? 'ask' : 'deny';
+}
+
+function isStoredProviderGrant(
+    value: unknown,
+): value is ExternalAppProviderGrant {
+    if (!isObject(value) || typeof value.providerId !== 'string') return false;
+    if (typeof value.enabled !== 'boolean' || !isStringArray(value.grants))
+        return false;
+    if (!isRecord(value.cookies)) return false;
+    return Object.values(value.cookies).every((mode) => COOKIE_MODES.has(mode));
+}
+const COOKIE_MODES: ReadonlySet<unknown> = new Set(['ask', 'allow', 'deny']);

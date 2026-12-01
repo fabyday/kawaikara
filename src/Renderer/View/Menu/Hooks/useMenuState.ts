@@ -112,147 +112,81 @@ export function useMenuState() {
     const reduceMotion = useReducedMotion();
 
     return {
-        /** The sites value. */
         sites,
-        /** The setSites value. */
         setSites,
-        /** The preferences value. */
         preferences,
-        /** The setPreferences value. */
         setPreferences,
-        /** The localization value. */
         localization,
-        /** The setLocalization value. */
         setLocalization,
-        /** The view value. */
         view,
-        /** The setView value. */
         setView,
-        /** The selectedId value. */
         selectedId,
-        /** The setSelectedId value. */
         setSelectedId,
-        /** The error value. */
         error,
-        /** The setError value. */
         setError,
-        /** The pipMode value. */
         pipMode,
-        /** The setPipMode value. */
         setPipMode,
-        /** The pipLoading value. */
         pipLoading,
-        /** The setPipLoading value. */
         setPipLoading,
-        /** The pipFailureKey value. */
         pipFailureKey,
-        /** The setPipFailureKey value. */
         setPipFailureKey,
-        /** The menuVisible value. */
         menuVisible,
-        /** The setMenuVisible value. */
         setMenuVisible,
-        /** The skipMenuEntryAnimation value. */
         skipMenuEntryAnimation,
-        /** The setSkipMenuEntryAnimation value. */
         setSkipMenuEntryAnimation,
-        /** The menuEntrySequence value. */
         menuEntrySequence,
-        /** The setMenuEntrySequence value. */
         setMenuEntrySequence,
-        /** The shortcutTargetCategory value. */
         shortcutTargetCategory,
-        /** The setShortcutTargetCategory value. */
         setShortcutTargetCategory,
         /** The current ten-site Kawai Shortcut page. */
         kawaiShortcutPage,
         /** Updates the current ten-site Kawai Shortcut page. */
         setKawaiShortcutPage,
-        /** The sitePanelRefreshKey value. */
         sitePanelRefreshKey,
-        /** The setSitePanelRefreshKey value. */
         setSitePanelRefreshKey,
-        /** The address value. */
         address,
-        /** The setAddress value. */
         setAddress,
-        /** The addressFocused value. */
         addressFocused,
-        /** The setAddressFocused value. */
         setAddressFocused,
-        /** The addressError value. */
         addressError,
-        /** The setAddressError value. */
         setAddressError,
-        /** The addressFailureKey value. */
         addressFailureKey,
-        /** The setAddressFailureKey value. */
         setAddressFailureKey,
-        /** The addressLoading value. */
         addressLoading,
-        /** The setAddressLoading value. */
         setAddressLoading,
-        /** The navigationLoading value. */
         navigationLoading,
-        /** The setNavigationLoading value. */
         setNavigationLoading,
-        /** The navigationState value. */
         navigationState,
-        /** The setNavigationState value. */
         setNavigationState,
-        /** The addressSuggestionsDismissed value. */
         addressSuggestionsDismissed,
-        /** The setAddressSuggestionsDismissed value. */
         setAddressSuggestionsDismissed,
-        /** The activeAddressSuggestion value. */
         activeAddressSuggestion,
-        /** The setActiveAddressSuggestion value. */
         setActiveAddressSuggestion,
-        /** The addressCopied value. */
         addressCopied,
-        /** The setAddressCopied value. */
         setAddressCopied,
-        /** The previewTheme value. */
         previewTheme,
-        /** The setPreviewTheme value. */
         setPreviewTheme,
         /** The Main-authored companion setup request. */
         externalAppRequest,
         /** Updates the current setup request. */
         setExternalAppRequest,
-        /** The updateState value. */
         updateState,
-        /** The setUpdateState value. */
         setUpdateState,
-        /** The updatePanelView value. */
         updatePanelView,
-        /** The setUpdatePanelView value. */
         setUpdatePanelView,
-        /** The addressInputRef value. */
         addressInputRef,
-        /** The closeTimer value. */
         closeTimer,
-        /** The pipFailureTimer value. */
         pipFailureTimer,
-        /** The addressCopiedTimer value. */
         addressCopiedTimer,
-        /** The shortcutHighlightTimer value. */
         shortcutHighlightTimer,
         /** Whether Main-process close requests should cancel Kawai Shortcut first. */
         kawaiShortcutActiveRef,
-        /** The categoryElements value. */
         categoryElements,
-        /** The viewRef value. */
         viewRef,
-        /** The preferenceReturnPending value. */
         preferenceReturnPending,
-        /** The preferenceBackHandler value. */
         preferenceBackHandler,
-        /** The updateStateRef value. */
         updateStateRef,
-        /** The updatePanelViewRef value. */
         updatePanelViewRef,
-        /** The reduceMotion value. */
         reduceMotion,
     };
 }

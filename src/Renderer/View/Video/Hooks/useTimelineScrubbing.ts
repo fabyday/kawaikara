@@ -90,9 +90,7 @@ export function useTimelineScrubbing({
     }, [cancelTimelineScrub, finishTimelineScrub]);
 
     return {
-        /** The finishTimelineScrub value. */
         finishTimelineScrub,
-        /** The cancelTimelineScrub value. */
         cancelTimelineScrub,
     };
 }

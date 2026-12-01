@@ -103,9 +103,7 @@ export function useVideoVolume({
     }, [flushVolumePersistence]);
 
     return {
-        /** The flushVolumePersistence value. */
         flushVolumePersistence,
-        /** The updateVolume value. */
         updateVolume,
     };
 }

@@ -1,3 +1,4 @@
+import { requireProjectOutputPath } from './ProjectPaths';
 import { build } from 'esbuild';
 import { randomUUID } from 'node:crypto';
 import {
@@ -34,7 +35,7 @@ export async function buildBundleProjectRevision(
 ): Promise<BundleDevelopmentBuildResult> {
     const revision = `${Date.now()}-${randomUUID().slice(0, 8)}`;
     const resolvedOutputPath = path.resolve(outputPath);
-    assertProjectOwnedOutputPath(config.projectPath, resolvedOutputPath);
+    requireProjectOutputPath(config.projectPath, resolvedOutputPath);
     await ensureProjectDirectoryChain(config.projectPath, resolvedOutputPath);
     const revisionsPath = path.join(resolvedOutputPath, 'revisions');
     await ensureRealDirectory(revisionsPath);
@@ -72,34 +73,13 @@ export async function buildBundleProjectRevision(
         await rename(stagingPath, revisionPath);
         await pruneOldRevisions(revisionsPath, revision);
         return {
-            /** The revision value. */
             revision,
-            /** The root path value. */
             rootPath: revisionPath,
-            /** The built at value. */
             builtAt: new Date().toISOString(),
         };
     } catch (error) {
         await rm(stagingPath, { recursive: true, force: true });
         throw error;
-    }
-}
-
-/** Asserts the project owned output path. */
-function assertProjectOwnedOutputPath(
-    projectPath: string,
-    outputPath: string,
-): void {
-    const relation = path.relative(projectPath, outputPath);
-    if (
-        !relation ||
-        relation === '..' ||
-        relation.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(relation)
-    ) {
-        throw new Error(
-            'Development output must stay inside the Bundle project.',
-        );
     }
 }
 
@@ -141,7 +121,6 @@ async function ensureRealDirectory(directoryPath: string): Promise<void> {
     }
 }
 
-/** Performs the prune old revisions operation. */
 async function pruneOldRevisions(
     revisionsPath: string,
     activeRevision: string,

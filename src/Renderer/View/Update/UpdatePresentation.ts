@@ -36,52 +36,38 @@ export function getPhaseCopy(
             };
         case 'checking':
             return {
-                /** The title value. */
                 title: labels.checkingTitle,
-                /** The description value. */
                 description: labels.checkingDescription,
             };
         case 'available':
             return {
-                /** The title value. */
                 title: labels.availableTitle,
-                /** The description value. */
                 description: labels.availableDescription,
             };
         case 'downloading':
             return {
-                /** The title value. */
                 title: labels.downloadingTitle,
-                /** The description value. */
                 description: undefined,
             };
         case 'downloaded':
             return {
-                /** The title value. */
                 title: labels.downloadedTitle,
-                /** The description value. */
                 description: labels.automaticRestartDescription,
             };
         case 'up-to-date':
             return {
-                /** The title value. */
                 title: labels.currentTitle,
-                /** The description value. */
                 description: labels.currentDescription,
             };
         case 'unsupported':
             return {
-                /** The title value. */
                 title: labels.unsupportedTitle,
-                /** The description value. */
                 description: labels.unsupportedDescription,
             };
         case 'error':
             if (state.errorStage === 'install') {
                 return {
-                    /** The title value. */
                     title: labels.installErrorTitle,
-                    /** The description value. */
                     description:
                         state.errorCode === 'ERR_UPDATER_INVALID_SIGNATURE'
                             ? labels.signatureErrorDescription
@@ -90,9 +76,7 @@ export function getPhaseCopy(
             }
             if (state.errorStage === 'download') {
                 return {
-                    /** The title value. */
                     title: labels.downloadErrorTitle,
-                    /** The description value. */
                     description:
                         state.errorCode === 'ERR_UPDATER_INVALID_SIGNATURE'
                             ? labels.signatureErrorDescription
@@ -100,9 +84,7 @@ export function getPhaseCopy(
                 };
             }
             return {
-                /** The title value. */
                 title: labels.errorTitle,
-                /** The description value. */
                 description: labels.errorDescription,
             };
     }

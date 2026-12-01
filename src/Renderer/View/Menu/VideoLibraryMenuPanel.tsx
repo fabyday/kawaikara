@@ -198,7 +198,6 @@ export function VideoLibraryMenuPanel({
     );
 }
 
-/** Performs the empty state operation. */
 function EmptyState({
     title,
     description,

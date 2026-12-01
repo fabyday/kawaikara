@@ -12,6 +12,9 @@ import { getErrorText, getMpvErrorMessage } from '../Presentation';
 import { type usePlaybackState } from './usePlaybackState';
 import { type useVideoState } from './useVideoState';
 
+const UNAVAILABLE_GPU_CONTEXT_PATTERN =
+    /WebGL2 is not available|WebGPU is not available|No WebGPU adapter available|Failed to create WebGPU Context Provider/i;
+
 /** Inputs used by useMpvRenderer. */
 type MpvRendererOptions = Pick<
     ReturnType<typeof useVideoState>,
@@ -322,7 +325,5 @@ export function useMpvRenderer({
 
 /** Recognizes graphics backend availability failures that allow another renderer candidate. */
 function isUnavailableGraphicsBackend(value: string): boolean {
-    return /WebGL2 is not available|WebGPU is not available|No WebGPU adapter available|Failed to create WebGPU Context Provider/i.test(
-        value,
-    );
+    return UNAVAILABLE_GPU_CONTEXT_PATTERN.test(value);
 }

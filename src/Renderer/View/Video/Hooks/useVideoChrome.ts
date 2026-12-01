@@ -130,17 +130,11 @@ export function useVideoChrome({
     );
 
     return {
-        /** The closeHlsPanel value. */
         closeHlsPanel,
-        /** The clearControlsHideTimer value. */
         clearControlsHideTimer,
-        /** The revealControls value. */
         revealControls,
-        /** The clearTitleHideTimer value. */
         clearTitleHideTimer,
-        /** The hideTitle value. */
         hideTitle,
-        /** The revealVideoChrome value. */
         revealVideoChrome,
     };
 }

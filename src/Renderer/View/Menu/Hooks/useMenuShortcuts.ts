@@ -15,6 +15,11 @@ import {
 import { isEditableKeyboardTarget } from '../Logic/MenuInput';
 import { type useMenuState } from './useMenuState';
 
+const PAGE_DIRECTIONS = new Map<string, 1 | -1>([
+    ['ArrowRight', 1],
+    ['ArrowLeft', -1],
+]);
+
 /** Inputs used by useMenuShortcuts. */
 type MenuShortcutsOptions = Pick<
     ReturnType<typeof useMenuState>,
@@ -184,12 +189,7 @@ export function useMenuShortcuts({
                     cancelKawaiShortcut();
                     return;
                 }
-                const pageDirection =
-                    event.key === 'ArrowRight'
-                        ? 1
-                        : event.key === 'ArrowLeft'
-                          ? -1
-                          : 0;
+                const pageDirection = PAGE_DIRECTIONS.get(event.key) ?? 0;
                 if (pageDirection !== 0) {
                     event.preventDefault();
                     event.stopImmediatePropagation();

@@ -1,3 +1,4 @@
+import { isIntegerInRange } from '../../../../Common/Validation';
 import { isDistributionCacheFileName } from '../ConnectionValidation';
 import { rasterDimensions } from './RasterBounds';
 import { createHash, randomUUID } from 'node:crypto';
@@ -23,7 +24,7 @@ export function normalizeDistributionIcon(bytes: Buffer): string {
     if (bytes.length > 512 * 1024)
         throw new Error('App icon exceeds size limit.');
     const [width, height] = rasterDimensions(bytes);
-    if (width < 1 || height < 1 || width > 2048 || height > 2048)
+    if (!isIntegerInRange(width, 1, 2048) || !isIntegerInRange(height, 1, 2048))
         throw new Error('Unsupported app icon dimensions.');
     const image = nativeImage.createFromBuffer(bytes);
     const size = image.getSize();

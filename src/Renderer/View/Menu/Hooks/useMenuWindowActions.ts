@@ -133,15 +133,10 @@ export function useMenuWindowActions({
     };
 
     return {
-        /** The openSite value. */
         openSite,
-        /** The beginMenuClose value. */
         beginMenuClose,
-        /** The closeOverlay value. */
         closeOverlay,
-        /** The togglePictureInPicture value. */
         togglePictureInPicture,
-        /** The toggleAlwaysOnTop value. */
         toggleAlwaysOnTop,
     };
 }

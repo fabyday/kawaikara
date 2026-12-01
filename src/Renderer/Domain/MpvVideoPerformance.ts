@@ -85,14 +85,11 @@ export function fitSoftwareRenderSize(
         SOFTWARE_RENDER_MAX_HEIGHT / height,
     );
     return {
-        /** The width value. */
         width: toEvenPixel(width * scale, 160),
-        /** The height value. */
         height: toEvenPixel(height * scale, 90),
     };
 }
 
-/** Performs the to even pixel operation. */
 function toEvenPixel(value: number, minimum: number): number {
     const finite = Number.isFinite(value) ? value : minimum;
     return Math.max(minimum, Math.floor(finite / 2) * 2);

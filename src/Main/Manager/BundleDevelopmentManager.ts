@@ -1,3 +1,4 @@
+import { isRecord } from '../../Common/Validation';
 import { dialog } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
@@ -107,9 +108,7 @@ export class BundleDevelopmentManager {
         return {
             /** Whether the enabled option is enabled. */
             enabled: this.enabled,
-            /** The debugger value. */
             debugger: this.debugger.getState(),
-            /** The projects value. */
             projects: [...this.projects.values()]
                 .map(cloneDevelopmentProjectInfo)
                 .sort((left, right) => left.name.localeCompare(right.name)),
@@ -134,7 +133,6 @@ export class BundleDevelopmentManager {
         const selectedPath = selection.filePaths[0];
         if (selection.canceled || !selectedPath)
             return {
-                /** The status value. */
                 status: 'cancelled',
             };
 
@@ -145,9 +143,7 @@ export class BundleDevelopmentManager {
         if (existing) {
             await this.prepareProject(existing, true);
             return {
-                /** The status value. */
                 status: 'attached',
-                /** The project value. */
                 project: cloneDevelopmentProjectInfo(existing),
             };
         }
@@ -167,9 +163,7 @@ export class BundleDevelopmentManager {
         await this.persist();
         await this.prepareProject(project, true);
         return {
-            /** The status value. */
             status: 'attached',
-            /** The project value. */
             project: cloneDevelopmentProjectInfo(project),
         };
     }
@@ -432,14 +426,12 @@ export class BundleDevelopmentManager {
             const value = JSON.parse(
                 await readFile(this.stateFilePath, 'utf8'),
             ) as unknown;
-            if (!value || typeof value !== 'object' || Array.isArray(value))
-                return [];
+            if (!isRecord(value)) return [];
             const projects = (value as { readonly projects?: unknown })
                 .projects;
             if (!Array.isArray(projects)) return [];
             return projects.flatMap((item): StoredDevelopmentProject[] => {
-                if (!item || typeof item !== 'object' || Array.isArray(item))
-                    return [];
+                if (!isRecord(item)) return [];
                 const candidate = item as Record<string, unknown>;
                 if (
                     typeof candidate.id !== 'string' ||

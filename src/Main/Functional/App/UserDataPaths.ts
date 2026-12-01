@@ -147,18 +147,15 @@ export function configureUserDataPaths(): void {
 
 /** Moves the former duplicated channel directory into its canonical namespace. */
 function migrateLegacyChannelRoot(): void {
-    if (
-        !legacyChannelUserRootPath ||
-        (customUserRootPath &&
-            path.resolve(customUserRootPath) !==
-                path.resolve(defaultUserRootPath)) ||
-        path.resolve(legacyChannelUserRootPath) ===
-            path.resolve(userRootPath) ||
-        !existsSync(legacyChannelUserRootPath) ||
-        existsSync(userRootPath)
-    ) {
+    if (!legacyChannelUserRootPath) return;
+    const hasCustomRoot =
+        customUserRootPath &&
+        path.resolve(customUserRootPath) !== path.resolve(defaultUserRootPath);
+    if (hasCustomRoot) return;
+    if (path.resolve(legacyChannelUserRootPath) === path.resolve(userRootPath))
         return;
-    }
+    if (!existsSync(legacyChannelUserRootPath) || existsSync(userRootPath))
+        return;
 
     try {
         renameSync(legacyChannelUserRootPath, userRootPath);
@@ -193,11 +190,8 @@ export function getUserDataLayout(): {
     readonly kawaiData: string;
 } {
     return {
-        /** The user root value. */
         userRoot: userRootPath,
-        /** The Electron value. */
         electron: electronDataPath,
-        /** The kawai data value. */
         kawaiData: kawaiDataPath,
     };
 }
@@ -277,7 +271,6 @@ function removeElectronCacheDirectories(directoryPath: string): void {
     }
 }
 
-/** Performs the capitalize operation. */
 function capitalize(value: string): string {
     return `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`;
 }

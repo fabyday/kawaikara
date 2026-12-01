@@ -30,11 +30,8 @@ import { createManagerToken, ManagerContainer } from './ManagerContainer';
 
 /** Defines the shared manager tokens constant. */
 export const MANAGER_TOKENS = {
-    /** The bundles value. */
     bundles: createManagerToken<BundleManager>('BundleManager'),
-    /** The data value. */
     data: createManagerToken<ApplicationDataManager>('ApplicationDataManager'),
-    /** The development value. */
     development: createManagerToken<BundleDevelopmentManager>(
         'BundleDevelopmentManager',
     ),
@@ -46,31 +43,21 @@ export const MANAGER_TOKENS = {
     developmentConnection: createManagerToken<DevelopmentConnection>(
         'DevelopmentConnection',
     ),
-    /** The external browser value. */
     externalBrowser: createManagerToken<ExternalBrowserManager>(
         'ExternalBrowserManager',
     ),
-    /** The IPC value. */
     ipc: createManagerToken<IpcManager>('IpcManager'),
-    /** The logging value. */
     logging: createManagerToken<LoggingManager>('LoggingManager'),
-    /** The picture in picture factory value. */
     pictureInPictureFactory: createManagerToken<PictureInPictureManagerFactory>(
         'PictureInPictureManagerFactory',
     ),
-    /** The preferences value. */
     preferences: createManagerToken<PreferenceManager>('PreferenceManager'),
-    /** The shortcuts value. */
     shortcuts: createManagerToken<ShortcutManager>('ShortcutManager'),
-    /** The sites value. */
     sites: createManagerToken<ProviderManager>('ProviderManager'),
-    /** The updates value. */
     updates: createManagerToken<UpdateManager>('UpdateManager'),
-    /** The video library value. */
     videoLibrary: createManagerToken<VideoLibraryManager>(
         'VideoLibraryManager',
     ),
-    /** The Windows value. */
     viewerRuntime: createManagerToken<ViewerRuntime>('ViewerRuntime'),
 } as const;
 

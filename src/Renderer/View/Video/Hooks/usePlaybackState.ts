@@ -115,13 +115,9 @@ export function usePlaybackState({
     }, []);
 
     return {
-        /** The updatePlayerState value. */
         updatePlayerState,
-        /** The updatePlaybackStatus value. */
         updatePlaybackStatus,
-        /** The clearFailedSource value. */
         clearFailedSource,
-        /** The clearMpvStateUiTimer value. */
         clearMpvStateUiTimer,
     };
 }

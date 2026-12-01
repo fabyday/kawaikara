@@ -1,3 +1,7 @@
+const BROWSER_EXTENSION_ORIGIN_PATTERN =
+    /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-zA-Z0-9-]{1,80})$/;
+const INLINE_PNG_ICON_PATTERN = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+
 /** Recognizes digest-named JSON cache entries. */
 export function isDistributionCacheFileName(value: string): boolean {
     return /^[a-f0-9]{64}\.json$/.test(value);
@@ -20,14 +24,12 @@ export function isIntegrationProtocol(value: string): boolean {
 
 /** Recognizes supported Chrome/Firefox extension origins for pairing. */
 export function isBrowserExtensionOrigin(value: string): boolean {
-    return /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-zA-Z0-9-]{1,80})$/.test(
-        value,
-    );
+    return BROWSER_EXTENSION_ORIGIN_PATTERN.test(value);
 }
 
 /** Recognizes the bridge's inline PNG base64 syntax; decoding and size limits are separate. */
 export function isInlinePngIcon(value: string): boolean {
-    return /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value);
+    return INLINE_PNG_ICON_PATTERN.test(value);
 }
 
 /** Recognizes bounded browser request IDs used for replay tracking. */

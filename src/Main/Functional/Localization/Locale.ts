@@ -23,11 +23,8 @@ export interface ExternalLoginViewData {
 
 /** Defines the shared locales constant. */
 const LOCALES = {
-    /** The en value. */
     en,
-    /** The ja value. */
     ja,
-    /** The ko value. */
     ko,
 } as const;
 
@@ -66,17 +63,13 @@ export function getExternalLoginViewData(
     const resolvedLocale = resolveAppLocale(locale, systemLocale);
     const messages = LOCALES[toSupportedLanguage(resolvedLocale)].externalLogin;
     return {
-        /** The locale value. */
         locale: resolvedLocale,
-        /** The site title value. */
         siteTitle,
-        /** The theme value. */
         theme,
         ...messages,
     };
 }
 
-/** Performs the to supported language operation. */
 function toSupportedLanguage(locale: string): keyof typeof LOCALES {
     const language = locale.toLowerCase();
     if (language.startsWith('ko')) return 'ko';

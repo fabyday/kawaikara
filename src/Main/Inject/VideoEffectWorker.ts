@@ -21,7 +21,7 @@ export function runVideoEffectWorker(
         }>;
     }>,
 ): void {
-    const scope = globalThis as unknown as {
+    const scope = globalThis as typeof globalThis & {
         onmessage: (event: MessageEvent) => void;
         postMessage(message: unknown): void;
     };

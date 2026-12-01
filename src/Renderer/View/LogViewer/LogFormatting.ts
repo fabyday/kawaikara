@@ -4,16 +4,16 @@ import type {
 } from '../../../Common/IPC';
 import { LogTimestampMode } from './Types';
 
+const LOG_TIMESTAMP_PATTERN =
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.\d+)?/;
+
 /** Converts a file summary to the bounded Main-process reference shape. */
 export function toLogFileReference(
     file: ApplicationLogFileSummary,
 ): ApplicationLogFileReference {
     return {
-        /** The repository value. */
         repository: file.repository,
-        /** The file name value. */
         fileName: file.fileName,
-        /** The owning external group ID value. */
         groupId: file.groupId,
     };
 }
@@ -30,8 +30,7 @@ export function formatLogTimestamp(
 ): string {
     if (!value) return '—';
     if (mode === 'full') return value;
-    const match =
-        /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.\d+)?/.exec(value);
+    const match = LOG_TIMESTAMP_PATTERN.exec(value);
     return match ? `${match[2]}-${match[3]} ${match[4]}` : value;
 }
 

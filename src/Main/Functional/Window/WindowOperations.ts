@@ -1,3 +1,6 @@
+import { isInitialKeyDown } from '../../../Common/KeyboardInput';
+const EXTERNAL_PROTOCOL_PATTERN = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+
 import { isFiniteNumber } from '../../../Common/Validation';
 import type { SiteCookieStore } from '@kawaikara/site-api';
 import {
@@ -23,12 +26,22 @@ import {
     resolvePictureInPictureDisplay,
 } from './PictureInPicture/PictureInPictureRuntime';
 
+const NATIVE_EDIT_ACTIONS = new Map<
+    string,
+    'selectAll' | 'copy' | 'paste' | 'cut' | 'redo'
+>([
+    ['a', 'selectAll'],
+    ['c', 'copy'],
+    ['v', 'paste'],
+    ['x', 'cut'],
+    ['y', 'redo'],
+]);
+
 /** Defines the shared navigation handoff settle ms constant. */
 const NAVIGATION_HANDOFF_SETTLE_MS = 180;
 /** Outgoing renderer cleanup must not hold a new Provider hostage. */
 const NAVIGATION_MEDIA_CLEANUP_TIMEOUT_MS = 200;
 
-/** Determines whether the expected spa navigation handoff condition applies. */
 function isExpectedSpaNavigationHandoff(
     error: unknown,
     requestedUrl: string,
@@ -155,7 +168,6 @@ export async function loadURLWithNavigationRecovery(
     }
 }
 
-/** Determines whether the recoverable cross site navigation failure condition applies. */
 function isRecoverableCrossSiteNavigationFailure(
     error: unknown,
     requestedUrl: string,
@@ -177,7 +189,6 @@ function isRecoverableCrossSiteNavigationFailure(
     }
 }
 
-/** Performs the log expected navigation handoff operation. */
 function logExpectedNavigationHandoff(
     requestedUrl: string,
     currentUrl: string,
@@ -187,7 +198,6 @@ function logExpectedNavigationHandoff(
     );
 }
 
-/** Determines whether the error code condition applies. */
 function hasErrorCode(error: unknown, code: string): boolean {
     return (
         typeof error === 'object' &&
@@ -197,7 +207,6 @@ function hasErrorCode(error: unknown, code: string): boolean {
     );
 }
 
-/** Determines whether the scriptable document URL condition applies. */
 function isScriptableDocumentUrl(url: string): boolean {
     try {
         return ['file:', 'http:', 'https:'].includes(new URL(url).protocol);
@@ -206,7 +215,6 @@ function isScriptableDocumentUrl(url: string): boolean {
     }
 }
 
-/** Performs the delay operation. */
 function delay(milliseconds: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -223,7 +231,6 @@ export function createSiteCookieStore(
     requireActive: () => void = () => undefined,
 ): SiteCookieStore {
     return {
-        /** The list value. */
         list: async ({ domains }) => {
             requireActive();
             const normalizedDomains = normalizeCookieQueryDomains(domains);
@@ -242,7 +249,6 @@ export function createSiteCookieStore(
                 )
                 .map(({ name, domain }) => ({ name, domain }));
         },
-        /** The clear value. */
         clear: async ({ domains, names }) => {
             requireActive();
             const normalizedDomains = normalizeCookieQueryDomains(domains);
@@ -291,7 +297,7 @@ function normalizeCookieQueryDomains(
                 const normalized = domain.trim().toLowerCase();
                 if (
                     normalized.length > 253 ||
-                    !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(normalized) ||
+                    !EXTERNAL_PROTOCOL_PATTERN.test(normalized) ||
                     normalized.includes('..')
                 ) {
                     throw new Error(`Invalid cookie query domain: ${domain}`);
@@ -310,7 +316,6 @@ function validateCookieName(name: string): string {
     return name;
 }
 
-/** Performs the cookie matches domains operation. */
 function cookieMatchesDomains(
     cookieDomain: string,
     queryDomains: readonly string[],
@@ -327,15 +332,7 @@ export function handleNativeEditingShortcut(
     input: Input,
     editing: boolean,
 ): boolean {
-    if (
-        !editing ||
-        input.type !== 'keyDown' ||
-        input.isAutoRepeat ||
-        input.isComposing ||
-        input.alt
-    ) {
-        return false;
-    }
+    if (!editing || !isInitialKeyDown(input) || input.alt) return false;
 
     const primaryModifier =
         getPrimaryShortcutModifier() === 'meta'
@@ -343,34 +340,18 @@ export function handleNativeEditingShortcut(
             : input.control && !input.meta;
     if (!primaryModifier) return false;
 
-    switch (input.key.toLowerCase()) {
-        case 'a':
-            if (input.shift) return false;
-            webContents.selectAll();
-            return true;
-        case 'c':
-            if (input.shift) return false;
-            webContents.copy();
-            return true;
-        case 'v':
-            if (input.shift) return false;
-            webContents.paste();
-            return true;
-        case 'x':
-            if (input.shift) return false;
-            webContents.cut();
-            return true;
-        case 'z':
-            if (input.shift) webContents.redo();
-            else webContents.undo();
-            return true;
-        case 'y':
-            if (!supportsRedoWithY() || input.shift) return false;
-            webContents.redo();
-            return true;
-        default:
-            return false;
+    const key = input.key.toLowerCase();
+    if (key === 'z') {
+        if (input.shift) webContents.redo();
+        else webContents.undo();
+        return true;
     }
+    if (input.shift) return false;
+    if (key === 'y' && !supportsRedoWithY()) return false;
+    const action = NATIVE_EDIT_ACTIONS.get(key);
+    if (!action) return false;
+    webContents[action]();
+    return true;
 }
 
 /** Normalizes the video dimension. */

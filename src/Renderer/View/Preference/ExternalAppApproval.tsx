@@ -75,20 +75,28 @@ export function ExternalAppApproval({
         setBusy(true);
         try {
             const id = state.approval.id;
+            const cookiePermission = state.approval.cookiePermission;
+            let operation:
+                | 'deny'
+                | 'approve'
+                | 'allow-always'
+                | 'approve-choices' = 'deny';
+            let permissions:
+                | string[]
+                | ExternalAppPermissionChoices
+                | undefined;
+            if (approve) {
+                operation = 'approve-choices';
+                permissions = choices;
+                if (cookiePermission) {
+                    operation = remember ? 'allow-always' : 'approve';
+                    permissions = [cookiePermission];
+                }
+            }
             const next = await window.kawaikara.application.externalApps(
-                approve
-                    ? !state.approval.cookiePermission
-                        ? 'approve-choices'
-                        : remember
-                          ? 'allow-always'
-                          : 'approve'
-                    : 'deny',
+                operation,
                 id,
-                approve
-                    ? state.approval.cookiePermission
-                        ? [state.approval.cookiePermission]
-                        : choices
-                    : undefined,
+                permissions,
             );
             completed.current.add(id);
             setState(next);

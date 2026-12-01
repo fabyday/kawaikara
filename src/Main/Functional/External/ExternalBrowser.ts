@@ -1,6 +1,10 @@
+import { isCredentialFreeHttpsUrl } from '../../../Common/UrlValidation';
 import { createHash } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import type { Cookie } from 'patchright';
+
+const ABORTED_NAVIGATION_PATTERN =
+    /(?:net::)?ERR_ABORTED|navigation.*(?:interrupted|aborted)/i;
 
 /** Describes the active external login contract. */
 export interface ActiveExternalLogin {
@@ -54,10 +58,7 @@ export function validateResetOrigins(values: readonly string[]): string[] {
             values.map((value) => {
                 const url = new URL(value);
                 if (
-                    url.protocol !== 'https:' ||
-                    url.username ||
-                    url.password ||
-                    url.port ||
+                    !isCredentialFreeHttpsUrl(url) ||
                     url.pathname !== '/' ||
                     url.search ||
                     url.hash
@@ -85,9 +86,7 @@ export function formatObservedUrl(value: string): string {
 /** Determines whether the expected navigation interruption condition applies. */
 export function isExpectedNavigationInterruption(error: unknown): boolean {
     const message = error instanceof Error ? error.message : String(error);
-    return /(?:net::)?ERR_ABORTED|navigation.*(?:interrupted|aborted)/i.test(
-        message,
-    );
+    return ABORTED_NAVIGATION_PATTERN.test(message);
 }
 
 /** Removes the temporary profile. */
@@ -123,7 +122,6 @@ export function normalizeCookieDomain(value: string | undefined): string {
     return (value ?? '').replace(/^\./, '').toLowerCase();
 }
 
-/** Determines whether the retryable profile cleanup error condition applies. */
 function isRetryableProfileCleanupError(error: unknown): boolean {
     const code =
         error && typeof error === 'object' && 'code' in error

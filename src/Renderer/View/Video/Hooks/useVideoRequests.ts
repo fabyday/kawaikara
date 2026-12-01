@@ -208,7 +208,6 @@ export function useVideoRequests({
     }, []);
 
     return {
-        /** The openLocalRequest value. */
         openLocalRequest,
     };
 }

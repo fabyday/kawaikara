@@ -5,10 +5,9 @@ import {
     monitorMpvSourceValidation,
 } from '../Playback/MpvSource';
 import {
-    getChromiumErrorMessage,
     getErrorText,
     getHlsPlaybackErrorMessage,
-    getMpvErrorMessage,
+    getPlaybackErrorMessage,
     isSamePlayerSource,
 } from '../Presentation';
 import { type usePlaybackState } from './usePlaybackState';
@@ -217,13 +216,12 @@ export function usePlaybackSource({
             setLoading(false);
             const currentLabels = labelsRef.current;
             setError(
-                currentLabels
-                    ? source.kind === 'hls'
-                        ? getHlsPlaybackErrorMessage(reason, currentLabels)
-                        : backend === 'chromium'
-                          ? getChromiumErrorMessage(reason, currentLabels)
-                          : getMpvErrorMessage(reason, currentLabels)
-                    : getErrorText(reason),
+                getPlaybackErrorMessage(
+                    reason,
+                    currentLabels,
+                    source.kind,
+                    backend,
+                ),
             );
             clearFailedSource(source);
             setSourcePanelOpen(true);

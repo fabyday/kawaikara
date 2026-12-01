@@ -41,7 +41,6 @@ export function LogViewer({
     const {
         repository,
         selectedGroupId,
-        activeFile,
         document,
         query,
         setQuery,

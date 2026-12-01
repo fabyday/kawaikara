@@ -68,7 +68,6 @@ export async function confirmClearAllProfiles(
     return showConfirmation(copy);
 }
 
-/** Performs the show confirmation operation. */
 async function showConfirmation(copy: ConfirmationCopy): Promise<boolean> {
     const result = await dialog.showMessageBox({
         buttons: [copy.cancel, copy.confirm],

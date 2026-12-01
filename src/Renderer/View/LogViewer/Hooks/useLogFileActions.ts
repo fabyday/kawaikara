@@ -141,15 +141,10 @@ export function useLogFileActions({
     };
 
     return {
-        /** The beginImport value. */
         beginImport,
-        /** The completeImport value. */
         completeImport,
-        /** The cancelImport value. */
         cancelImport,
-        /** The exportSelectedLogs value. */
         exportSelectedLogs,
-        /** The confirmDelete value. */
         confirmDelete,
     };
 }

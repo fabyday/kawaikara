@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 import { readVideoSeekRange, sameSeekRange } from '../Playback/SeekRange';
-import {
-    getChromiumErrorMessage,
-    getHlsPlaybackErrorMessage,
-} from '../Presentation';
+import { getPlaybackErrorMessage } from '../Presentation';
 import { type usePlaybackState } from './usePlaybackState';
 import { type useVideoState } from './useVideoState';
 
@@ -126,11 +123,12 @@ export function useChromiumPlayback({
                 video.error?.message ||
                 `Media error ${video.error?.code ?? ''}`;
             setError(
-                currentLabels
-                    ? failedSource.kind === 'hls'
-                        ? getHlsPlaybackErrorMessage(reason, currentLabels)
-                        : getChromiumErrorMessage(reason, currentLabels)
-                    : reason,
+                getPlaybackErrorMessage(
+                    reason,
+                    currentLabels,
+                    failedSource.kind,
+                    'chromium',
+                ),
             );
             clearFailedSource(failedSource);
         };

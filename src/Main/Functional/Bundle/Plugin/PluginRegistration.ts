@@ -76,13 +76,9 @@ export function createPluginRegistration(
         `Plugin ${manifest.id}`,
     );
     return {
-        /** The bundle ID value. */
         bundleId,
-        /** The function Object() { [native code] } value. */
         constructor,
-        /** The metadata value. */
         metadata: effectiveMetadata,
-        /** The scoped provider ID value. */
         scopedProviderId,
     };
 }

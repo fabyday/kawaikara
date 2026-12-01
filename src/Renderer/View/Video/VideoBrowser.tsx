@@ -87,7 +87,7 @@ export function VideoBrowser({
                             </p>
                         ) : null}
 
-                        {!listing ? (
+                        {!listing && (
                             <VideoBrowserHome
                                 labels={labels}
                                 onOpenVideo={onOpenVideo}
@@ -97,7 +97,8 @@ export function VideoBrowser({
                                 favorites={favorites}
                                 kawaikaraFavorites={kawaikaraFavorites}
                             />
-                        ) : entries.length > 0 ? (
+                        )}
+                        {listing && entries.length > 0 && (
                             <div className="video-browser-grid">
                                 {entries.map((entry) => (
                                     <VideoDirectoryItem
@@ -112,7 +113,8 @@ export function VideoBrowser({
                                     />
                                 ))}
                             </div>
-                        ) : (
+                        )}
+                        {listing && entries.length === 0 && (
                             <div className="video-browser-empty">
                                 <span aria-hidden="true">◇</span>
                                 <strong>

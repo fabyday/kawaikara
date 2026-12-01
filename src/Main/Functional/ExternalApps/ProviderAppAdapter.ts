@@ -10,30 +10,38 @@ import {
 } from '../../Platform/ExternalApplication';
 import { validateExternalAppDescriptor } from './ExternalAppPermissions';
 
+const RESERVED_PROTOCOLS = new Set([
+    'http',
+    'https',
+    'file',
+    'data',
+    'javascript',
+    'mailto',
+    'tel',
+    'ftp',
+    'ssh',
+    'smb',
+]);
+
 /** Validates the data boundary before any Provider integration is registered. */
 export function validateExternalAppIntegration(
     integration: ExternalAppIntegration,
 ): void {
     validateExternalAppDescriptor(integration.descriptor);
+    const message = 'Invalid external application integration.';
     if (
         !isIntegrationProtocol(integration.protocol) ||
-        [
-            'http',
-            'https',
-            'file',
-            'data',
-            'javascript',
-            'mailto',
-            'tel',
-            'ftp',
-            'ssh',
-            'smb',
-        ].includes(integration.protocol) ||
-        typeof integration.createLaunchUrl !== 'function' ||
-        (integration.onEvent !== undefined &&
-            typeof integration.onEvent !== 'function')
+        RESERVED_PROTOCOLS.has(integration.protocol)
+    ) {
+        throw new TypeError(message);
+    }
+    if (typeof integration.createLaunchUrl !== 'function')
+        throw new TypeError(message);
+    if (
+        integration.onEvent !== undefined &&
+        typeof integration.onEvent !== 'function'
     )
-        throw new TypeError('Invalid external application integration.');
+        throw new TypeError(message);
 }
 
 /**
@@ -56,27 +64,21 @@ export function createProviderAppAdapter(
     /** Resolves only the connection mode selected for this host. */
     const discover = async (): Promise<
         InstalledExternalApplication | undefined
-    > =>
-        development
-            ? development.online(descriptor.id)
-                ? {}
-                : undefined
-            : findExternalApplication(descriptor.id, protocol);
+    > => {
+        if (!development)
+            return findExternalApplication(descriptor.id, protocol);
+        return development.online(descriptor.id) ? {} : undefined;
+    };
     return {
-        /** The descriptor value. */
         descriptor,
-        /** The discover value. */
         discover,
         /** Checks grants immediately before dispatch and while a development handoff is pending. */
         async execute(request, host) {
             const installed = await discover();
             if (!installed)
                 return {
-                    /** The accepted value. */
                     accepted: false,
-                    /** The code value. */
                     code: 'unavailable',
-                    /** The recoverable value. */
                     recoverable: true,
                 };
             const action = descriptor.actions.find(
@@ -89,11 +91,8 @@ export function createProviderAppAdapter(
                 action.permissions.every((id) => host.hasPermission(id));
             if (!active())
                 return {
-                    /** The accepted value. */
                     accepted: false,
-                    /** The code value. */
                     code: 'permission-denied',
-                    /** The recoverable value. */
                     recoverable: true,
                 };
             const callback = await callbacks.createRequest({
@@ -137,9 +136,7 @@ export function createProviderAppAdapter(
                         installed.path,
                     );
                 return {
-                    /** The accepted value. */
                     accepted: true,
-                    /** The request ID value. */
                     requestId: callback.requestId,
                 };
             } catch (error) {

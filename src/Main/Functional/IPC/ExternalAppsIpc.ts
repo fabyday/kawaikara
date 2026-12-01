@@ -16,77 +16,106 @@ export function connectExternalAppsIpc(
             IPC_CHANNELS.application.externalApps,
             async (event, operation: unknown, id: unknown, grants: unknown) => {
                 requireSettingsSender(event);
-                if (
-                    operation === 'approve' ||
-                    operation === 'deny' ||
-                    operation === 'allow-always'
-                ) {
-                    if (
-                        typeof id !== 'string' ||
-                        (operation !== 'deny' &&
-                            (!Array.isArray(grants) ||
-                                grants.some(
-                                    (value) => typeof value !== 'string',
-                                )))
-                    )
-                        throw new Error(
-                            'Invalid external app permission decision.',
+                switch (operation) {
+                    case 'approve':
+                    case 'deny':
+                    case 'allow-always': {
+                        if (
+                            typeof id !== 'string' ||
+                            (operation !== 'deny' &&
+                                (!Array.isArray(grants) ||
+                                    grants.some(
+                                        (value) => typeof value !== 'string',
+                                    )))
+                        )
+                            throw new Error(
+                                'Invalid external app permission decision.',
+                            );
+
+                        externalApps.permissions.decide(
+                            id,
+                            operation !== 'deny'
+                                ? (grants as string[])
+                                : undefined,
+                            operation === 'allow-always',
                         );
-                    externalApps.permissions.decide(
-                        id,
-                        operation !== 'deny' ? (grants as string[]) : undefined,
-                        operation === 'allow-always',
-                    );
-                } else if (operation === 'approve-choices') {
-                    if (typeof id !== 'string')
-                        throw new Error('Invalid approval identity.');
-                    externalApps.permissions.decideChoices(id, grants);
-                } else if (operation === 'configure') {
-                    const descriptor = externalApps
-                        .descriptors()
-                        .find((item) => item.id === id);
-                    const grant = grants as ExternalAppProviderGrant;
-                    if (
-                        !descriptor ||
-                        !grant ||
-                        !sites
-                            .listExternalAppProviders()
-                            .some(
-                                (provider) =>
-                                    provider.id === grant.providerId &&
-                                    provider.appIds.includes(descriptor.id),
-                            )
-                    )
-                        throw new Error('Undeclared external app Provider.');
-                    await externalApps.permissions.configureProvider(
-                        descriptor,
-                        grant,
-                    );
-                } else if (operation === 'launch') {
-                    await launchManualConnection();
-                } else if (operation === 'connect') {
-                    if (
-                        typeof id !== 'string' ||
-                        !externalApps.developmentConnection
-                    )
-                        throw new Error('Invalid connection request.');
-                    await externalApps.developmentConnection.connect(id);
-                } else if (operation === 'automatic') {
-                    if (
-                        (id !== 'true' && id !== 'false') ||
-                        !externalApps.developmentConnection
-                    )
-                        throw new Error('Invalid connection preference.');
-                    await externalApps.developmentConnection.setAutomatic(
-                        id === 'true',
-                    );
-                } else if (operation === 'revoke') {
-                    if (typeof id !== 'string')
-                        throw new Error('Invalid external app identity.');
-                    await externalApps.developmentConnection?.forget(id);
-                    await externalApps.permissions.revoke(id);
-                } else if (operation !== 'status')
-                    throw new Error('Unknown external app operation.');
+                        break;
+                    }
+                    case 'approve-choices': {
+                        if (typeof id !== 'string')
+                            throw new Error('Invalid approval identity.');
+
+                        externalApps.permissions.decideChoices(id, grants);
+                        break;
+                    }
+                    case 'configure': {
+                        const descriptor = externalApps
+                            .descriptors()
+                            .find((item) => item.id === id);
+
+                        const grant = grants as ExternalAppProviderGrant;
+
+                        if (
+                            !descriptor ||
+                            !grant ||
+                            !sites
+                                .listExternalAppProviders()
+                                .some(
+                                    (provider) =>
+                                        provider.id === grant.providerId &&
+                                        provider.appIds.includes(descriptor.id),
+                                )
+                        )
+                            throw new Error(
+                                'Undeclared external app Provider.',
+                            );
+
+                        await externalApps.permissions.configureProvider(
+                            descriptor,
+                            grant,
+                        );
+                        break;
+                    }
+                    case 'launch': {
+                        await launchManualConnection();
+                        break;
+                    }
+                    case 'connect': {
+                        if (
+                            typeof id !== 'string' ||
+                            !externalApps.developmentConnection
+                        )
+                            throw new Error('Invalid connection request.');
+
+                        await externalApps.developmentConnection.connect(id);
+                        break;
+                    }
+                    case 'automatic': {
+                        if (
+                            (id !== 'true' && id !== 'false') ||
+                            !externalApps.developmentConnection
+                        )
+                            throw new Error('Invalid connection preference.');
+
+                        await externalApps.developmentConnection.setAutomatic(
+                            id === 'true',
+                        );
+                        break;
+                    }
+                    case 'revoke': {
+                        if (typeof id !== 'string')
+                            throw new Error('Invalid external app identity.');
+
+                        await externalApps.developmentConnection?.forget(id);
+
+                        await externalApps.permissions.revoke(id);
+                        break;
+                    }
+                    default: {
+                        if (operation !== 'status')
+                            throw new Error('Unknown external app operation.');
+                    }
+                }
                 await externalApps.developmentConnection?.reconcile();
                 return {
                     connectionAutomatic:

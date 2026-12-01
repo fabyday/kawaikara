@@ -1,3 +1,5 @@
+import { escapesProject, requireProjectOutputPath } from './ProjectPaths';
+import { isRecord } from '../Common/Validation';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -44,13 +46,13 @@ export async function readBundleProjectConfig(
         throw new Error('A Bundle development project must be a directory.');
     }
 
-    const raw = JSON.parse(
+    const raw: unknown = JSON.parse(
         await readFile(path.join(projectPath, DEVELOPMENT_CONFIG_NAME), 'utf8'),
-    ) as unknown;
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    );
+    if (!isRecord(raw)) {
         throw new Error(`${DEVELOPMENT_CONFIG_NAME} must contain an object.`);
     }
-    const candidate = raw as Record<string, unknown>;
+    const candidate = raw;
     if (candidate.schemaVersion !== 1) {
         throw new Error(`${DEVELOPMENT_CONFIG_NAME} schemaVersion must be 1.`);
     }
@@ -96,25 +98,15 @@ export async function readBundleProjectConfig(
     }
 
     return {
-        /** The schema version value. */
         schemaVersion: 1,
-        /** The project path value. */
         projectPath,
-        /** The source directory value. */
         sourceDirectory,
-        /** The source path value. */
         sourcePath,
-        /** The entry points value. */
         entryPoints,
-        /** The entry paths value. */
         entryPaths,
-        /** The watch value. */
         watch,
-        /** The watch paths value. */
         watchPaths,
-        /** The output directory value. */
         outputDirectory,
-        /** The output path value. */
         outputPath,
     };
 }
@@ -129,21 +121,10 @@ export function resolveBundleProjectDevelopmentPath(
         'kawaikara.development.outputDirectory',
     );
     const outputPath = path.resolve(projectPath, normalized);
-    const relation = path.relative(projectPath, outputPath);
-    if (
-        !relation ||
-        relation === '..' ||
-        relation.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(relation)
-    ) {
-        throw new Error(
-            'Development output must stay inside the Bundle project.',
-        );
-    }
+    requireProjectOutputPath(projectPath, outputPath);
     return outputPath;
 }
 
-/** Performs the require path array operation. */
 function requirePathArray(
     value: unknown,
     field: string,
@@ -160,7 +141,6 @@ function requirePathArray(
     return result;
 }
 
-/** Performs the require relative path operation. */
 function requireRelativePath(value: unknown, field: string): string {
     if (typeof value !== 'string' || !value.trim() || value.length > 512) {
         throw new Error(`${field} must contain a valid relative path.`);
@@ -214,11 +194,7 @@ async function resolveOwnedExistingPath(
 ): Promise<string> {
     const target = await realpath(path.resolve(root, relative));
     const relation = path.relative(root, target);
-    if (
-        relation === '..' ||
-        relation.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(relation)
-    ) {
+    if (escapesProject(relation)) {
         throw new Error(`${relative} resolves outside the Bundle project.`);
     }
     return target;
@@ -232,7 +208,7 @@ async function readDevelopmentOutputDirectory(
     try {
         parsed = JSON.parse(
             await readFile(path.join(projectPath, 'package.json'), 'utf8'),
-        ) as unknown;
+        );
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
             return DEFAULT_DEVELOPMENT_OUTPUT_DIRECTORY;
@@ -242,32 +218,23 @@ async function readDevelopmentOutputDirectory(
         }
         throw error;
     }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!isRecord(parsed)) {
         throw new Error('package.json must contain an object.');
     }
-    const kawaikara = (parsed as Record<string, unknown>).kawaikara;
+    const kawaikara = parsed.kawaikara;
     if (kawaikara === undefined) return DEFAULT_DEVELOPMENT_OUTPUT_DIRECTORY;
-    if (
-        !kawaikara ||
-        typeof kawaikara !== 'object' ||
-        Array.isArray(kawaikara)
-    ) {
+    if (!isRecord(kawaikara)) {
         throw new Error('package.json kawaikara must contain an object.');
     }
-    const development = (kawaikara as Record<string, unknown>).development;
+    const development = kawaikara.development;
     if (development === undefined) return DEFAULT_DEVELOPMENT_OUTPUT_DIRECTORY;
-    if (
-        !development ||
-        typeof development !== 'object' ||
-        Array.isArray(development)
-    ) {
+    if (!isRecord(development)) {
         throw new Error(
             'package.json kawaikara.development must contain an object.',
         );
     }
     return requireRelativePath(
-        (development as Record<string, unknown>).outputDirectory ??
-            DEFAULT_DEVELOPMENT_OUTPUT_DIRECTORY,
+        development.outputDirectory ?? DEFAULT_DEVELOPMENT_OUTPUT_DIRECTORY,
         'kawaikara.development.outputDirectory',
     );
 }
@@ -288,15 +255,9 @@ function assertPathsDoNotOverlap(
     }
 }
 
-/** Determines whether the same or inside condition applies. */
 function isSameOrInside(root: string, candidate: string): boolean {
     const relation = path.relative(root, candidate);
-    return (
-        relation === '' ||
-        (relation !== '..' &&
-            !relation.startsWith(`..${path.sep}`) &&
-            !path.isAbsolute(relation))
-    );
+    return !escapesProject(relation);
 }
 
 /** Recognizes Windows drive roots after portable path normalization. */

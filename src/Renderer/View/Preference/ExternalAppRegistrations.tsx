@@ -99,12 +99,15 @@ export function ExternalAppRegistrations({
         </span>
     );
     /** Performs the status operation. */
-    const status = (id: string) =>
-        state.development
-            ? state.development.find((item) => item.appId === id)?.online
-                ? messages.developmentConnected
-                : messages.developmentWaiting
-            : messages.registered;
+    const status = (id: string) => {
+        if (!state.development) return messages.registered;
+        const connected = state.development.find(
+            (item) => item.appId === id,
+        )?.online;
+        return connected
+            ? messages.developmentConnected
+            : messages.developmentWaiting;
+    };
     return (
         <Panel padding="md" radius="md">
             <Stack gap="sm">

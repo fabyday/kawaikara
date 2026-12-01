@@ -6,13 +6,9 @@ export const PIP_VIDEO_DISCOVERY_RETRY_MS = 100;
 export const PIP_VIDEO_DISCOVERY_ATTEMPTS = 2;
 /** Defines the shared PiP return button bounds constant. */
 export const PIP_RETURN_BUTTON_BOUNDS = {
-    /** The x value. */
     x: 12,
-    /** The y value. */
     y: 12,
-    /** The width value. */
     width: 40,
-    /** The height value. */
     height: 40,
 };
 /** Defines the shared PiP restore message constant. */

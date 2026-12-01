@@ -156,7 +156,6 @@ export function resolvePictureInPictureBounds(
         preference.lastPlacement
     ) {
         return {
-            /** The x value. */
             x: Math.round(
                 clamp(
                     preference.lastPlacement.x ??
@@ -166,7 +165,6 @@ export function resolvePictureInPictureBounds(
                     workArea.x + availableWidth,
                 ),
             ),
-            /** The y value. */
             y: Math.round(
                 clamp(
                     preference.lastPlacement.y ??
@@ -176,9 +174,7 @@ export function resolvePictureInPictureBounds(
                     workArea.y + availableHeight,
                 ),
             ),
-            /** The width value. */
             width,
-            /** The height value. */
             height,
         };
     }
@@ -189,13 +185,9 @@ export function resolvePictureInPictureBounds(
     const position =
         preference.position === 'last' ? 'top-right' : preference.position;
     return {
-        /** The x value. */
         x: position.endsWith('left') ? left : right,
-        /** The y value. */
         y: position.startsWith('top') ? top : bottom,
-        /** The width value. */
         width,
-        /** The height value. */
         height,
     };
 }
@@ -212,18 +204,15 @@ export function capturePictureInPicturePlacement(
         display.workArea.height - bounds.height,
     );
     return {
-        /** The display ID value. */
         displayId: String(display.id),
         /** Exact saved horizontal position. */
         x: bounds.x,
         /** Exact saved vertical position. */
         y: bounds.y,
-        /** The x ratio value. */
         xRatio:
             availableWidth > 0
                 ? clamp((bounds.x - display.workArea.x) / availableWidth, 0, 1)
                 : 0,
-        /** The y ratio value. */
         yRatio:
             availableHeight > 0
                 ? clamp((bounds.y - display.workArea.y) / availableHeight, 0, 1)
@@ -252,9 +241,7 @@ export function fitPictureInPictureSize(
         Math.max(1, workArea.height - PIP_MARGIN * 2) / size.height,
     );
     return {
-        /** The width value. */
         width: Math.max(1, Math.round(size.width * scale)),
-        /** The height value. */
         height: Math.max(1, Math.round(size.height * scale)),
     };
 }
@@ -281,9 +268,7 @@ export function resolveGlobalMousePoint(input: Electron.MouseInputEvent): {
 } {
     if (isFiniteNumber(input.globalX) && isFiniteNumber(input.globalY)) {
         return {
-            /** The x value. */
             x: input.globalX,
-            /** The y value. */
             y: input.globalY,
         };
     }
@@ -303,9 +288,7 @@ export function parseVideoCandidate(
         return undefined;
     }
     return {
-        /** The score value. */
         score: candidate.score,
-        /** The status value. */
         status: candidate.status,
         ...readAspectRatio(value),
     };
@@ -320,7 +303,6 @@ export function parsePictureInPictureEnterResult(value: unknown): {
 } {
     if (!value || typeof value !== 'object')
         return {
-            /** The status value. */
             status: 'failed',
         };
     const status = (value as { status?: unknown }).status;
@@ -329,12 +311,10 @@ export function parsePictureInPictureEnterResult(value: unknown): {
         !['entered', 'no-video', 'not-ready', 'failed'].includes(status)
     ) {
         return {
-            /** The status value. */
             status: 'failed',
         };
     }
     return {
-        /** The status value. */
         status: status as PictureInPictureResult['status'],
         ...readAspectRatio(value),
     };
@@ -345,9 +325,7 @@ export function withPictureInPictureWindowMode(
     status: PictureInPictureResult['status'],
 ): PictureInPictureResult {
     return {
-        /** The status value. */
         status,
-        /** The mode value. */
         mode: 'window',
     };
 }
@@ -375,7 +353,6 @@ function readAspectRatio(value: object): {
         width > 0 &&
         height > 0
         ? {
-              /** The aspect ratio value. */
               aspectRatio: width / height,
           }
         : {};

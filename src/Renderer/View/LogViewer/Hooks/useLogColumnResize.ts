@@ -55,7 +55,6 @@ export function useLogColumnResize({
     };
 
     return {
-        /** The startColumnResize value. */
         startColumnResize,
     };
 }

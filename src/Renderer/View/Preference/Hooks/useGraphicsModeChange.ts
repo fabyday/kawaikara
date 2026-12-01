@@ -65,9 +65,7 @@ export function useGraphicsModeChange({
     };
 
     return {
-        /** The requestGraphicsModeChange value. */
         requestGraphicsModeChange,
-        /** The applyGraphicsModeChange value. */
         applyGraphicsModeChange,
     };
 }

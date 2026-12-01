@@ -51,7 +51,6 @@ export function createShortFormShortcutBindings(
     }));
 }
 
-/** Determines whether the repeatable short form navigation shortcut condition applies. */
 function isRepeatableShortFormNavigationShortcut(shortcutId: string): boolean {
     return (
         shortcutId === 'short-form-video.previous' ||
@@ -59,7 +58,6 @@ function isRepeatableShortFormNavigationShortcut(shortcutId: string): boolean {
     );
 }
 
-/** Performs the supports short form shortcut operation. */
 function supportsShortFormShortcut(
     shortcutId: string,
     descriptor: ShortFormVideoDescriptor,

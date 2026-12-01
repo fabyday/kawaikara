@@ -117,15 +117,10 @@ export function useDevelopmentActions({
     };
 
     return {
-        /** The attachDevelopmentProject value. */
         attachDevelopmentProject,
-        /** The rebuildDevelopmentProject value. */
         rebuildDevelopmentProject,
-        /** The setDevelopmentHotReload value. */
         setDevelopmentHotReload,
-        /** The detachDevelopmentProject value. */
         detachDevelopmentProject,
-        /** The copyVsCodeConfiguration value. */
         copyVsCodeConfiguration,
     };
 }

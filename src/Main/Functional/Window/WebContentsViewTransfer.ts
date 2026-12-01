@@ -56,13 +56,9 @@ export async function transferWebContentsView({
 export function getWindowContentViewBounds(window: BrowserWindow): Rectangle {
     const [width, height] = window.getContentSize();
     return {
-        /** The x value. */
         x: 0,
-        /** The y value. */
         y: 0,
-        /** The width value. */
         width,
-        /** The height value. */
         height,
     };
 }

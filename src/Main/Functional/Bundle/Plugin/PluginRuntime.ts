@@ -1,3 +1,4 @@
+import { isObject } from '../../../../Common/Validation';
 import { isInjectionIdentifier } from '../../../../Common/TextValidation';
 import type {
     AbstractPlugin,
@@ -122,88 +123,103 @@ export class PluginRuntime {
                 continue;
             }
             if (this.states.get(metadata.id)?.state === 'failed') continue;
-            let scope: PluginScope | undefined;
-            let instance: AbstractPlugin | undefined;
-            try {
-                scope = new PluginScope(
-                    {
-                        ...this.source,
-                        page: this.provider.permissions?.includes(
-                            'script-injection',
-                        )
-                            ? this.source.page
-                            : undefined,
-                        browser: this.provider.permissions?.includes(
-                            'network-interception',
-                        )
-                            ? this.source.browser
-                            : undefined,
-                        cookies: this.provider.permissions?.includes('cookies')
-                            ? this.source.cookies
-                            : undefined,
-                    },
-                    this.provider,
-                    metadata,
-                    settings,
-                    this.registry,
-                    this.provider.permissions?.includes('network-interception')
-                        ? {
-                              onBeforeRequest: (handler, priority = 0) => {
-                                  if (!Number.isFinite(priority))
-                                      throw new Error(
-                                          'Plugin hook priority must be finite.',
-                                      );
-                                  const entry = {
-                                      owner: metadata.id,
-                                      priority,
-                                      handler,
-                                  };
-                                  this.requests.add(entry);
-                                  return {
-                                      dispose: () => {
-                                          this.requests.delete(entry);
-                                      },
-                                  };
-                              },
-                          }
-                        : undefined,
-                    (id, handler) => {
-                        if (!isInjectionIdentifier(id) || this.actions.has(id))
-                            throw new Error(
-                                `Duplicate or invalid Plugin action: ${id}`,
-                            );
-                        const entry = { owner: metadata.id, handler };
-                        this.actions.set(id, entry);
-                        return {
-                            dispose: () => {
-                                if (this.actions.get(id) === entry)
-                                    this.actions.delete(id);
-                            },
-                        };
-                    },
-                );
-                instance = new registration.constructor(scope.context);
-                this.active.set(metadata.id, { instance, scope });
-                await instance.activate();
-                if (this.retired) {
-                    this.stop(metadata.id);
-                    return;
-                }
-                if (this.active.get(metadata.id)?.instance !== instance)
-                    continue;
-                this.states.set(metadata.id, {
-                    id: metadata.id,
-                    enabled,
-                    state: 'active',
-                });
-            } catch (error) {
-                scope?.retire();
-                if (
-                    !instance ||
-                    this.active.get(metadata.id)?.instance === instance
+            await this.start(registration, settings);
+        }
+    }
+
+    /** Grants only Provider-authorized services and owns all Plugin registrations. */
+    private createScope(
+        registration: RegisteredRuntimePlugin,
+        settings: ProviderSettings,
+    ): PluginScope {
+        const metadata = registration.metadata;
+        return new PluginScope(
+            {
+                ...this.source,
+                page: this.provider.permissions?.includes('script-injection')
+                    ? this.source.page
+                    : undefined,
+                browser: this.provider.permissions?.includes(
+                    'network-interception',
                 )
-                    this.fail(metadata.id, error);
+                    ? this.source.browser
+                    : undefined,
+                cookies: this.provider.permissions?.includes('cookies')
+                    ? this.source.cookies
+                    : undefined,
+            },
+            this.provider,
+            metadata,
+            settings,
+            this.registry,
+            this.provider.permissions?.includes('network-interception')
+                ? {
+                      onBeforeRequest: (handler, priority = 0) => {
+                          if (!Number.isFinite(priority))
+                              throw new Error(
+                                  'Plugin hook priority must be finite.',
+                              );
+                          const entry = {
+                              owner: metadata.id,
+                              priority,
+                              handler,
+                          };
+                          this.requests.add(entry);
+                          return {
+                              dispose: () => {
+                                  this.requests.delete(entry);
+                              },
+                          };
+                      },
+                  }
+                : undefined,
+            (id, handler) => {
+                if (!isInjectionIdentifier(id) || this.actions.has(id))
+                    throw new Error(
+                        `Duplicate or invalid Plugin action: ${id}`,
+                    );
+                const entry = { owner: metadata.id, handler };
+                this.actions.set(id, entry);
+                return {
+                    dispose: () => {
+                        if (this.actions.get(id) === entry)
+                            this.actions.delete(id);
+                    },
+                };
+            },
+        );
+    }
+
+    /** Publishes activation only if this instance still owns its scope after awaiting user code. */
+    private async start(
+        registration: RegisteredRuntimePlugin,
+        settings: ProviderSettings,
+    ): Promise<void> {
+        const metadata = registration.metadata;
+        let scope: PluginScope | undefined;
+        let instance: AbstractPlugin | undefined;
+        try {
+            scope = this.createScope(registration, settings);
+            instance = new registration.constructor(scope.context);
+            this.active.set(metadata.id, { instance, scope });
+            await instance.activate();
+            if (this.retired) {
+                this.stop(metadata.id);
+                return;
             }
+            if (this.active.get(metadata.id)?.instance !== instance) return;
+            this.states.set(metadata.id, {
+                id: metadata.id,
+                enabled: true,
+                state: 'active',
+            });
+        } catch (error) {
+            scope?.retire();
+            if (
+                !instance ||
+                this.active.get(metadata.id)?.instance === instance
+            )
+                this.fail(metadata.id, error);
         }
     }
 
@@ -245,22 +261,7 @@ export class PluginRuntime {
                         ),
                     );
                 }
-                if (
-                    result &&
-                    (typeof result !== 'object' ||
-                        'then' in result ||
-                        (result.cancel !== undefined &&
-                            typeof result.cancel !== 'boolean') ||
-                        (result.redirectURL !== undefined &&
-                            (typeof result.redirectURL !== 'string' ||
-                                !['https:', 'http:'].includes(
-                                    new URL(result.redirectURL).protocol,
-                                ))))
-                ) {
-                    throw new Error(
-                        'Plugin request hooks must return a synchronous cancel or HTTP(S) redirect decision.',
-                    );
-                }
+                validateRequestDecision(result);
                 if (result?.cancel)
                     return {
                         /** Cancellation always wins over redirects. */
@@ -348,4 +349,18 @@ export class PluginRuntime {
         this.pending.add(task);
         void task.finally(() => this.pending.delete(task));
     }
+}
+
+// Untyped installed Plugins can return malformed values despite the public TypeScript contract.
+function validateRequestDecision(value: unknown): void {
+    if (!value) return;
+    const message =
+        'Plugin request hooks must return a synchronous cancel or HTTP(S) redirect decision.';
+    if (!isObject(value) || 'then' in value) throw new Error(message);
+    if (value.cancel !== undefined && typeof value.cancel !== 'boolean')
+        throw new Error(message);
+    if (value.redirectURL === undefined) return;
+    if (typeof value.redirectURL !== 'string') throw new Error(message);
+    const protocol = new URL(value.redirectURL).protocol;
+    if (protocol !== 'https:' && protocol !== 'http:') throw new Error(message);
 }

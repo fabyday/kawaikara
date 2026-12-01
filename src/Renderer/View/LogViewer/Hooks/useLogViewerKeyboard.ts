@@ -148,7 +148,6 @@ export function useLogViewerKeyboard({
     }, [files, requestClose, visibleEntries, timestampMode]);
 
     return {
-        /** The requestClose value. */
         requestClose,
     };
 }

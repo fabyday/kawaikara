@@ -6,7 +6,11 @@ import { type useTimelineScrubbing } from './Hooks/useTimelineScrubbing';
 import { type useVideoChrome } from './Hooks/useVideoChrome';
 import { type useVideoState } from './Hooks/useVideoState';
 import { type useVideoVolume } from './Hooks/useVideoVolume';
-import { blurVideoControl, formatDuration } from './Presentation';
+import {
+    blurVideoControl,
+    formatDuration,
+    getTimelinePosition,
+} from './Presentation';
 import { VideoSeekRange } from './Types';
 
 /** Inputs for the VideoControls section. */
@@ -126,18 +130,12 @@ export function VideoControls({
                 min={timelineRange?.start ?? 0}
                 max={timelineRange?.end ?? 1}
                 step="any"
-                value={
-                    timelineRange
-                        ? isHls && followingLive
-                            ? timelineRange.end
-                            : Math.min(
-                                  timelineRange.end,
-                                  Math.max(timelineRange.start, displayedTime),
-                              )
-                        : isHls
-                          ? 1
-                          : 0
-                }
+                value={getTimelinePosition(
+                    timelineRange,
+                    displayedTime,
+                    isHls,
+                    followingLive,
+                )}
                 style={
                     {
                         '--video-range-progress': `${String(timelineProgress)}%`,
