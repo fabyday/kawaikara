@@ -17,6 +17,11 @@ The documentation distinguishes shipped behavior from incomplete design work. A 
 - [Branches and release channels](./1.BranchesAndChannels.md): `main` versus `dev`, Stable/Staging/Nightly, and the difference between a documentation preview and a published build
 - [Provider-owned WebExtension features](./Architecture/9.ProviderWebExtension.md): implemented declarations, permissions, browser bridge and synchronization
 
+## Bundle author guide
+
+- [Site API for Bundle authors](./BundleAuthoring/README.md) ([한국어](./i18n/ko/BundleAuthoring/README.md)): a template-based tutorial covering page scripts, settings, Plugins, playback policies, testing and release.
+- Run `pnpm docs:bundles:check` to validate its examples against the API in this checkout.
+
 ## Plugin development
 
 - [Plugin system overview](./Plugins/1.Overview.md): the current Bundle model, browser profiles, locales, and implementation status
