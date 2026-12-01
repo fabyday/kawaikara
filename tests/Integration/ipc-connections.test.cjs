@@ -78,6 +78,7 @@ function fixture() {
     const { IpcManager, IPC_CHANNELS: channels } = module.exports;
     const windows = {
         setEditingState: (...args) => calls.push(['editing', ...args]),
+        setTabNavigationState: (...args) => calls.push(['tab-navigation', ...args]),
         setInternalVideoPresentation: (...args) =>
             calls.push(['presentation', ...args]),
         notifyVideoPlaybackRendererReady: (...args) =>
@@ -164,12 +165,15 @@ test('all feature groups connect once and fully disconnect, including clipboard 
     );
     f.events.emit(f.channels.overlay.editingChanged, f.event, true);
     f.events.emit(f.channels.overlay.editingChanged, f.event, 'invalid');
+    f.events.emit(f.channels.overlay.tabNavigationChanged, f.event, true);
+    f.events.emit(f.channels.overlay.tabNavigationChanged, f.event, 'invalid');
     f.events.emit(f.channels.video.presentationChanged, f.event, 'frame');
     f.events.emit(f.channels.video.playbackRendererReady, f.event);
     assert.deepEqual(f.calls, [
         ['copy', 'copied'],
         ['social', 'discord'],
         ['editing', 10, true],
+        ['tab-navigation', 10, true],
         ['presentation', 10, 'frame'],
         ['ready', 10],
     ]);

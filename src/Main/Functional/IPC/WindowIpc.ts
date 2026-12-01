@@ -28,6 +28,10 @@ export function connectWindowIpc({
                 viewerRuntime.input.setEditingState(event.sender.id, editing);
             },
         );
+        ipc.on(IPC_CHANNELS.overlay.tabNavigationChanged, (event, active: unknown) => {
+            if (typeof active !== 'boolean') return;
+            viewerRuntime.input.setTabNavigationState(event.sender.id, active);
+        });
         ipc.handle(IPC_CHANNELS.application.listDisplays, () =>
             viewerRuntime.viewer.listDisplays(),
         );

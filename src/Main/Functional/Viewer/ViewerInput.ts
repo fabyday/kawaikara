@@ -47,6 +47,16 @@ export class ViewerInput {
     /** The editing web contents IDs value. */
     readonly editingWebContentsIds = new Set<number>();
 
+    /** Page controls currently owning Tab traversal, separate from text-editing shortcuts. */
+    private readonly tabNavigationStates = new Map<number, boolean>();
+
+    /** Accepts navigation state only from the current remote site surface. */
+    setTabNavigationState(webContentsId: number, active: boolean): boolean {
+        if (webContentsId !== this.host.siteView?.webContents.id) return false;
+        this.tabNavigationStates.set(webContentsId, active);
+        return true;
+    }
+
     /** Callback used to handle shortcut handler. */
     shortcutHandler?: (input: Input, editing: boolean) => boolean;
 
@@ -105,7 +115,17 @@ export class ViewerInput {
         contents: WebContents,
         surface: WindowInputSurface,
     ): () => void {
-        return bindWindowInput(contents, {
+        /** Clears page ownership without affecting native text editing state. */
+        const clearNavigation = () => this.tabNavigationStates.delete(contents.id);
+        /** A new top-level document must report its own focus before owning Tab. */
+        const onNavigation = (_event: Electron.Event, _url: string, isInPlace: boolean, isMainFrame: boolean) => {
+            if (isMainFrame && !isInPlace) clearNavigation();
+        };
+        if (surface === 'site') {
+            contents.on('did-start-navigation', onNavigation);
+            contents.once('destroyed', clearNavigation);
+        }
+        const disposeInput = bindWindowInput(contents, {
             /** Reads the current surface and editing state for each input event. */
             getState: () => ({
                 surface,
@@ -113,6 +133,9 @@ export class ViewerInput {
                     this.host.areViewerRequestsAccepted() &&
                     (surface !== 'site' ||
                         this.host.siteView?.webContents === contents),
+                pageTabNavigation: surface === 'site'
+                    ? this.tabNavigationStates.get(contents.id)
+                    : undefined,
                 editing:
                     surface === 'devtools' ||
                     this.editingWebContentsIds.has(contents.id),
@@ -131,5 +154,11 @@ export class ViewerInput {
             shortcut: (input, editing) =>
                 this.shortcutHandler?.(input, editing) ?? false,
         });
+        return () => {
+            disposeInput();
+            contents.removeListener('did-start-navigation', onNavigation);
+            contents.removeListener('destroyed', clearNavigation);
+            clearNavigation();
+        };
     }
 }

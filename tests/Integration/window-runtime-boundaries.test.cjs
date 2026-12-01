@@ -479,3 +479,66 @@ test('standalone app consent captures navigation without leaking keys to the Pro
     assert.equal(resolveWindowInput(key('Tab'), state({ overlay: 'external-app-permission' })), 'renderer');
     assert.equal(resolveWindowInput(key('p'), state({ overlay: 'external-app-permission' })), 'renderer');
 });
+
+test('page Tab traversal survives controls, while Escape immediately restores the menu shortcut', () => {
+    const contents = new EventEmitter();
+    let current = state({ surface: 'site', pageTabNavigation: true, editing: false });
+    const shortcuts = [];
+    const dispose = bindWindowInput(contents, {
+        getState: () => current,
+        dispatch: () => assert.fail('Remote pages use the configured shortcut'),
+        shortcut: (input, editing) => { shortcuts.push([input.key, editing]); return !editing; },
+    });
+    const send = input => {
+        let prevented = false;
+        contents.emit('before-input-event', { preventDefault: () => { prevented = true; } }, input);
+        return prevented;
+    };
+    assert.equal(send(key('Tab')), false);
+    assert.equal(send(key('Tab', { shift: true })), false);
+    assert.deepEqual(shortcuts, []);
+    assert.equal(send(key('Escape')), false);
+    // Deliberately leave the renderer report stale to exercise the IPC race.
+    current = { ...current, editing: true };
+    assert.equal(send(key('Tab')), true);
+    assert.deepEqual(shortcuts, [['Tab', false]]);
+    contents.emit('before-mouse-event', {}, { type: 'mouseDown' });
+    assert.equal(send(key('Tab')), false);
+    assert.equal(send(key('Escape', { isComposing: true })), false);
+    assert.equal(send(key('Tab')), false);
+    contents.emit('did-start-navigation', {}, 'https://example.com', false, true);
+    assert.equal(send(key('Tab')), false);
+    dispose();
+    assert.equal(contents.listenerCount('before-mouse-event'), 0);
+});
+
+test('page navigation reports belong to the current site and are cleared with the document or connection', () => {
+    const { ViewerInput } = loadSource('src/Main/Functional/Viewer/ViewerInput.ts', { electron: {} });
+    const contents = new EventEmitter();
+    contents.id = 123;
+    const host = {
+        siteView: { webContents: contents },
+        areViewerRequestsAccepted: () => true,
+        overlayVisible: false, closeMenuOnEscape: true,
+        internalVideoVisible: false,
+    };
+    const input = new ViewerInput(host, { getLogger: () => ({}) });
+    let menuRequests = 0;
+    input.setShortcutHandler((_key, editing) => { if (!editing) menuRequests++; return !editing; });
+    let dispose = input.connectWindowInput(contents, 'site');
+    const tab = () => contents.emit('before-input-event', { preventDefault() {} }, key('Tab'));
+    assert.equal(input.setTabNavigationState(999, true), false);
+    assert.equal(input.setTabNavigationState(123, true), true);
+    tab(); assert.equal(menuRequests, 0);
+    contents.emit('did-start-navigation', {}, 'https://example.com/new', false, true);
+    tab(); assert.equal(menuRequests, 1);
+    input.setTabNavigationState(123, true);
+    dispose();
+    assert.equal(contents.listenerCount('did-start-navigation'), 0);
+    dispose = input.connectWindowInput(contents, 'site');
+    tab(); assert.equal(menuRequests, 2);
+    host.siteView = { webContents: { id: 456 } };
+    assert.equal(input.setTabNavigationState(123, true), false);
+    tab(); assert.equal(menuRequests, 2);
+    dispose();
+});

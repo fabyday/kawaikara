@@ -170,6 +170,8 @@ export const IPC_CHANNELS = defineIpcChannels({
         setView: 'kawaikara:overlay:set-view',
         /** The editing changed value. */
         editingChanged: 'kawaikara:overlay:editing-changed',
+        /** Reports page-owned Tab navigation independently of text editing. */
+        tabNavigationChanged: 'kawaikara:overlay:tab-navigation-changed',
         /** The show menu value. */
         showMenu: 'kawaikara:overlay:show-menu',
         /** The show preferences value. */

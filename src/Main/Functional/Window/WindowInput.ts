@@ -17,6 +17,8 @@ export interface WindowInputState {
     active: boolean;
     /** Whether focus is inside an editor. */
     editing: boolean;
+    /** Whether a remote page control owns Tab traversal; absent on app-owned surfaces. */
+    pageTabNavigation?: boolean;
     /** Visible application overlay, if any. */
     overlay?: OverlayView;
     /** Whether Escape may dismiss the menu. */
@@ -40,6 +42,9 @@ export function resolveWindowInput(
         input.type === 'keyDown' && !input.isAutoRepeat && !input.isComposing;
     const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
+    if (state.surface === 'site' && state.pageTabNavigation) {
+        if (isPageTabKey(input) || (down && plain && key === 'escape')) return 'renderer';
+    }
     if (state.surface === 'overlay') {
         if (
             down &&
@@ -106,9 +111,29 @@ export function bindWindowInput(
     bindings: WindowInputBindings,
 ): () => void {
     return ownEventConnections(contents, 'destroyed', () => {
+        // Release immediately in Main: the next key may arrive before the preload IPC report.
+        let pageNavigationReleased = false;
+        contents.on('before-mouse-event', (_event, input) => {
+            if (input.type === 'mouseDown') pageNavigationReleased = false;
+        });
+        contents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+            if (isMainFrame && !isInPlace) pageNavigationReleased = false;
+        });
         contents.on('before-input-event', (event, input) => {
-            const state = bindings.getState();
+            const state = { ...bindings.getState() };
             if (!state.active) return;
+            if (state.surface === 'site') {
+                const key = input.key.toLowerCase();
+                const unmodifiedEscape = key === 'escape' && !hasNativeKeyboardModifiers(input);
+                if (input.type === 'keyDown' && !input.isComposing) {
+                    if (unmodifiedEscape && !input.isAutoRepeat && (state.pageTabNavigation || state.editing)) {
+                        pageNavigationReleased = true;
+                        return; // Let the page close its dialog or cancel its own operation as well.
+                    }
+                    if (key !== 'tab' && key !== 'escape') pageNavigationReleased = false;
+                }
+                if (pageNavigationReleased) state.pageTabNavigation = false;
+            }
             if (handleNativeEditingShortcut(contents, input, state.editing)) {
                 event.preventDefault();
                 return;
@@ -116,7 +141,11 @@ export function bindWindowInput(
             const intent = resolveWindowInput(input, state);
             if (intent === 'renderer') return;
             if (intent === 'shortcut') {
-                if (bindings.shortcut(input, state.editing))
+                if (bindings.shortcut(input,
+                    state.surface === 'site' && isPageTabKey(input)
+                        ? (state.pageTabNavigation ?? state.editing)
+                        : state.editing,
+                ))
                     event.preventDefault();
                 return;
             }
@@ -124,4 +153,9 @@ export function bindWindowInput(
             if (intent !== 'consume') bindings.dispatch(intent);
         });
     });
+}
+
+/** Tab and Shift+Tab traverse page controls; Ctrl/Alt/Meta combinations keep their own bindings. */
+function isPageTabKey(input: Input): boolean {
+    return input.key.toLowerCase() === 'tab' && !input.control && !input.meta && !input.alt;
 }

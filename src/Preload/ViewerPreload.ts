@@ -19,7 +19,7 @@ import { installEditableFocusReporter } from './EditableFocus';
 import { subscribeDirectoryNavigation } from './VideoDirectoryNavigation';
 
 installDragDropTarget();
-installEditableFocusReporter();
+installEditableFocusReporter(true);
 trackScrollbarActivity();
 
 if (window.location.protocol === 'file:') {
