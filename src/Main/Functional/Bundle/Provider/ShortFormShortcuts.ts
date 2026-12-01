@@ -176,7 +176,7 @@ async function banCurrentShortFormPublisher(
         existingIndex >= 0 &&
         Boolean(
             (publisher.imageUrl && !existing[existingIndex]?.imageUrl) ||
-            (publisher.handle && !existing[existingIndex]?.description),
+                (publisher.handle && !existing[existingIndex]?.description),
         );
     if (existingIndex < 0 || shouldEnrichExisting) {
         settings[settingKey] =

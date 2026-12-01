@@ -138,7 +138,10 @@ export interface ExternalAppIntegration {
      * @returns A URL using exactly this integration's declared protocol.
      * @throws Invalid app-specific parameters or denied host access.
      */
-    createLaunchUrl(request: ExternalAppRequest, context: ExternalAppLaunchContext): string;
+    createLaunchUrl(
+        request: ExternalAppRequest,
+        context: ExternalAppLaunchContext,
+    ): string;
     /**
      * Validates authenticated app-specific events; the host does not interpret their payload.
      * @param value - Untrusted decoded event, bounded by the host transport.

@@ -17,6 +17,7 @@ const fixture = mkdtempSync(
 );
 app.setPath('userData', path.join(fixture, 'profile'));
 app.disableHardwareAcceleration();
+if (process.platform === 'darwin') app.setActivationPolicy('accessory');
 for (const directory of ['main', 'renderer', 'preload'])
     mkdirSync(path.join(fixture, directory));
 const build = (source, target, platform) =>
@@ -168,19 +169,28 @@ app.whenReady()
                 if (command === 'toggle')
                     await (pendingMove = manager.toggle());
                 if (command === 'close') manager.close();
-                return { detached: manager.isDetached(), visible: manager.isVisible(), ...appearance };
+                return {
+                    detached: manager.isDetached(),
+                    visible: manager.isVisible(),
+                    ...appearance,
+                };
             },
         );
         parent.show();
+        app.focus({ steal: true });
+        parent.focus();
         if (retained) {
             await manager.prepare();
             await pause(100);
-            assert.equal(manager.isEmbedded(),false);
-            assert.equal(readCount,0,'Prewarming must not query logs');
+            assert.equal(manager.isEmbedded(), false);
+            assert.equal(readCount, 0, 'Prewarming must not query logs');
         }
         const coldStart = performance.now();
         await manager.open();
-        console.log(retained ? "Log shell prepared open ms" : "Log shell cold open ms", performance.now() - coldStart);
+        console.log(
+            retained ? 'Log shell prepared open ms' : 'Log shell cold open ms',
+            performance.now() - coldStart,
+        );
         const view = parent.contentView.children.find((child) =>
             child.webContents?.getURL().endsWith('log-viewer.html'),
         );
@@ -197,17 +207,24 @@ app.whenReady()
         };
         // Exercise real Chromium pointer hit testing, not HTMLElement.click().
         const clickButton = async (label, target = contents) => {
-            await waitUntil(
-                () => target.isFocused(),
-                'The log surface must receive focus before pointer input',
-            );
-            await target.executeJavaScript(
-                'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))',
-            );
+            if (process.argv.includes('--controls-only')) {
+                BrowserWindow.fromWebContents(target)?.focus();
+                target.focus();
+            }
+            if (!process.argv.includes('--controls-only'))
+                await waitUntil(
+                    () => target.isFocused(),
+                    'The log surface must receive focus before pointer input',
+                );
+            await pause(100);
+            if (!process.argv.includes('--controls-only'))
+                await target.executeJavaScript(
+                    'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))',
+                );
             const point = await target.executeJavaScript(`(() => {
       const button = document.querySelector('[title="${label}"]');
       const rect = button.getBoundingClientRect();
-      const x = Math.round(rect.x + rect.width / 2), y = Math.round(rect.y + rect.height / 2);
+      const x = Math.round(rect.x + rect.width - 8), y = Math.round(rect.y + rect.height / 2);
       if (!button.contains(document.elementFromPoint(x, y))) throw new Error('Button is covered');
       return { x, y };
     })()`);
@@ -243,6 +260,40 @@ app.whenReady()
             )
                 break;
             await pause(40);
+        }
+        if (process.argv.includes('--controls-only')) {
+            await moveByButton(labels.en.detach);
+            await evalView(`(() => {
+                if (document.querySelectorAll('.multi-select-filter-chevron').length !== 2) throw new Error('Missing filter chevrons');
+                for (const arrow of document.querySelectorAll('.multi-select-filter-chevron')) {
+                    const a = arrow.getBoundingClientRect(), b = arrow.closest('button').getBoundingClientRect();
+                    if (a.width <= 0 || b.width <= 0) throw new Error('Controls must have visible bounds');
+                    if (Math.abs(a.y + a.height / 2 - b.y - b.height / 2) > 1) throw new Error('Chevron not centered');
+                }
+                if (getComputedStyle(document.querySelector('.log-viewer-window-actions')).webkitAppRegion !== 'no-drag') throw new Error('Controls are draggable');
+                if (getComputedStyle(document.querySelector('.log-viewer-title')).webkitAppRegion !== 'drag') throw new Error('Title must remain draggable');
+            })()`);
+            await clickButton(labels.en.close);
+            await waitUntil(
+                () => !manager.isVisible(),
+                'Edge click must close the detached viewer',
+            );
+            await manager.open();
+            if (manager.isDetached()) await manager.toggle();
+            const embedded = parent.contentView.children.at(-1).webContents;
+            await clickButton(labels.en.close, embedded);
+            await waitUntil(
+                () => !manager.isVisible(),
+                'Edge click must close the embedded viewer',
+            );
+            console.log(
+                'PASS: centered chevrons, title-only dragging, edge clicks close detached and embedded viewers',
+            );
+            manager.dispose();
+            parent.destroy();
+            clearTimeout(timeout);
+            app.exit(0);
+            return;
         }
         assert.equal(
             await evalView(
@@ -379,6 +430,8 @@ app.whenReady()
         const originalId = contents.id;
         for (let i = 0; i < 3; i++) {
             parent.show();
+            app.focus({ steal: true });
+            parent.focus();
             await moveByButton(labels.en.detach);
             assert.equal(manager.isDetached(), true);
             const detached = BrowserWindow.getAllWindows().find(
@@ -409,7 +462,7 @@ app.whenReady()
             );
             assert.equal(
                 await evalView(
-                    'getComputedStyle(document.querySelector(".log-viewer-header")).webkitAppRegion',
+                    'getComputedStyle(document.querySelector(".log-viewer-title")).webkitAppRegion',
                 ),
                 'drag',
             );
@@ -476,10 +529,32 @@ app.whenReady()
             ),
             true,
         );
+        await evalView(`(() => {
+            for (const arrow of document.querySelectorAll('.multi-select-filter-chevron')) {
+                const a = arrow.getBoundingClientRect();
+                const b = arrow.closest('button').getBoundingClientRect();
+                if (Math.abs(a.y + a.height / 2 - b.y - b.height / 2) > 1) throw new Error('Chevron not centered');
+            }
+            const actions = document.querySelector('.log-viewer-window-actions');
+            if (getComputedStyle(actions).webkitAppRegion !== 'no-drag') throw new Error('Window controls are draggable');
+        })()`);
         const beforeClose = readCount;
         await clickButton(labels.ko.close);
-        if (retained) { await pause(100); assert.equal(contents.isDestroyed(),false); assert.equal(view.getVisible(),false); assert.equal(await evalView("document.querySelectorAll('.log-viewer-entry').length"),0); }
-        else { for (let i = 0; i < 50 && !contents.isDestroyed(); i++) await pause(20); assert.ok(contents.isDestroyed()); }
+        if (retained) {
+            await pause(100);
+            assert.equal(contents.isDestroyed(), false);
+            assert.equal(view.getVisible(), false);
+            assert.equal(
+                await evalView(
+                    "document.querySelectorAll('.log-viewer-entry').length",
+                ),
+                0,
+            );
+        } else {
+            for (let i = 0; i < 50 && !contents.isDestroyed(); i++)
+                await pause(20);
+            assert.ok(contents.isDestroyed());
+        }
         assert.equal(restoredFocus, 1);
         assert.equal(
             underlying.getVisible(),
@@ -495,16 +570,27 @@ app.whenReady()
         assert.equal(readCount, beforeClose);
         // Preferences left open before detaching stay open, but are never reopened.
         underlying.setVisible(true);
-        const reopenStart=performance.now();
+        const reopenStart = performance.now();
         await manager.open();
-        console.log("Log shell reopen ms", performance.now()-reopenStart);
-        if(retained) assert.equal(parent.contentView.children.at(-1).webContents.id,contents.id);
+        console.log('Log shell reopen ms', performance.now() - reopenStart);
+        if (retained)
+            assert.equal(
+                parent.contentView.children.at(-1).webContents.id,
+                contents.id,
+            );
         await pause(100);
         await manager.toggle();
         await manager.toggle();
         const secondView = parent.contentView.children.at(-1).webContents;
         await clickButton(labels.ko.close, secondView);
-        if(retained) {await pause(100);assert.equal(secondView.isDestroyed(),false);} else {for (let i = 0; i < 50 && !secondView.isDestroyed(); i++) await pause(20); assert.ok(secondView.isDestroyed());}
+        if (retained) {
+            await pause(100);
+            assert.equal(secondView.isDestroyed(), false);
+        } else {
+            for (let i = 0; i < 50 && !secondView.isDestroyed(); i++)
+                await pause(20);
+            assert.ok(secondView.isDestroyed());
+        }
         assert.equal(underlying.getVisible(), true);
         assert.equal(underlying.webContents.isFocused(), true);
         await manager.open();

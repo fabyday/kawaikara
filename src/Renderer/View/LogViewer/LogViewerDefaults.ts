@@ -1,16 +1,14 @@
-import type {
-  ApplicationLogLevel
-} from '../../../Common/IPC';
+import type { ApplicationLogLevel } from '../../../Common/IPC';
 
 /** Defines the visible log levels in severity order. */
 export const LOG_LEVELS: readonly ApplicationLogLevel[] = [
-  'error',
-  'warn',
-  'info',
-  'verbose',
-  'debug',
-  'silly',
-  'unknown',
+    'error',
+    'warn',
+    'info',
+    'verbose',
+    'debug',
+    'silly',
+    'unknown',
 ];
 
 /** Defines the interval used to update the open active log. */

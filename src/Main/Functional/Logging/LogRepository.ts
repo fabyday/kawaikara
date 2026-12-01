@@ -572,17 +572,21 @@ export async function openLogDirectory(
 }
 
 /** Extracts chronological and numeric sort keys from a rotated log filename. */
-function parseDatedLogFileName(value: string): {
-    /** ISO date label used for lexical ordering. */
-    date: string;
-    /** Rotation number within the date. */
-    index: number;
-} | undefined {
+function parseDatedLogFileName(value: string):
+    | {
+          /** ISO date label used for lexical ordering. */
+          date: string;
+          /** Rotation number within the date. */
+          index: number;
+      }
+    | undefined {
     const match = /^(\d{4}-\d{2}-\d{2})-(\d+)\.log$/i.exec(value);
-    return match ? {
-        /** ISO date label from the filename. */
-        date: match[1],
-        /** Numeric rotation suffix. */
-        index: Number(match[2]),
-    } : undefined;
+    return match
+        ? {
+              /** ISO date label from the filename. */
+              date: match[1],
+              /** Numeric rotation suffix. */
+              index: Number(match[2]),
+          }
+        : undefined;
 }

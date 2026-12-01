@@ -7,11 +7,11 @@ import { VideoView } from './App';
 /** Stores the root value. */
 const root = document.getElementById('root');
 if (!root) {
-  throw new Error('Video renderer root element was not found.');
+    throw new Error('Video renderer root element was not found.');
 }
 
 createRoot(root).render(
-  <StrictMode>
-    <VideoView />
-  </StrictMode>,
+    <StrictMode>
+        <VideoView />
+    </StrictMode>,
 );

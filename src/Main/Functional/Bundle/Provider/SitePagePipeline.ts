@@ -182,13 +182,21 @@ export function createSitePagePipeline(
                     // Teardown belongs to the host: Plugin authority is already
                     // revoked, so it must not use the activation AbortSignal.
                     if (!injection.cleanup || webContents.isDestroyed()) return;
-                    const frames = injection.frames === 'all'
-                        ? webContents.mainFrame.framesInSubtree.filter(frame => !frame.isDestroyed())
-                        : [webContents];
+                    const frames =
+                        injection.frames === 'all'
+                            ? webContents.mainFrame.framesInSubtree.filter(
+                                  (frame) => !frame.isDestroyed(),
+                              )
+                            : [webContents];
                     for (const frame of frames) {
-                        void frame.executeJavaScript(injection.cleanup).catch(error => {
-                            logger.warn(`Site page cleanup failed: ${injection.id}`, error);
-                        });
+                        void frame
+                            .executeJavaScript(injection.cleanup)
+                            .catch((error) => {
+                                logger.warn(
+                                    `Site page cleanup failed: ${injection.id}`,
+                                    error,
+                                );
+                            });
                     }
                 },
             };

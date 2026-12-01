@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { summarizeLogText } from './LogMessageSummary';
 import type { WebContents } from 'electron';
 import { formatConsoleSource } from './Logging';
 import type { createScopedLogger } from './LogTransport';
@@ -19,11 +21,46 @@ export function connectRendererLogging(
     location?: string,
 ): () => void {
     const rendererLog = getLogger(source, location);
+    let previousKey: string | undefined;
+    let repeated = 0;
+    let repeatLog: ((message: string) => void) | undefined;
+    let repeatTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Emits a bounded repetition summary before changing source or disposing. */
+    const flushRepeats = () => {
+        clearTimeout(repeatTimer);
+        repeatTimer = undefined;
+        if (repeated)
+            repeatLog?.(
+                `Previous console message repeated ${repeated} additional times.`,
+            );
+        repeated = 0;
+        repeatLog = undefined;
+        previousKey = undefined;
+    };
     /** Handles the console message. */
     const handleConsoleMessage = (
         details: Electron.Event<Electron.WebContentsConsoleMessageEventParams>,
     ) => {
         if (!includeMessage(details.message)) return;
+        const key = createHash('sha256')
+            .update(
+                JSON.stringify([
+                    details.level,
+                    details.sourceId,
+                    details.lineNumber,
+                    details.message,
+                ]),
+            )
+            .digest('hex');
+        if (key === previousKey) {
+            repeated += 1;
+            return;
+        }
+        flushRepeats();
+        previousKey = key;
+        repeatTimer = setTimeout(flushRepeats, 5000);
+        repeatTimer.unref();
+        const message = summarizeLogText(details.message);
         const consoleSource = formatConsoleSource(
             details.sourceId,
             details.lineNumber,
@@ -35,20 +72,23 @@ export function connectRendererLogging(
         const targetLog = targetLocation
             ? getLogger(source, targetLocation)
             : rendererLog;
-        switch (details.level) {
-            case 'error':
-                targetLog.error(details.message);
-                break;
-            case 'warning':
-                targetLog.warn(details.message);
-                break;
-            case 'debug':
-                targetLog.debug(details.message);
-                break;
-            default:
-                targetLog.info(details.message);
-                break;
-        }
+        const level = details.level;
+        repeatLog = (text: string) => {
+            switch (level) {
+                case 'error':
+                    targetLog.error(text);
+                    break;
+                case 'warning':
+                    targetLog.warn(text);
+                    break;
+                case 'debug':
+                    targetLog.debug(text);
+                    break;
+                default:
+                    targetLog.info(text);
+            }
+        };
+        repeatLog(message);
     };
     /** Handles the unresponsive. */
     const handleUnresponsive = () =>
@@ -58,6 +98,7 @@ export function connectRendererLogging(
         rendererLog.info('Renderer became responsive again.');
     /** Releases the operation. */
     const dispose = () => {
+        flushRepeats();
         webContents.off('console-message', handleConsoleMessage);
         webContents.off('unresponsive', handleUnresponsive);
         webContents.off('responsive', handleResponsive);

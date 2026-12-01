@@ -1,5 +1,13 @@
-import type { ExternalAppIntegration, ExternalApps, ExternalAppResult } from './ExternalApps';
-import type { WebExtensionDescriptor, WebExtensionInvocation, WebExtensionResult } from './WebExtension';
+import type {
+    ExternalAppIntegration,
+    ExternalApps,
+    ExternalAppResult,
+} from './ExternalApps';
+import type {
+    WebExtensionDescriptor,
+    WebExtensionInvocation,
+    WebExtensionResult,
+} from './WebExtension';
 import { DisposableStore } from './Disposable';
 import type { ProviderFileDropDescriptor } from './DragDrop';
 import type {
@@ -117,7 +125,8 @@ interface ProviderSettingDescriptorBase {
 }
 
 /** Describes the provider boolean setting descriptor contract. */
-export interface ProviderBooleanSettingDescriptor extends ProviderSettingDescriptorBase {
+export interface ProviderBooleanSettingDescriptor
+    extends ProviderSettingDescriptorBase {
     /** The type value. */
     readonly type: 'boolean';
     /** Whether the default value option is enabled. */
@@ -127,7 +136,8 @@ export interface ProviderBooleanSettingDescriptor extends ProviderSettingDescrip
 }
 
 /** Describes the provider item list setting descriptor contract. */
-export interface ProviderItemListSettingDescriptor extends ProviderSettingDescriptorBase {
+export interface ProviderItemListSettingDescriptor
+    extends ProviderSettingDescriptorBase {
     /** The type value. */
     readonly type: 'item-list';
     /** The empty text value. */
@@ -135,7 +145,8 @@ export interface ProviderItemListSettingDescriptor extends ProviderSettingDescri
 }
 
 /** Defines the provider setting descriptor type. */
-export interface ProviderSelectSettingDescriptor extends ProviderSettingDescriptorBase {
+export interface ProviderSelectSettingDescriptor
+    extends ProviderSettingDescriptorBase {
     /** Single-choice control rendered by the App. */
     readonly type: 'select';
     /** Value used when persisted data is absent or invalid. */
@@ -522,9 +533,14 @@ export type ProviderConstructor = {
      * @param context - External-app discovery and dispatch only; no native launch authority.
      * @returns The app selected by this Provider and its handoff outcome.
      */
-    onDownload?(url: string, context: ProviderDownloadContext): Promise<ProviderDownloadResult>;
+    onDownload?(
+        url: string,
+        context: ProviderDownloadContext,
+    ): Promise<ProviderDownloadResult>;
     /** Optional desktop handler for browser actions, callable without loading a viewer. */
-    onWebExtensionAction?(request: WebExtensionInvocation): Promise<WebExtensionResult | void>;
+    onWebExtensionAction?(
+        request: WebExtensionInvocation,
+    ): Promise<WebExtensionResult | void>;
 };
 
 /** Services supplied to static download handlers without activating a viewer. */

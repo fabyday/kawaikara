@@ -1,4 +1,8 @@
-import { isRecord, isBoundedString, isFiniteNumber } from '../../../Common/Validation';
+import {
+    isRecord,
+    isBoundedString,
+    isFiniteNumber,
+} from '../../../Common/Validation';
 import { isLogRuntime } from './LogValidation';
 import type {
     ApplicationLogEntry,
@@ -135,10 +139,11 @@ function parseLogMetadataHeader(value: string): {
                 present: true,
             };
         }
-        if (!isLogMetadataFields(parsed)) return {
-            /** A metadata marker was present but its fields were invalid. */
-            present: true,
-        };
+        if (!isLogMetadataFields(parsed))
+            return {
+                /** A metadata marker was present but its fields were invalid. */
+                present: true,
+            };
         const sources = parsed.sources.filter(isLogSourceDefinition);
         if (sources.length !== parsed.sources.length) {
             return {
@@ -390,19 +395,35 @@ export function createPortableArchiveStem(alias: string): string {
 export { isRecord } from '../../../Common/Validation';
 
 /** Validates metadata groups before source entries are parsed independently. */
-function isLogMetadataFields(value: Record<string, unknown>): value is Record<string, unknown> & Omit<ApplicationLogMetadata, 'sources'> & {
-    /** Source entries validated separately after the metadata envelope. */
-    sources: unknown[];
-} {
-    const hasSessionIdentity = isBoundedString(value.sessionId, 512)
-        && isBoundedString(value.createdAt, 512)
-        && (value.deviceId === undefined || isBoundedString(value.deviceId, 512));
-    const hasApplicationIdentity = isBoundedString(value.applicationName, 512)
-        && isBoundedString(value.version, 512) && isReleaseChannel(value.channel);
-    const hasPlatformIdentity = isBoundedString(value.platform, 512)
-        && isBoundedString(value.arch, 512) && isFiniteNumber(value.siteApiVersion);
+function isLogMetadataFields(value: Record<string, unknown>): value is Record<
+    string,
+    unknown
+> &
+    Omit<ApplicationLogMetadata, 'sources'> & {
+        /** Source entries validated separately after the metadata envelope. */
+        sources: unknown[];
+    } {
+    const hasSessionIdentity =
+        isBoundedString(value.sessionId, 512) &&
+        isBoundedString(value.createdAt, 512) &&
+        (value.deviceId === undefined || isBoundedString(value.deviceId, 512));
+    const hasApplicationIdentity =
+        isBoundedString(value.applicationName, 512) &&
+        isBoundedString(value.version, 512) &&
+        isReleaseChannel(value.channel);
+    const hasPlatformIdentity =
+        isBoundedString(value.platform, 512) &&
+        isBoundedString(value.arch, 512) &&
+        isFiniteNumber(value.siteApiVersion);
     const hasRuntimeVersions = isLogRuntime(value.runtime, 512);
-    const hasBoundedSources = Array.isArray(value.sources) && value.sources.length <= 100;
-    return value.schemaVersion === 1 && hasSessionIdentity && hasApplicationIdentity
-        && hasPlatformIdentity && hasRuntimeVersions && hasBoundedSources;
+    const hasBoundedSources =
+        Array.isArray(value.sources) && value.sources.length <= 100;
+    return (
+        value.schemaVersion === 1 &&
+        hasSessionIdentity &&
+        hasApplicationIdentity &&
+        hasPlatformIdentity &&
+        hasRuntimeVersions &&
+        hasBoundedSources
+    );
 }

@@ -52,16 +52,22 @@ export function createDiscordActivity(
 }
 
 /** Creates an isolated RPC lifecycle without connecting until start is called. */
-export function createDiscordPresence(getLocale: () => AppLocale): DiscordPresence {
+export function createDiscordPresence(
+    getLocale: () => AppLocale,
+): DiscordPresence {
     const startedAt = new Date();
-    let connection: {
-        client: DiscordRpc.Client;
-        ready: () => void;
-        login: Promise<void>;
-    } | undefined;
+    let connection:
+        | {
+              client: DiscordRpc.Client;
+              ready: () => void;
+              login: Promise<void>;
+          }
+        | undefined;
 
     /** Releases resources even if Discord has already rejected clearActivity. */
-    const close = async (current: NonNullable<typeof connection>): Promise<void> => {
+    const close = async (
+        current: NonNullable<typeof connection>,
+    ): Promise<void> => {
         current.client.removeListener('ready', current.ready);
         try {
             await current.client.clearActivity();
@@ -86,9 +92,14 @@ export function createDiscordPresence(getLocale: () => AppLocale): DiscordPresen
                 ready: () => {
                     if (connection !== current) return;
                     void client
-                        .setActivity(createDiscordActivity(getLocale(), startedAt))
+                        .setActivity(
+                            createDiscordActivity(getLocale(), startedAt),
+                        )
                         .catch((error: unknown) => {
-                            console.warn('Discord Rich Presence activity failed.', error);
+                            console.warn(
+                                'Discord Rich Presence activity failed.',
+                                error,
+                            );
                         });
                 },
                 login: Promise.resolve(),
@@ -97,11 +108,15 @@ export function createDiscordPresence(getLocale: () => AppLocale): DiscordPresen
             client.on('ready', current.ready);
             current.login = Promise.resolve()
                 .then(() => {
-                    if (connection === current) return client.login({ clientId });
+                    if (connection === current)
+                        return client.login({ clientId });
                 })
                 .then(() => undefined)
                 .catch(async (error: unknown) => {
-                    console.info('Discord Rich Presence is unavailable.', error);
+                    console.info(
+                        'Discord Rich Presence is unavailable.',
+                        error,
+                    );
                     if (connection !== current) return;
                     connection = undefined;
                     await close(current);

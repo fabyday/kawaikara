@@ -81,7 +81,11 @@ export function configureGraphics(
 
 /** Registers the protocol client. */
 function registerProtocolClient(): void {
-    if (__KAWAIKARA_UPDATE_TEST_PROFILE__ || (!app.isPackaged && process.platform !== 'win32')) return;
+    if (
+        __KAWAIKARA_UPDATE_TEST_PROFILE__ ||
+        (!app.isPackaged && process.platform !== 'win32')
+    )
+        return;
     if (process.defaultApp && process.argv[1]) {
         app.setAsDefaultProtocolClient(KAWAIKARA_PROTOCOL, process.execPath, [
             path.resolve(process.argv[1]),

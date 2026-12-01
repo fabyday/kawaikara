@@ -21,35 +21,51 @@ export function connectWebExtensionIpc({
                 const webExtension = getWebExtension();
                 if (!webExtension)
                     throw new Error('Browser bridge is unavailable.');
-                if (operation === 'connect')
-                    await webExtension.useExtension();
-                else if (operation === 'connect-development') await webExtension.useExtension(undefined, true);
-                else if (operation === 'connect-development-custom') await webExtension.chooseBrowser(true);
+                if (operation === 'connect') await webExtension.useExtension();
+                else if (operation === 'connect-development')
+                    await webExtension.useExtension(undefined, true);
+                else if (operation === 'connect-development-custom')
+                    await webExtension.chooseBrowser(true);
                 else if (operation === 'connect-development-browser') {
-                    if (typeof requestId !== 'string') throw new Error('Invalid browser ID.');
+                    if (typeof requestId !== 'string')
+                        throw new Error('Invalid browser ID.');
                     await webExtension.useExtension(requestId, true);
-                }
-                else if (operation === 'connect-custom') await webExtension.chooseBrowser();
+                } else if (operation === 'connect-custom')
+                    await webExtension.chooseBrowser();
                 else if (operation === 'browsers')
-                    return {...webExtension.status(), browsers: await webExtension.browsers()};
+                    return {
+                        ...webExtension.status(),
+                        browsers: await webExtension.browsers(),
+                    };
                 else if (operation === 'connect-browser') {
-                    if (typeof requestId !== 'string') throw new Error('Invalid browser ID.');
+                    if (typeof requestId !== 'string')
+                        throw new Error('Invalid browser ID.');
                     await webExtension.useExtension(requestId);
                 } else if (operation === 'revoke-client') {
-                    if (typeof requestId !== 'string' || !webExtension.status().connections.some(c => c.id === requestId)) throw new Error('Invalid connection ID.');
+                    if (
+                        typeof requestId !== 'string' ||
+                        !webExtension
+                            .status()
+                            .connections.some((c) => c.id === requestId)
+                    )
+                        throw new Error('Invalid connection ID.');
                     await webExtension.revoke(requestId);
-                }
-                else if (operation === 'copy')
+                } else if (operation === 'copy')
                     await webExtension.copyConnectionCode();
-                else if (operation === 'revoke')
-                    await webExtension.revoke();
-                else if (operation === 'development-on' || operation === 'development-off')
-                    await webExtension.setDevelopment(operation === 'development-on');
+                else if (operation === 'revoke') await webExtension.revoke();
+                else if (
+                    operation === 'development-on' ||
+                    operation === 'development-off'
+                )
+                    await webExtension.setDevelopment(
+                        operation === 'development-on',
+                    );
                 else if (operation === 'approve' || operation === 'deny') {
-                    if (typeof requestId !== 'string') throw new Error('Invalid approval ID.');
+                    if (typeof requestId !== 'string')
+                        throw new Error('Invalid approval ID.');
                     webExtension.decide(requestId, operation === 'approve');
-                }
-                else if (operation !== 'status') throw new Error('Unknown browser connection operation.');
+                } else if (operation !== 'status')
+                    throw new Error('Unknown browser connection operation.');
                 return webExtension.status();
             },
         );

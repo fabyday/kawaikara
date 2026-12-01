@@ -22,13 +22,16 @@ function pngBytes(base64: unknown): Buffer {
     )
         throw new Error('Invalid app icon.');
     const data = Buffer.from(base64, 'base64');
-    if (data.length < 33 || data.length > LIMIT) throw new Error('Unsupported app icon.');
+    if (data.length < 33 || data.length > LIMIT)
+        throw new Error('Unsupported app icon.');
     const hasCanonicalEncoding = data.toString('base64') === base64;
-    const hasPngHeader = data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-        && data.subarray(12, 16).toString() === 'IHDR';
+    const hasPngHeader =
+        data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+        data.subarray(12, 16).toString() === 'IHDR';
     const width = data.readUInt32BE(16);
     const height = data.readUInt32BE(20);
-    const hasSafeDimensions = width >= 1 && height >= 1 && width <= 512 && height <= 512;
+    const hasSafeDimensions =
+        width >= 1 && height >= 1 && width <= 512 && height <= 512;
     if (!hasCanonicalEncoding || !hasPngHeader || !hasSafeDimensions) {
         throw new Error('Unsupported app icon.');
     }

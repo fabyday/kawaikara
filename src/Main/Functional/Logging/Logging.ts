@@ -1,3 +1,4 @@
+import { summarizeLogText } from './LogMessageSummary';
 import { app } from 'electron';
 import type { LogLevelPreference } from '../../../Common/IPC';
 
@@ -24,6 +25,8 @@ export function formatConsoleSource(
     if (!sourceId) return '';
     try {
         const url = new URL(sourceId);
+        if (['data:', 'javascript:'].includes(url.protocol))
+            return `[inline script]:${String(lineNumber)}`;
         url.username = '';
         url.password = '';
         url.search = '';
@@ -114,7 +117,7 @@ export function resolvePreferenceLogLevel(
 
 /** Performs the sanitize string operation. */
 function sanitizeString(value: string): string {
-    return value
+    return summarizeLogText(value)
         .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, sanitizeUrlText)
         .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, '$1 [REDACTED]')
         .replace(

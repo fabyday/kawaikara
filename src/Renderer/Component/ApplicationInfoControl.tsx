@@ -98,7 +98,11 @@ export function ApplicationInfoControl({
                 consumeOutsidePointer,
                 true,
             );
-            window.removeEventListener('pointerup', consumeOutsidePointer, true);
+            window.removeEventListener(
+                'pointerup',
+                consumeOutsidePointer,
+                true,
+            );
             window.removeEventListener('click', closeOnOutsideClick, true);
             window.removeEventListener('keydown', onKey, true);
         };
@@ -170,9 +174,16 @@ export function ApplicationInfoControl({
                         </Button>
                     </Flex>
                     <Flex className="log-metadata-copy-row" justify="end">
-                        <CopyIconButton label={messages.copy} onClick={() => void copyMetadata()} />
+                        <CopyIconButton
+                            label={messages.copy}
+                            onClick={() => void copyMetadata()}
+                        />
                     </Flex>
-                    {copied && <div className="log-metadata-copy-notice" role="status">{messages.copied}</div>}
+                    {copied && (
+                        <div className="log-metadata-copy-notice" role="status">
+                            {messages.copied}
+                        </div>
+                    )}
                     <Stack className="log-metadata-table" gap="none">
                         {rows.map(([label, value]) => (
                             <Box className="log-metadata-row" key={label}>

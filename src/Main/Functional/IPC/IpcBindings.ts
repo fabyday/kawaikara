@@ -7,7 +7,10 @@ export type DisposeIpc = () => void;
 /** Registration scope that keeps cleanup alongside the resource it owns. */
 export interface IpcBindings {
     /** Registers a request handler and records its matching removal. */
-    handle(channel: IpcChannel, listener: Parameters<typeof ipcMain.handle>[1]): void;
+    handle(
+        channel: IpcChannel,
+        listener: Parameters<typeof ipcMain.handle>[1],
+    ): void;
     /** Registers an event listener and records that exact listener for removal. */
     on(channel: IpcChannel, listener: Parameters<typeof ipcMain.on>[1]): void;
     /** Owns another subscription or timer created by this group. */
@@ -24,11 +27,14 @@ export function disposeIpcBindings(disposers: DisposeIpc[]): void {
             failures.push(error);
         }
     }
-    if (failures.length) throw new AggregateError(failures, 'IPC cleanup failed.');
+    if (failures.length)
+        throw new AggregateError(failures, 'IPC cleanup failed.');
 }
 
 /** Registers one feature atomically and returns an idempotent cleanup function. */
-export function registerIpcBindings(register: (ipc: IpcBindings) => void): DisposeIpc {
+export function registerIpcBindings(
+    register: (ipc: IpcBindings) => void,
+): DisposeIpc {
     const disposers: DisposeIpc[] = [];
     try {
         register({
@@ -51,7 +57,10 @@ export function registerIpcBindings(register: (ipc: IpcBindings) => void): Dispo
         try {
             disposeIpcBindings(disposers);
         } catch (cleanupError) {
-            throw new AggregateError([error, cleanupError], 'IPC registration and rollback failed.');
+            throw new AggregateError(
+                [error, cleanupError],
+                'IPC registration and rollback failed.',
+            );
         }
         throw error;
     }

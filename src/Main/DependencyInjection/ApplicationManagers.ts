@@ -43,7 +43,9 @@ export const MANAGER_TOKENS = {
     /** Generic registry; app-specific adapters are wired here, never inside the manager. */
     externalApps: createManagerToken<ExternalAppManager>('ExternalAppManager'),
     /** Running development peers; production never starts this transport. */
-    developmentConnection: createManagerToken<DevelopmentConnection>('DevelopmentConnection'),
+    developmentConnection: createManagerToken<DevelopmentConnection>(
+        'DevelopmentConnection',
+    ),
     /** The external browser value. */
     externalBrowser: createManagerToken<ExternalBrowserManager>(
         'ExternalBrowserManager',
@@ -92,7 +94,12 @@ export interface ApplicationManagerOptions {
 export function createApplicationManagerContainer(
     options: ApplicationManagerOptions,
 ): ManagerContainer {
-    const developmentExternalApps = __KAWAIKARA_EXTERNAL_APP_TESTING__ && useDevelopmentExternalApps(app.isPackaged, process.env.KAWAIKARA_EXTERNAL_APP_MODE);
+    const developmentExternalApps =
+        __KAWAIKARA_EXTERNAL_APP_TESTING__ &&
+        useDevelopmentExternalApps(
+            app.isPackaged,
+            process.env.KAWAIKARA_EXTERNAL_APP_MODE,
+        );
     const managers = new ManagerContainer();
 
     managers
@@ -175,10 +182,15 @@ export function createApplicationManagerContainer(
         )
         .registerSingleton(MANAGER_TOKENS.developmentConnection, () => {
             if (__KAWAIKARA_EXTERNAL_APP_TESTING__) {
-                const { createDevelopmentConnection } = require('../Functional/ExternalApps/DevelopmentConnectionFactory') as typeof import('../Functional/ExternalApps/DevelopmentConnectionFactory');
-                return createDevelopmentConnection(path.dirname(options.preferenceFilePath));
+                const { createDevelopmentConnection } =
+                    require('../Functional/ExternalApps/DevelopmentConnectionFactory') as typeof import('../Functional/ExternalApps/DevelopmentConnectionFactory');
+                return createDevelopmentConnection(
+                    path.dirname(options.preferenceFilePath),
+                );
             }
-            throw new Error('External app test transport is not available in this build.');
+            throw new Error(
+                'External app test transport is not available in this build.',
+            );
         })
         .registerSingleton(
             MANAGER_TOKENS.externalApps,
@@ -188,7 +200,10 @@ export function createApplicationManagerContainer(
                     new ExternalAppPermissions(
                         path.join(
                             path.dirname(options.preferenceFilePath),
-                            __KAWAIKARA_EXTERNAL_APP_TESTING__ && developmentExternalApps ? 'external-apps-development.json' : 'external-apps.json',
+                            __KAWAIKARA_EXTERNAL_APP_TESTING__ &&
+                                developmentExternalApps
+                                ? 'external-apps-development.json'
+                                : 'external-apps.json',
                         ),
                         () => {
                             resolver
@@ -197,8 +212,14 @@ export function createApplicationManagerContainer(
                             app.focus({ steal: true });
                         },
                     ),
-                    developmentExternalApps ? resolver.resolve(MANAGER_TOKENS.developmentConnection) : undefined,
-                    new ExternalAppCallbackServer(resolver.resolve(MANAGER_TOKENS.logging).getLogger('externalApps')),
+                    developmentExternalApps
+                        ? resolver.resolve(MANAGER_TOKENS.developmentConnection)
+                        : undefined,
+                    new ExternalAppCallbackServer(
+                        resolver
+                            .resolve(MANAGER_TOKENS.logging)
+                            .getLogger('externalApps'),
+                    ),
                 ),
         )
         .registerSingleton(

@@ -1,8 +1,7 @@
 {
   "singleQuote": true,
-  "tabWidth" : 4,
-  "bracketSameLine" : true,
+  "tabWidth": 4,
+  "bracketSameLine": true,
   "bracketSpacing": true,
-  "arrowParens": "always",
-  "jsxBracketSameLine": false
+  "arrowParens": "always"
 }

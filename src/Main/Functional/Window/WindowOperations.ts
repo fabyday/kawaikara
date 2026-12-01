@@ -375,9 +375,7 @@ export function handleNativeEditingShortcut(
 
 /** Normalizes the video dimension. */
 export function normalizeVideoDimension(value: unknown): number {
-    return isFiniteNumber(value) && value > 0
-        ? Math.round(value)
-        : 0;
+    return isFiniteNumber(value) && value > 0 ? Math.round(value) : 0;
 }
 
 /** Resolves the internal video picture in picture bounds. */

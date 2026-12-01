@@ -20,7 +20,9 @@ export function isIntegrationProtocol(value: string): boolean {
 
 /** Recognizes supported Chrome/Firefox extension origins for pairing. */
 export function isBrowserExtensionOrigin(value: string): boolean {
-    return /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-zA-Z0-9-]{1,80})$/.test(value);
+    return /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-zA-Z0-9-]{1,80})$/.test(
+        value,
+    );
 }
 
 /** Recognizes the bridge's inline PNG base64 syntax; decoding and size limits are separate. */
@@ -31,4 +33,24 @@ export function isInlinePngIcon(value: string): boolean {
 /** Recognizes bounded browser request IDs used for replay tracking. */
 export function isBridgeRequestId(value: string): boolean {
     return /^[a-zA-Z0-9-]{16,80}$/.test(value);
+}
+
+/** Requires an exact loopback authority, rejecting aliases and alternate ports. */
+export function isLoopbackRequestHost(
+    host: string | undefined,
+    port: number | undefined,
+): boolean {
+    if (port === undefined) return false;
+    return host === `127.0.0.1:${port}`;
+}
+
+/** Accepts each declared action exactly once, regardless of order. */
+export function hasExactDeclaredActions<T>(
+    value: unknown,
+    declared: readonly T[],
+): value is T[] {
+    if (!Array.isArray(value)) return false;
+    if (value.length !== declared.length) return false;
+    if (new Set(value).size !== value.length) return false;
+    return value.every((action) => declared.includes(action));
 }

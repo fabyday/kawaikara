@@ -22,7 +22,12 @@ export function distributionResourceUrl(
     base?: string,
     testOrigin?: string,
 ): string {
-    if (testOrigin && typeof value === 'string' && value.trim() && value.length <= 4096) {
+    if (
+        testOrigin &&
+        typeof value === 'string' &&
+        value.trim() &&
+        value.length <= 4096
+    ) {
         const url = new URL(value, base);
         if (url.origin === testOrigin && !url.username && !url.password)
             return url.href;

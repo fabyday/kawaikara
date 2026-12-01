@@ -55,8 +55,11 @@ export async function findTestApplication(appId: string) {
         for (const entry of entries) {
             if (!entry.isDirectory() || !entry.name.endsWith('.app')) continue;
             const candidate = path.join(paths.installed, entry.name);
-            if ((await realpath(candidate)) !==
-                path.join(await realpath(root), path.relative(root, candidate))) continue;
+            if (
+                (await realpath(candidate)) !==
+                path.join(await realpath(root), path.relative(root, candidate))
+            )
+                continue;
             const installed = await inspectMacApp(candidate, appId);
             if (installed) return installed;
         }

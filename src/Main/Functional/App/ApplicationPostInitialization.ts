@@ -21,10 +21,12 @@ export async function openExternalRequest(
         if (result.kind !== 'video') return false;
         viewerRuntime.video.queueVideoOpenRequest(result.request);
         viewerRuntime.viewer.hideOverlay();
-        if (!(
-            sites.isCurrentSite('kawaikara.video') &&
-            viewerRuntime.video.presentQueuedVideoOpenRequest()
-        )) {
+        if (
+            !(
+                sites.isCurrentSite('kawaikara.video') &&
+                viewerRuntime.video.presentQueuedVideoOpenRequest()
+            )
+        ) {
             await sites.load('kawaikara.video');
         }
     } else {

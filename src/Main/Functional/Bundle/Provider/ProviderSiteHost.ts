@@ -1,4 +1,8 @@
-import { isProviderActionIdentifier, hasHttpsScheme, containsLineBreak } from '../../../../Common/TextValidation';
+import {
+    isProviderActionIdentifier,
+    hasHttpsScheme,
+    containsLineBreak,
+} from '../../../../Common/TextValidation';
 import type {
     Disposable,
     NewWindowPolicy,
@@ -35,7 +39,11 @@ import {
     type VideoOpenRequest,
 } from '../../../../Common/IPC';
 import { createSitePagePipeline } from './SitePagePipeline';
-import { isValidBrowserUserAgent, isValidRequestHeaderOverrides, type SiteRuntimeProfile } from './SiteRuntime';
+import {
+    isValidBrowserUserAgent,
+    isValidRequestHeaderOverrides,
+    type SiteRuntimeProfile,
+} from './SiteRuntime';
 import { getExternalLoginViewData } from '../../Localization/Locale';
 import { createVideoEffectsHost } from '../../Video/VideoEffectsHost';
 import { DetachableWindowSurface } from '../../Window/DetachableWindowSurface';
@@ -61,7 +69,8 @@ export interface ProviderSiteHostHost {
     pictureInPictureGuard: ((url: string) => boolean) | undefined;
     /** Reads pictureInPictureContentOverlaySelectors from its owner. */
     pictureInPictureContentOverlaySelectors:
-        (() => readonly string[]) | undefined;
+        | (() => readonly string[])
+        | undefined;
     /** Reads pictureInPicture from its owner. */
     readonly pictureInPicture: UnifiedPictureInPictureManager;
     /** Requests requireActiveViewerWebContents from its owner. */
@@ -598,7 +607,9 @@ export class ProviderSiteHost {
             });
             callback(transformed ?? {});
         });
-        const defaultClientHints = createChromiumClientHints(siteSession.getUserAgent());
+        const defaultClientHints = createChromiumClientHints(
+            siteSession.getUserAgent(),
+        );
         siteSession.webRequest.onBeforeSendHeaders((details, callback) => {
             if (!this.isActiveSiteRequest(siteSession, details.webContentsId)) {
                 callback({ requestHeaders: details.requestHeaders });
@@ -606,21 +617,42 @@ export class ProviderSiteHost {
             }
             const identity = this.siteBrowserIdentity;
             const https = hasHttpsScheme(details.url);
-            const applies = https && identity &&
-                (!identity.requestHosts?.length || matchesSiteUrlHost(details.url, identity.requestHosts));
+            const applies =
+                https &&
+                identity &&
+                (!identity.requestHosts?.length ||
+                    matchesSiteUrlHost(details.url, identity.requestHosts));
             let requestHeaders = details.requestHeaders;
-            if (!identity?.userAgent && !(applies && identity.overrides.has('user-agent')) && https && defaultClientHints) {
+            if (
+                !identity?.userAgent &&
+                !(applies && identity.overrides.has('user-agent')) &&
+                https &&
+                defaultClientHints
+            ) {
                 requestHeaders = { ...requestHeaders };
-                setRequestHeader(requestHeaders, 'Sec-CH-UA', defaultClientHints);
+                setRequestHeader(
+                    requestHeaders,
+                    'Sec-CH-UA',
+                    defaultClientHints,
+                );
             }
-            requestHeaders = this.requestHeadersTransformer?.({
-                url: details.url,
-                method: details.method,
-                requestHeaders,
-            }) ?? requestHeaders;
+            requestHeaders =
+                this.requestHeadersTransformer?.({
+                    url: details.url,
+                    method: details.method,
+                    requestHeaders,
+                }) ?? requestHeaders;
             if (applies) {
-                requestHeaders = Object.assign(Object.create(null), requestHeaders);
-                if (identity.userAgent) setRequestHeader(requestHeaders, 'User-Agent', identity.userAgent);
+                requestHeaders = Object.assign(
+                    Object.create(null),
+                    requestHeaders,
+                );
+                if (identity.userAgent)
+                    setRequestHeader(
+                        requestHeaders,
+                        'User-Agent',
+                        identity.userAgent,
+                    );
                 if (identity.clientHints) {
                     setRequestHeader(
                         requestHeaders,
@@ -777,11 +809,20 @@ export class ProviderSiteHost {
                 'Browser identity contains an invalid request host.',
             );
         }
-        if ((options.userAgent === undefined && options.requestHeaderOverrides === undefined) ||
-            (options.requestHeaderOverrides !== undefined && !isValidRequestHeaderOverrides(options.requestHeaderOverrides))) {
-            throw new Error('Browser identity requires a user agent or valid request header overrides.');
+        if (
+            (options.userAgent === undefined &&
+                options.requestHeaderOverrides === undefined) ||
+            (options.requestHeaderOverrides !== undefined &&
+                !isValidRequestHeaderOverrides(options.requestHeaderOverrides))
+        ) {
+            throw new Error(
+                'Browser identity requires a user agent or valid request header overrides.',
+            );
         }
-        if (options.userAgent !== undefined && !isValidBrowserUserAgent(options.userAgent)) {
+        if (
+            options.userAgent !== undefined &&
+            !isValidBrowserUserAgent(options.userAgent)
+        ) {
             throw new Error('Browser identity contains an invalid user agent.');
         }
         const defaultUserAgent = webContents.getUserAgent();
@@ -789,9 +830,11 @@ export class ProviderSiteHost {
             options.userAgent === 'chromium'
                 ? createChromiumUserAgent(defaultUserAgent)
                 : options.userAgent?.trim();
-        const overrides = new Map(Object.entries(options.requestHeaderOverrides ?? {}).map(
-            ([name, value]) => [name.toLowerCase(), value] as const,
-        ));
+        const overrides = new Map(
+            Object.entries(options.requestHeaderOverrides ?? {}).map(
+                ([name, value]) => [name.toLowerCase(), value] as const,
+            ),
+        );
         const requestUserAgent = overrides.get('user-agent') ?? userAgent;
         const clientHints =
             options.clientHints === undefined || options.clientHints === 'auto'

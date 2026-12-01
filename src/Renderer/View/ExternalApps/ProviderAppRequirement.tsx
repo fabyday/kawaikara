@@ -77,12 +77,12 @@ export function ProviderAppRequirement({
                 denied
                     ? labels.permissionDenied
                     : missing || !request.distributionUrl
-                    ? labels.missing
-                    : failed
-                      ? labels.error
-                      : preview
-                        ? labels.available
-                        : labels.loading
+                      ? labels.missing
+                      : failed
+                        ? labels.error
+                        : preview
+                          ? labels.available
+                          : labels.loading
             }
             closeLabel={labels.close}
             onClose={onClose}>

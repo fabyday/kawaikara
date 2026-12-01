@@ -72,5 +72,7 @@
 
 /* Keep permission choices legible over the controls behind the custom listbox. */
 .external-app-permission-options {
-    background: linear-gradient(var(--kawai-color-surface), var(--kawai-color-surface)), var(--kawai-color-background) !important;
+    background:
+        linear-gradient(var(--kawai-color-surface), var(--kawai-color-surface)),
+        var(--kawai-color-background) !important;
 }

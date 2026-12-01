@@ -39,7 +39,8 @@ export interface ViewerLifecycleHost {
     pictureInPictureGuard: ((url: string) => boolean) | undefined;
     /** Reads pictureInPictureContentOverlaySelectors from its owner. */
     pictureInPictureContentOverlaySelectors:
-        (() => readonly string[]) | undefined;
+        | (() => readonly string[])
+        | undefined;
     /** Reads pictureInPicture from its owner. */
     readonly pictureInPicture: UnifiedPictureInPictureManager;
     /** Reads pictureInPictureStateHandler from its owner. */
@@ -70,7 +71,8 @@ export interface ViewerLifecycleHost {
     readonly recoverVideoAfterFailedUpdate: () => Promise<void>;
     /** Reads internalVideoPictureInPicture from its owner. */
     readonly internalVideoPictureInPicture:
-        InternalVideoPictureInPictureState | undefined;
+        | InternalVideoPictureInPictureState
+        | undefined;
     /** Requests clearInternalVideoPictureInPictureReassertions from its owner. */
     readonly clearInternalVideoPictureInPictureReassertions: () => void;
     /** Requests clearInternalVideoPictureInPicturePointerMonitor from its owner. */
@@ -221,7 +223,6 @@ export class ViewerLifecycle {
         viewerWindow: BrowserWindow,
         overlaySurface: WebContentsView,
     ): void {
-
         this.host.logViewer.dispose();
         this.host.internalVideoPictureInPicture?.disposeDrag?.();
         this.host.clearInternalVideoPictureInPictureReassertions();

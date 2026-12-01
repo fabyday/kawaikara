@@ -9,16 +9,19 @@ import { ExternalAppIconCache } from './ExternalAppIconCache';
  * @returns Unstarted development transport. The caller owns startup and disposal.
  * @remarks Imported only inside the external-app testing compile-time branch.
  */
-export function createDevelopmentConnection(dataDirectory: string): DevelopmentConnection {
+export function createDevelopmentConnection(
+    dataDirectory: string,
+): DevelopmentConnection {
     return new DevelopmentConnection(
         path.join(dataDirectory, 'external-app-development-connections.json'),
         [],
         undefined,
         new ExternalAppIconCache(
             path.join(dataDirectory, 'external-app-icons-development.json'),
-            bytes => {
+            (bytes) => {
                 const image = nativeImage.createFromBuffer(bytes);
-                if (image.isEmpty()) throw new Error('Invalid app icon pixels.');
+                if (image.isEmpty())
+                    throw new Error('Invalid app icon pixels.');
                 return image.resize({ width: 64, height: 64 }).toPNG();
             },
         ),

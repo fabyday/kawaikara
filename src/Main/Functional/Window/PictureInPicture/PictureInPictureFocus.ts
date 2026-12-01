@@ -21,10 +21,16 @@ export function bindPictureInPictureContentFocus(
 
     /** Requires both native activation and current ownership before touching renderer focus. */
     const canRestoreContentFocus = (): boolean => {
-        if (disposed || window.isDestroyed() || contents.isDestroyed() || !isCurrent()) return false;
+        if (
+            disposed ||
+            window.isDestroyed() ||
+            contents.isDestroyed() ||
+            !isCurrent()
+        )
+            return false;
         if (!window.isVisible() || !window.isFocused()) return false;
-        return window.contentView.children.some(view =>
-            'webContents' in view && view.webContents === contents,
+        return window.contentView.children.some(
+            (view) => 'webContents' in view && view.webContents === contents,
         );
     };
     /** Cancels a pending repair when activation or ownership has ended. */

@@ -79,7 +79,10 @@ export function connectApplicationIpc({
         ipc.handle(
             IPC_CHANNELS.application.copyText,
             (_event, value: unknown) => {
-                if (typeof value !== 'string' || value.length > MAX_CLIPBOARD_TEXT_LENGTH) {
+                if (
+                    typeof value !== 'string' ||
+                    value.length > MAX_CLIPBOARD_TEXT_LENGTH
+                ) {
                     throw new TypeError(
                         'Clipboard text must be a valid string.',
                     );

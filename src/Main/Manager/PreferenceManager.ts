@@ -44,7 +44,8 @@ export class PreferenceManager {
             appWindow: { ...this.state.appWindow },
             /** Keep the saved closing position private from callers. */
             appWindowLastPosition: this.state.appWindowLastPosition
-                ? { ...this.state.appWindowLastPosition } : undefined,
+                ? { ...this.state.appWindowLastPosition }
+                : undefined,
             /** The picture in picture placement value. */
             pictureInPicturePlacement: {
                 ...this.state.pictureInPicturePlacement,

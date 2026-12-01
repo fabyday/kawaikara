@@ -95,7 +95,8 @@ export interface ViewerControllerHost {
     readonly siteViewSiteId: string | undefined;
     /** Reads internalVideoPictureInPicture from its owner. */
     readonly internalVideoPictureInPicture:
-        InternalVideoPictureInPictureState | undefined;
+        | InternalVideoPictureInPictureState
+        | undefined;
     /** Requests exitPictureInPictureForTransition from its owner. */
     readonly exitPictureInPictureForTransition: (
         notify?: boolean,
@@ -256,7 +257,8 @@ export class ViewerController {
                 // activation completes, for both Provider pages and internal video.
                 setTimeout(() => {
                     const viewer = this.host.viewerWindow;
-                    if (!viewer || viewer.isDestroyed() || !viewer.isFocused()) return;
+                    if (!viewer || viewer.isDestroyed() || !viewer.isFocused())
+                        return;
                     if (!this.host.logViewer.focusEmbedded())
                         this.focusUnderlyingLogViewer();
                 }, 0);

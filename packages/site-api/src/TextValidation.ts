@@ -35,11 +35,16 @@ export function isBrowserProviderHost(value: string): boolean {
 
 /** Recognizes the permitted HTTPS or image-data prefix; it does not decode images or fully validate URLs. */
 export function hasSupportedProviderIconSource(value: string): boolean {
-    return /^(?:https:\/\/[^\s]+|data:image\/(?:png|jpeg|webp|gif|svg\+xml|x-icon|vnd.microsoft.icon)[;,])/i.test(value);
+    return /^(?:https:\/\/[^\s]+|data:image\/(?:png|jpeg|webp|gif|svg\+xml|x-icon|vnd.microsoft.icon)[;,])/i.test(
+        value,
+    );
 }
 
 /** Accepts bounded Provider icon text with a supported source prefix; image decoding remains external. */
 export function isProviderIcon(value: unknown): value is string {
-    return typeof value === 'string' && value.length <= 262144
-        && hasSupportedProviderIconSource(value);
+    return (
+        typeof value === 'string' &&
+        value.length <= 262144 &&
+        hasSupportedProviderIconSource(value)
+    );
 }

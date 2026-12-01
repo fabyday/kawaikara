@@ -20,21 +20,33 @@ const run = promisify(execFile);
  * @param appId - Expected CFBundleIdentifier from the registered integration.
  * @returns Validated metadata or null when absent, malformed or another application.
  */
-export async function inspectMacApp(appPath: string, appId: string,
+export async function inspectMacApp(
+    appPath: string,
+    appId: string,
 ): Promise<InstalledExternalApplication | null> {
     try {
         if (!(await stat(appPath)).isDirectory()) return null;
         const plist = path.join(appPath, 'Contents', 'Info.plist');
-        const id = await run('/usr/bin/plutil', ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', plist], { timeout: 5000 });
+        const id = await run(
+            '/usr/bin/plutil',
+            ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', plist],
+            { timeout: 5000 },
+        );
         if (id.stdout.trim() !== appId) return null;
-        const version = await run('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', plist], { timeout: 5000 });
+        const version = await run(
+            '/usr/bin/plutil',
+            ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', plist],
+            { timeout: 5000 },
+        );
         return {
             /** The path value. */
             path: appPath,
             /** The version value. */
-            version: version.stdout.trim() || undefined
+            version: version.stdout.trim() || undefined,
         };
-    } catch { return null; }
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -43,28 +55,54 @@ export async function inspectMacApp(appPath: string, appId: string,
  * @param protocol - Validated custom URL scheme owned by the integration.
  * @returns Installed metadata or undefined; isolated tests never fall back to real apps.
  */
-export async function findExternalApplication(appId: string, protocol: string): Promise<InstalledExternalApplication | undefined> {
-    if (typeof __KAWAIKARA_EXTERNAL_APP_TESTING__ !== 'undefined' && __KAWAIKARA_EXTERNAL_APP_TESTING__) {
-        const testing = require('../Functional/ExternalApps/Distribution/InstallTesting') as typeof import('../Functional/ExternalApps/Distribution/InstallTesting');
-        if (testing.installationTestPaths(appId)) return (await testing.findTestApplication(appId)) ?? undefined;
+export async function findExternalApplication(
+    appId: string,
+    protocol: string,
+): Promise<InstalledExternalApplication | undefined> {
+    if (
+        typeof __KAWAIKARA_EXTERNAL_APP_TESTING__ !== 'undefined' &&
+        __KAWAIKARA_EXTERNAL_APP_TESTING__
+    ) {
+        const testing =
+            require('../Functional/ExternalApps/Distribution/InstallTesting') as typeof import('../Functional/ExternalApps/Distribution/InstallTesting');
+        if (testing.installationTestPaths(appId))
+            return (await testing.findTestApplication(appId)) ?? undefined;
     }
     try {
         if (process.platform === 'darwin') {
-            const found = await run('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == "${appId}"`], { timeout: 5000 });
+            const found = await run(
+                '/usr/bin/mdfind',
+                [`kMDItemCFBundleIdentifier == "${appId}"`],
+                { timeout: 5000 },
+            );
             for (const candidate of found.stdout.split('\n').filter(Boolean)) {
                 const installed = await inspectMacApp(candidate, appId);
                 if (installed) return installed;
             }
-            const handler = await app.getApplicationInfoForProtocol(`${protocol}://`);
-            return handler.path ? (await inspectMacApp(handler.path, appId)) ?? undefined : undefined;
+            const handler = await app.getApplicationInfoForProtocol(
+                `${protocol}://`,
+            );
+            return handler.path
+                ? ((await inspectMacApp(handler.path, appId)) ?? undefined)
+                : undefined;
         }
         if (process.platform === 'win32') {
-            await run('reg.exe', ['query', `HKCR\\${protocol}\\shell\\open\\command`, '/ve'], { timeout: 5000 });
+            await run(
+                'reg.exe',
+                ['query', `HKCR\\${protocol}\\shell\\open\\command`, '/ve'],
+                { timeout: 5000 },
+            );
             return {};
         }
-        const found = await run('xdg-mime', ['query', 'default', `x-scheme-handler/${protocol}`], { timeout: 5000 });
+        const found = await run(
+            'xdg-mime',
+            ['query', 'default', `x-scheme-handler/${protocol}`],
+            { timeout: 5000 },
+        );
         return found.stdout.trim() ? {} : undefined;
-    } catch { return undefined; }
+    } catch {
+        return undefined;
+    }
 }
 
 /**
@@ -73,10 +111,15 @@ export async function findExternalApplication(appId: string, protocol: string): 
  * @param appPath - Optional validated macOS bundle path from native/test discovery.
  * @throws Sanitized launch failure without exposing callback credentials in command errors.
  */
-export async function launchExternalApplication(url: string, appPath?: string): Promise<void> {
+export async function launchExternalApplication(
+    url: string,
+    appPath?: string,
+): Promise<void> {
     try {
         if (process.platform === 'darwin' && appPath)
-            await run('/usr/bin/open', ['-a', appPath, url], { timeout: 15000 });
+            await run('/usr/bin/open', ['-a', appPath, url], {
+                timeout: 15000,
+            });
         else await shell.openExternal(url);
     } catch {
         // Native errors may include the full command URL and its bearer token.

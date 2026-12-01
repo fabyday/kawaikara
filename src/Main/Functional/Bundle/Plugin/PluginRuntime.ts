@@ -168,10 +168,7 @@ export class PluginRuntime {
                           }
                         : undefined,
                     (id, handler) => {
-                        if (
-                            !isInjectionIdentifier(id) ||
-                            this.actions.has(id)
-                        )
+                        if (!isInjectionIdentifier(id) || this.actions.has(id))
                             throw new Error(
                                 `Duplicate or invalid Plugin action: ${id}`,
                             );

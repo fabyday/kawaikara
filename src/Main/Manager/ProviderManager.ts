@@ -172,11 +172,14 @@ export class ProviderManager {
             /** Existing browser profile identifiers. */
             browserProfiles: this.pluginBrowserProfiles,
         });
-        this.externalApps?.offerProviders(prepared.providers.map(registration => ({
-            id: registration.metadata.id,
-            declared: registration.metadata.externalApps ?? [],
-            integrations: registration.constructor.externalAppIntegrations ?? [],
-        })));
+        this.externalApps?.offerProviders(
+            prepared.providers.map((registration) => ({
+                id: registration.metadata.id,
+                declared: registration.metadata.externalApps ?? [],
+                integrations:
+                    registration.constructor.externalAppIntegrations ?? [],
+            })),
+        );
         for (const registration of prepared.composedProviders)
             this.sites.set(registration.metadata.id, registration);
         for (const registration of prepared.providers)
@@ -300,7 +303,9 @@ export class ProviderManager {
     }
 
     /** Lists current manifest-declared external app consumers for trusted settings. */
-    listExternalAppProviders() { return listProviderExternalApps(this.sites.values()); }
+    listExternalAppProviders() {
+        return listProviderExternalApps(this.sites.values());
+    }
 
     /** Publishes static browser declarations without activating Providers. */
     listWebExtensionProviders(): WebExtensionProvider[] {

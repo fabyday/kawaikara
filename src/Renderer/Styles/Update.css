@@ -1,358 +1,409 @@
 .update-motion-shell {
-  position: absolute;
-  z-index: 5;
-  inset: 0;
+    position: absolute;
+    z-index: 5;
+    inset: 0;
 }
 
 .update-shell {
-  display: grid;
-  position: absolute;
-  z-index: 5;
-  inset: 0;
-  padding: clamp(20px, 5vw, 64px);
-  place-items: center;
-  /* Content changes must not resize the grid track containing the panel. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  box-sizing: border-box;
-  background:
-    radial-gradient(circle at 50% 18%, rgb(112 77 178 / 30%), transparent 38%),
-    rgb(7 7 9 / 88%);
-  backdrop-filter: blur(24px);
+    display: grid;
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    padding: clamp(20px, 5vw, 64px);
+    place-items: center;
+    /* Content changes must not resize the grid track containing the panel. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    box-sizing: border-box;
+    background:
+        radial-gradient(
+            circle at 50% 18%,
+            rgb(112 77 178 / 30%),
+            transparent 38%
+        ),
+        rgb(7 7 9 / 88%);
+    backdrop-filter: blur(24px);
 }
 
 .update-shell.is-manual {
-  padding: clamp(20px, 5vw, 56px);
-  background: rgb(7 7 9 / 42%);
-  backdrop-filter: blur(8px);
+    padding: clamp(20px, 5vw, 56px);
+    background: rgb(7 7 9 / 42%);
+    backdrop-filter: blur(8px);
 }
 
 .update-panel {
-  width: min(640px, 100%);
-  /* Keep the same outer bounds through every updater phase; constrain to the viewport. */
-  height: min(600px, 100%);
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  box-sizing: border-box;
-  scrollbar-gutter: stable;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-color: rgb(255 255 255 / 12%);
-  background: rgb(24 24 27 / 96%);
-  box-shadow: 0 32px 100px rgb(0 0 0 / 50%);
+    width: min(640px, 100%);
+    /* Keep the same outer bounds through every updater phase; constrain to the viewport. */
+    height: min(600px, 100%);
+    min-width: 0;
+    min-height: 0;
+    max-height: 100%;
+    box-sizing: border-box;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-color: rgb(255 255 255 / 12%);
+    background: rgb(24 24 27 / 96%);
+    box-shadow: 0 32px 100px rgb(0 0 0 / 50%);
 }
 
 .update-kawaikara-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 1;
-  flex: none;
-  margin: 0;
-  object-fit: contain;
-  object-position: center;
-  border-bottom: 1px solid rgb(255 255 255 / 12%);
-  background: #f5f5f4;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    flex: none;
+    margin: 0;
+    object-fit: contain;
+    object-position: center;
+    border-bottom: 1px solid rgb(255 255 255 / 12%);
+    background: #f5f5f4;
 }
 
 .update-panel,
 .update-panel * {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
 }
 
 .update-status-panel {
-  /* Intrinsic text/button sizes must never participate in the outer grid sizing. */
-  contain: size;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  scrollbar-gutter: auto;
+    /* Intrinsic text/button sizes must never participate in the outer grid sizing. */
+    contain: size;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    scrollbar-gutter: auto;
 }
 
 .update-status-body {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  padding: 16px 24px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable both-edges;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    padding: 16px 24px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable both-edges;
 }
 
 .update-status-body > * {
-  flex-shrink: 0;
+    flex-shrink: 0;
 }
 
 .update-phase-slot {
-  position: relative;
-  width: 100%;
+    position: relative;
+    width: 100%;
 }
 
 .update-phase-content {
-  width: 100%;
-  min-width: 0;
+    width: 100%;
+    min-width: 0;
 }
 
 .update-phase-content[data-exiting] {
-  position: absolute;
-  inset: 0 0 auto;
-  max-height: 100%;
-  overflow: hidden;
-  pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    max-height: 100%;
+    overflow: hidden;
+    pointer-events: none;
 }
 
 .update-status-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .update-activity-ring {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  fill: none;
-  stroke: #c084fc;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  pointer-events: none;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    fill: none;
+    stroke: #c084fc;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    pointer-events: none;
 }
 
-.update-activity-track { opacity: 0.18; }
-.update-activity-tail { stroke-dasharray: 26 74; opacity: 0.3; }
-.update-activity-head { stroke-dasharray: 8 92; }
+.update-activity-track {
+    opacity: 0.18;
+}
+.update-activity-tail {
+    stroke-dasharray: 26 74;
+    opacity: 0.3;
+}
+.update-activity-head {
+    stroke-dasharray: 8 92;
+}
 .update-activity-tail,
-.update-activity-head { animation: update-orbit 1.1s linear infinite; }
-.update-activity-tail { animation-name: update-orbit-tail; }
+.update-activity-head {
+    animation: update-orbit 1.1s linear infinite;
+}
+.update-activity-tail {
+    animation-name: update-orbit-tail;
+}
 
 @keyframes update-orbit {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -100; }
+    from {
+        stroke-dashoffset: 0;
+    }
+    to {
+        stroke-dashoffset: -100;
+    }
 }
 
 @keyframes update-orbit-tail {
-  from { stroke-dashoffset: 26; }
-  to { stroke-dashoffset: -74; }
+    from {
+        stroke-dashoffset: 26;
+    }
+    to {
+        stroke-dashoffset: -74;
+    }
 }
 
 @keyframes update-actions-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
-.kawai-theme-light .update-activity-ring { stroke: #7e22ce; }
+.kawai-theme-light .update-activity-ring {
+    stroke: #7e22ce;
+}
 
 .update-status-footer {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  height: 68px;
-  min-height: 68px;
-  box-sizing: border-box;
-  padding: 0 24px 16px;
-  animation: update-actions-enter 0.2s ease-in-out;
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 68px;
+    min-height: 68px;
+    box-sizing: border-box;
+    padding: 0 24px 16px;
+    animation: update-actions-enter 0.2s ease-in-out;
 }
 
 .update-release-notes-slot,
-.update-actions-slot { min-width: 0; }
+.update-actions-slot {
+    min-width: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .update-activity-tail,
-  .update-activity-head,
-  .update-status-footer { animation: none; }
+    .update-activity-tail,
+    .update-activity-head,
+    .update-status-footer {
+        animation: none;
+    }
 }
 
 .update-status-footer .update-release-notes-button {
-  width: auto;
-  margin-right: auto;
+    width: auto;
+    margin-right: auto;
 }
 
 .update-status-footer .update-actions {
-  width: auto;
-  margin-left: auto;
-  flex-wrap: nowrap;
+    width: auto;
+    margin-left: auto;
+    flex-wrap: nowrap;
 }
 
 .update-heading {
-  width: 100%;
-  text-align: center;
+    width: 100%;
+    text-align: center;
 }
 
 .update-progress-block,
 .update-actions {
-  width: 100%;
-  box-sizing: border-box;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .update-progress-meta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .update-version-summary {
-  overflow-wrap: anywhere;
+    overflow-wrap: anywhere;
 }
 
 .update-progress-summary {
-  white-space: nowrap;
+    white-space: nowrap;
 }
 
 .update-error-message {
-  width: 100%;
-  max-height: min(144px, 24vh);
-  padding: 14px 16px;
-  box-sizing: border-box;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 12px;
-  background: rgb(9 9 11 / 54%);
-  color: #fca5a5;
+    width: 100%;
+    max-height: min(144px, 24vh);
+    padding: 14px 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 12px;
+    background: rgb(9 9 11 / 54%);
+    color: #fca5a5;
 }
 
 .update-release-notes-button {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
 }
 
 .update-release-notes-panel {
-  width: min(760px, 100%);
-  height: min(720px, 100%);
+    width: min(760px, 100%);
+    height: min(720px, 100%);
 }
 
 .update-release-notes-layout {
-  display: grid;
-  height: 100%;
-  min-height: 0;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 20px;
+    display: grid;
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 20px;
 }
 
 .update-release-notes-header {
-  min-width: 0;
+    min-width: 0;
 }
 
 .update-release-notes-header > :last-child {
-  min-width: 0;
+    min-width: 0;
 }
 
 .update-release-notes-meta {
-  min-width: 0;
-  flex-wrap: wrap;
+    min-width: 0;
+    flex-wrap: wrap;
 }
 
 .update-release-notes-scroll {
-  min-height: 0;
-  padding: 20px 22px;
-  overflow: auto;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 14px;
-  background: rgb(9 9 11 / 54%);
+    min-height: 0;
+    padding: 20px 22px;
+    overflow: auto;
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 14px;
+    background: rgb(9 9 11 / 54%);
 }
 
 .update-release-notes-copy {
-  color: #d4d4d8;
-  font-size: 14px;
-  line-height: 1.65;
+    color: #d4d4d8;
+    font-size: 14px;
+    line-height: 1.65;
 }
 
 .update-release-notes-copy h2 {
-  margin: 24px 0 10px;
-  color: #fafafa;
-  font-size: 17px;
-  line-height: 1.35;
+    margin: 24px 0 10px;
+    color: #fafafa;
+    font-size: 17px;
+    line-height: 1.35;
 }
 
 .update-release-notes-copy h2:first-child {
-  margin-top: 0;
+    margin-top: 0;
 }
 
 .update-release-notes-copy p {
-  margin: 8px 0;
+    margin: 8px 0;
 }
 
 .update-release-note-bullet {
-  display: grid;
-  margin: 7px 0;
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 6px;
+    display: grid;
+    margin: 7px 0;
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: 6px;
 }
 
 .update-release-note-space {
-  height: 8px;
+    height: 8px;
 }
 
 .kawai-theme-light .update-shell {
-  background:
-    radial-gradient(circle at 50% 18%, rgb(129 92 194 / 18%), transparent 38%),
-    rgb(240 237 246 / 90%);
+    background:
+        radial-gradient(
+            circle at 50% 18%,
+            rgb(129 92 194 / 18%),
+            transparent 38%
+        ),
+        rgb(240 237 246 / 90%);
 }
 
 .kawai-theme-light .update-shell.is-manual {
-  background: rgb(240 237 246 / 44%);
-  backdrop-filter: blur(8px);
+    background: rgb(240 237 246 / 44%);
+    backdrop-filter: blur(8px);
 }
 
 .kawai-theme-light .update-panel {
-  border-color: rgb(45 35 65 / 14%);
-  background: #f8f7fb;
-  box-shadow: 0 32px 90px rgb(50 38 74 / 20%);
+    border-color: rgb(45 35 65 / 14%);
+    background: #f8f7fb;
+    box-shadow: 0 32px 90px rgb(50 38 74 / 20%);
 }
 
 .kawai-theme-light .update-kawaikara-image {
-  border-bottom-color: rgb(45 35 65 / 14%);
+    border-bottom-color: rgb(45 35 65 / 14%);
 }
 
 .kawai-theme-light .update-error-message,
 .kawai-theme-light .update-release-notes-scroll {
-  border-color: rgb(45 35 65 / 10%);
-  background: rgb(255 255 255 / 72%);
+    border-color: rgb(45 35 65 / 10%);
+    background: rgb(255 255 255 / 72%);
 }
 
 .kawai-theme-light .update-release-notes-copy {
-  color: #3f3f46;
+    color: #3f3f46;
 }
 
 .kawai-theme-light .update-release-notes-copy h2 {
-  color: #18181b;
+    color: #18181b;
 }
 
 @media (max-height: 780px) {
-  .update-shell,
-  .update-shell.is-manual { padding: 14px; }
-  .update-release-notes-panel { height: 100%; }
+    .update-shell,
+    .update-shell.is-manual {
+        padding: 14px;
+    }
+    .update-release-notes-panel {
+        height: 100%;
+    }
 }
 
 @media (max-width: 620px) {
-  .update-shell,
-  .update-shell.is-manual { padding: 14px; }
-  .update-panel { width: 100%; }
-  .update-progress-meta { grid-template-columns: 1fr; }
-  .update-progress-summary { white-space: normal; }
-  /* Reserve both rows even when checking/downloading has no corresponding buttons. */
-  .update-status-footer {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 40px 56px;
-    gap: 8px;
-    height: 120px;
-    min-height: 120px;
-    padding: 0 16px 16px;
-  }
-  .update-actions-slot { height: 56px; }
-  .update-status-footer .update-actions {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    width: 100%;
-  }
-  .update-status-footer .update-actions button {
-    min-width: 0;
-    height: 56px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+    .update-shell,
+    .update-shell.is-manual {
+        padding: 14px;
+    }
+    .update-panel {
+        width: 100%;
+    }
+    .update-progress-meta {
+        grid-template-columns: 1fr;
+    }
+    .update-progress-summary {
+        white-space: normal;
+    }
+    /* Reserve both rows even when checking/downloading has no corresponding buttons. */
+    .update-status-footer {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 40px 56px;
+        gap: 8px;
+        height: 120px;
+        min-height: 120px;
+        padding: 0 16px 16px;
+    }
+    .update-actions-slot {
+        height: 56px;
+    }
+    .update-status-footer .update-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        width: 100%;
+    }
+    .update-status-footer .update-actions button {
+        min-width: 0;
+        height: 56px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }

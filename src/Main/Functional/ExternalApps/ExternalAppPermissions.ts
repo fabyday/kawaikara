@@ -23,8 +23,7 @@ export function validateExternalAppDescriptor(
     const descriptor = structuredClone(value);
     /** Accepts bounded stable identifiers, never executable paths or arbitrary code. */
     const identifier = (id: unknown) =>
-        typeof id === 'string' &&
-        isProviderIdentifier(id);
+        typeof id === 'string' && isProviderIdentifier(id);
     if (
         descriptor.schemaVersion !== 1 ||
         !identifier(descriptor.id) ||
@@ -667,16 +666,36 @@ export class ExternalAppPermissions {
 }
 
 /** Validates resource and cookie grants against the current descriptor without granting new authority. */
-function isProviderGrantAllowed(descriptor: ExternalAppDescriptor, grant: ExternalAppProviderGrant): boolean {
-    if (!grant || typeof grant.providerId !== 'string' || typeof grant.enabled !== 'boolean') return false;
-    if (!Array.isArray(grant.grants) || !grant.cookies || typeof grant.cookies !== 'object' || Array.isArray(grant.cookies)) return false;
-    const hasDeclaredResources = grant.grants.every(id => descriptor.permissions.some(
-        permission => permission.id === id && permission.kind === 'resource.url',
-    ));
-    const hasValidCookiePolicies = Object.entries(grant.cookies).every(([id, mode]) =>
-        ['ask', 'allow', 'deny'].includes(mode) && descriptor.permissions.some(
-            permission => permission.id === id && permission.kind === 'cookies.read',
+function isProviderGrantAllowed(
+    descriptor: ExternalAppDescriptor,
+    grant: ExternalAppProviderGrant,
+): boolean {
+    if (
+        !grant ||
+        typeof grant.providerId !== 'string' ||
+        typeof grant.enabled !== 'boolean'
+    )
+        return false;
+    if (
+        !Array.isArray(grant.grants) ||
+        !grant.cookies ||
+        typeof grant.cookies !== 'object' ||
+        Array.isArray(grant.cookies)
+    )
+        return false;
+    const hasDeclaredResources = grant.grants.every((id) =>
+        descriptor.permissions.some(
+            (permission) =>
+                permission.id === id && permission.kind === 'resource.url',
         ),
+    );
+    const hasValidCookiePolicies = Object.entries(grant.cookies).every(
+        ([id, mode]) =>
+            ['ask', 'allow', 'deny'].includes(mode) &&
+            descriptor.permissions.some(
+                (permission) =>
+                    permission.id === id && permission.kind === 'cookies.read',
+            ),
     );
     return hasDeclaredResources && hasValidCookiePolicies;
 }

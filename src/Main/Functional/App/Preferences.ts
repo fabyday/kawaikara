@@ -1,4 +1,8 @@
-import { isBundleIdentifier, isProviderIdentifier, hasHttpsScheme } from '../../../Common/TextValidation';
+import {
+    isBundleIdentifier,
+    isProviderIdentifier,
+    hasHttpsScheme,
+} from '../../../Common/TextValidation';
 import { isFiniteNumber } from '../../../Common/Validation';
 import { clamp } from '../../Math/Scalar';
 import {
@@ -434,7 +438,7 @@ function validateProviderSettings(
                 setting === null ||
                 typeof setting === 'boolean' ||
                 typeof setting === 'string' ||
-                (isFiniteNumber(setting))
+                isFiniteNumber(setting)
             ) {
                 settings[key] = setting;
             } else if (Array.isArray(setting)) {

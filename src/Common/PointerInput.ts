@@ -5,6 +5,10 @@ export function isPointerOutsideBounds(
     event: Pick<MouseEvent, 'clientX' | 'clientY'>,
     bounds: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>,
 ): boolean {
-    return event.clientX < bounds.left || event.clientX > bounds.right
-        || event.clientY < bounds.top || event.clientY > bounds.bottom;
+    return (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+    );
 }

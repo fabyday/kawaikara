@@ -1,6 +1,10 @@
 import { isLowercaseHex256 } from '../../../Common/TextValidation';
 import { isArchiveLogPath, isLogDeviceId } from './LogValidation';
-import { isRecord, isBoundedString, isFiniteNumber } from '../../../Common/Validation';
+import {
+    isRecord,
+    isBoundedString,
+    isFiniteNumber,
+} from '../../../Common/Validation';
 import { isLogRuntime } from './LogValidation';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -472,7 +476,11 @@ function requireArchiveMetadata(value: unknown): {
     if (!isArchiveCreator(value.creator, value.deviceId)) {
         throw new KawaiLogArchiveError('invalid-format');
     }
-    if (!Array.isArray(value.files) || value.files.length === 0 || value.files.length > ARCHIVE_LOG_COUNT_LIMIT) {
+    if (
+        !Array.isArray(value.files) ||
+        value.files.length === 0 ||
+        value.files.length > ARCHIVE_LOG_COUNT_LIMIT
+    ) {
         throw new KawaiLogArchiveError('invalid-format');
     }
     const files = value.files.filter(isArchiveManifestFile);
@@ -605,27 +613,39 @@ function isReleaseChannel(value: unknown): value is ReleaseChannel {
 /** Checks creator compatibility and device ownership before accepting archive files. */
 function isArchiveCreator(creator: unknown, deviceId: string): boolean {
     if (!isRecord(creator)) return false;
-    const hasApplicationIdentity = isBoundedString(creator.applicationName, 120)
-        && isBoundedString(creator.version, 120)
-        && isReleaseChannel(creator.channel);
-    const hasPlatformIdentity = isBoundedString(creator.platform, 160)
-        && isBoundedString(creator.arch, 40)
-        && isFiniteNumber(creator.siteApiVersion);
-    return hasApplicationIdentity && hasPlatformIdentity
-        && creator.deviceId === deviceId && isLogRuntime(creator.runtime, 80);
+    const hasApplicationIdentity =
+        isBoundedString(creator.applicationName, 120) &&
+        isBoundedString(creator.version, 120) &&
+        isReleaseChannel(creator.channel);
+    const hasPlatformIdentity =
+        isBoundedString(creator.platform, 160) &&
+        isBoundedString(creator.arch, 40) &&
+        isFiniteNumber(creator.siteApiVersion);
+    return (
+        hasApplicationIdentity &&
+        hasPlatformIdentity &&
+        creator.deviceId === deviceId &&
+        isLogRuntime(creator.runtime, 80)
+    );
 }
 
 /** Recognizes archive identity and bounded display metadata, before examining creator or files. */
-function isArchiveEnvelope(value: Record<string, unknown>): value is Record<string, unknown> & {
+function isArchiveEnvelope(value: Record<string, unknown>): value is Record<
+    string,
+    unknown
+> & {
     /** User-visible archive name. */
     alias: string;
     /** Installation identity verified against the creator. */
     deviceId: string;
 } {
-    if (value.format !== 'kawaikara-log-archive' || value.schemaVersion !== 1) return false;
-    const hasDisplayMetadata = isBoundedString(value.archiveId, 80)
-        && isBoundedString(value.alias, 120) && isBoundedString(value.createdAt, 80);
-    const hasDeviceIdentity = typeof value.deviceId === 'string'
-        && isLogDeviceId(value.deviceId);
+    if (value.format !== 'kawaikara-log-archive' || value.schemaVersion !== 1)
+        return false;
+    const hasDisplayMetadata =
+        isBoundedString(value.archiveId, 80) &&
+        isBoundedString(value.alias, 120) &&
+        isBoundedString(value.createdAt, 80);
+    const hasDeviceIdentity =
+        typeof value.deviceId === 'string' && isLogDeviceId(value.deviceId);
     return hasDisplayMetadata && hasDeviceIdentity;
 }

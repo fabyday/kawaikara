@@ -55,7 +55,13 @@ export function ExternalAppRegistrations({
 
     /** Persists each permission immediately; closing the popup never discards a hidden draft. */
     const change = async (
-        operation: 'configure' | 'revoke' | 'status' | 'connect' | 'automatic' | 'launch',
+        operation:
+            | 'configure'
+            | 'revoke'
+            | 'status'
+            | 'connect'
+            | 'automatic'
+            | 'launch',
         appId: string,
         grant?: ExternalAppProviderGrant,
     ) => {
@@ -103,7 +109,9 @@ export function ExternalAppRegistrations({
         <Panel padding="md" radius="md">
             <Stack gap="sm">
                 <Text weight="semibold">{messages.title}</Text>
-                <Text size="sm" tone="muted">{messages.manualConnectionHelp}</Text>
+                <Text size="sm" tone="muted">
+                    {messages.manualConnectionHelp}
+                </Text>
                 <Button
                     variant="secondary"
                     disabled={busy}
@@ -230,10 +238,7 @@ export function ExternalAppRegistrations({
                     if (event.target !== event.currentTarget) return;
                     event.stopPropagation();
                     const box = event.currentTarget.getBoundingClientRect();
-                    if (
-                        !busy &&
-                        (isPointerOutsideBounds(event, box))
-                    )
+                    if (!busy && isPointerOutsideBounds(event, box))
                         event.currentTarget.close();
                 }}>
                 {selected && (

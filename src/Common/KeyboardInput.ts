@@ -1,5 +1,8 @@
 /** Modifier flags shared by DOM and React keyboard events. */
-type KeyboardModifiers = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+type KeyboardModifiers = Pick<
+    KeyboardEvent,
+    'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
+>;
 
 /** True when a DOM/React shortcut is modified; does not inspect key, repeat or composition. */
 export function hasKeyboardModifiers(event: KeyboardModifiers): boolean {
@@ -19,6 +22,8 @@ interface NativeKeyboardModifiers {
 }
 
 /** True when a native Electron shortcut is modified; does not inspect event type. */
-export function hasNativeKeyboardModifiers(input: NativeKeyboardModifiers): boolean {
+export function hasNativeKeyboardModifiers(
+    input: NativeKeyboardModifiers,
+): boolean {
     return input.control || input.meta || input.alt || input.shift;
 }

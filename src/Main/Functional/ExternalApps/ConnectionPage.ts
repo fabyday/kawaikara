@@ -20,7 +20,8 @@ export interface ConnectionPageLabels {
 /** Stores the fallback value. */
 const fallback: ConnectionPageLabels = {
     /** The page store pending value. */
-    pageStorePending: 'The store listing is being prepared. Installation links will be available after publication.',
+    pageStorePending:
+        'The store listing is being prepared. Installation links will be available after publication.',
     /** The page waiting value. */
     pageWaiting: 'Waiting for the extension…',
     /** The page missing value. */

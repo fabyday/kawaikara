@@ -1,4 +1,7 @@
-import { ProviderAppRegistry, type ProviderAppRegistration } from '../Functional/ExternalApps/ProviderAppRegistry';
+import {
+    ProviderAppRegistry,
+    type ProviderAppRegistration,
+} from '../Functional/ExternalApps/ProviderAppRegistry';
 import { ExternalAppCallbackServer } from '../Functional/ExternalApps/ExternalAppCallbackServer';
 import type { DevelopmentConnection } from '../Functional/ExternalApps/DevelopmentConnection';
 import type {
@@ -38,7 +41,10 @@ export class ExternalAppManager implements ExternalApps {
         /** Shared lazy authenticated callback transport. */
         callbacks = new ExternalAppCallbackServer(console),
     ) {
-        this.providerAdapters = new ProviderAppRegistry(callbacks, developmentConnection);
+        this.providerAdapters = new ProviderAppRegistry(
+            callbacks,
+            developmentConnection,
+        );
         for (const adapter of adapters) this.offer(adapter);
     }
     /**
@@ -46,10 +52,12 @@ export class ExternalAppManager implements ExternalApps {
      * @param adapter - Trusted transport implementation and app-owned declaration.
      * @remarks Remote declarations must be bound to an authenticated transport before calling this API.
      */
-    offer(adapter: ExternalAppAdapter,
-    ): void {
+    offer(adapter: ExternalAppAdapter): void {
         const descriptor = validateExternalAppDescriptor(adapter.descriptor);
-        if (this.adapters.has(descriptor.id) || this.providerAdapters.get(descriptor.id))
+        if (
+            this.adapters.has(descriptor.id) ||
+            this.providerAdapters.get(descriptor.id)
+        )
             throw new Error('External application identity must be unique.');
         this.adapters.set(descriptor.id, {
             descriptor,
@@ -62,16 +70,21 @@ export class ExternalAppManager implements ExternalApps {
         for (const provider of providers)
             for (const integration of provider.integrations)
                 if (this.adapters.has(integration.descriptor.id))
-                    throw new Error('External app identity already belongs to another adapter.');
+                    throw new Error(
+                        'External app identity already belongs to another adapter.',
+                    );
         this.providerAdapters.register(providers);
     }
 
     /** Withdraws executable adapters belonging to an unloaded Provider. */
-    removeProvider(providerId: string): void { this.providerAdapters.remove(providerId); }
+    removeProvider(providerId: string): void {
+        this.providerAdapters.remove(providerId);
+    }
 
     /** Returns detached data declarations for trusted registration settings. */
     descriptors() {
-        return [...this.adapters.values()].map(adapter => structuredClone(adapter.descriptor))
+        return [...this.adapters.values()]
+            .map((adapter) => structuredClone(adapter.descriptor))
             .concat(this.providerAdapters.descriptors());
     }
 
@@ -80,7 +93,9 @@ export class ExternalAppManager implements ExternalApps {
         appId: string,
         providerId?: string,
     ): Promise<ExternalAppInfo | undefined> {
-        const adapter = this.adapters.get(appId) ?? this.providerAdapters.get(appId, providerId);
+        const adapter =
+            this.adapters.get(appId) ??
+            this.providerAdapters.get(appId, providerId);
         const installed = await adapter?.discover();
         if (!adapter || !installed) return undefined;
         const registration = await this.permissions.get(adapter.descriptor);
@@ -119,7 +134,9 @@ export class ExternalAppManager implements ExternalApps {
         provider?: import('../../Common/ExternalApps').ExternalAppProvider,
     ): Promise<boolean> {
         const epoch = this.permissions.epoch(appId);
-        const adapter = this.adapters.get(appId) ?? this.providerAdapters.get(appId, provider?.id);
+        const adapter =
+            this.adapters.get(appId) ??
+            this.providerAdapters.get(appId, provider?.id);
         if (
             !adapter ||
             !(await adapter.discover()) ||
@@ -144,7 +161,9 @@ export class ExternalAppManager implements ExternalApps {
         request: ExternalAppRequest,
         resource?: ExternalAppResource,
     ): Promise<ExternalAppResult> {
-        const adapter = this.adapters.get(appId) ?? this.providerAdapters.get(appId, resource?.provider?.id);
+        const adapter =
+            this.adapters.get(appId) ??
+            this.providerAdapters.get(appId, resource?.provider?.id);
         if (!adapter || !(await adapter.discover()))
             return {
                 /** Whether the adapter accepted this function invocation. */
@@ -178,12 +197,25 @@ export class ExternalAppManager implements ExternalApps {
             resource?.provider?.id,
         );
         /** Rechecks Provider enablement and grants against the latest registration after each await. */
-        const hasInvocationPermission = (candidate: import('../../Common/ExternalApps').ExternalAppRegistration | undefined): boolean => {
+        const hasInvocationPermission = (
+            candidate:
+                | import('../../Common/ExternalApps').ExternalAppRegistration
+                | undefined,
+        ): boolean => {
             if (!candidate) return false;
             const providerId = resource?.provider?.id;
-            if (resource?.provider && !candidate.providers?.find(item => item.providerId === providerId)?.enabled) return false;
-            return action.permissions.every(id => once.includes(id)
-                || this.permissions.allows(adapter.descriptor, id, providerId));
+            if (
+                resource?.provider &&
+                !candidate.providers?.find(
+                    (item) => item.providerId === providerId,
+                )?.enabled
+            )
+                return false;
+            return action.permissions.every(
+                (id) =>
+                    once.includes(id) ||
+                    this.permissions.allows(adapter.descriptor, id, providerId),
+            );
         };
         if (!hasInvocationPermission(registration))
             return {
@@ -225,7 +257,10 @@ export class ExternalAppManager implements ExternalApps {
             resource,
             once,
         );
-        if ((resource && !resource.isActive()) || action.permissions.some((id) => !host.hasPermission(id)))
+        if (
+            (resource && !resource.isActive()) ||
+            action.permissions.some((id) => !host.hasPermission(id))
+        )
             return {
                 /** Whether the adapter accepted this function invocation. */
                 accepted: false,

@@ -29,7 +29,8 @@ export interface ViewerInputHost {
     readonly internalVideoVisible: boolean;
     /** Reads internalVideoPictureInPicture from its owner. */
     readonly internalVideoPictureInPicture:
-        InternalVideoPictureInPictureState | undefined;
+        | InternalVideoPictureInPictureState
+        | undefined;
 }
 
 /** Owns input state and lifecycle independently of application composition. */
@@ -116,9 +117,15 @@ export class ViewerInput {
         surface: WindowInputSurface,
     ): () => void {
         /** Clears page ownership without affecting native text editing state. */
-        const clearNavigation = () => this.tabNavigationStates.delete(contents.id);
+        const clearNavigation = () =>
+            this.tabNavigationStates.delete(contents.id);
         /** A new top-level document must report its own focus before owning Tab. */
-        const onNavigation = (_event: Electron.Event, _url: string, isInPlace: boolean, isMainFrame: boolean) => {
+        const onNavigation = (
+            _event: Electron.Event,
+            _url: string,
+            isInPlace: boolean,
+            isMainFrame: boolean,
+        ) => {
             if (isMainFrame && !isInPlace) clearNavigation();
         };
         if (surface === 'site') {
@@ -133,9 +140,10 @@ export class ViewerInput {
                     this.host.areViewerRequestsAccepted() &&
                     (surface !== 'site' ||
                         this.host.siteView?.webContents === contents),
-                pageTabNavigation: surface === 'site'
-                    ? this.tabNavigationStates.get(contents.id)
-                    : undefined,
+                pageTabNavigation:
+                    surface === 'site'
+                        ? this.tabNavigationStates.get(contents.id)
+                        : undefined,
                 editing:
                     surface === 'devtools' ||
                     this.editingWebContentsIds.has(contents.id),

@@ -194,7 +194,7 @@ export class ViewerPictureInPicture {
     isAnyPictureInPictureActive(): boolean {
         return Boolean(
             this.internalVideoPictureInPicture ||
-            this.pictureInPicture.isActive(),
+                this.pictureInPicture.isActive(),
         );
     }
 

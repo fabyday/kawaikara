@@ -133,8 +133,7 @@ function requireOptionalLogGroupId(value: unknown): string | undefined {
     if (value === undefined) return undefined;
     if (
         typeof value === 'string' &&
-        (value === 'ungrouped' ||
-            isExternalLogGroupId(value))
+        (value === 'ungrouped' || isExternalLogGroupId(value))
     ) {
         return value;
     }

@@ -1,4 +1,8 @@
-import { isConnectionInstanceId, isLowercaseHex256 } from '../../../Common/TextValidation';
+import { isLoopbackRequestHost } from './ConnectionValidation';
+import {
+    isConnectionInstanceId,
+    isLowercaseHex256,
+} from '../../../Common/TextValidation';
 import {
     clients,
     isRevoked,
@@ -13,7 +17,8 @@ import { externalAppConnectionDirectory } from './ConnectionDirectories';
 import path from 'node:path';
 
 /** Private per-user discovery directory. Production apps never publish here. */
-export const DEVELOPMENT_DISCOVERY_DIRECTORY = externalAppConnectionDirectory(true);
+export const DEVELOPMENT_DISCOVERY_DIRECTORY =
+    externalAppConnectionDirectory(true);
 
 /** Durable binding to one approved development environment, never sent to Renderer. */
 interface Binding {
@@ -141,14 +146,21 @@ export class DevelopmentConnection {
         private readonly directory = DEVELOPMENT_DISCOVERY_DIRECTORY,
         /** The icon cache value. */
         readonly iconCache?: ExternalAppIconCache,
-    ) { this.appIds = new Set(appIds); }
+    ) {
+        this.appIds = new Set(appIds);
+    }
 
     /** Allowed identities are supplied by currently loaded Provider integrations. */
     private readonly appIds: Set<string>;
     /** Adds a validated Provider-owned app identity without approving its registration. */
-    allowApp(id: string): void { this.appIds.add(id); }
+    allowApp(id: string): void {
+        this.appIds.add(id);
+    }
     /** Stops discovery/handshakes for an integration whose last Provider was unloaded. */
-    removeApp(id: string): void { this.appIds.delete(id); this.live.delete(id); }
+    removeApp(id: string): void {
+        this.appIds.delete(id);
+        this.live.delete(id);
+    }
 
     /** Loads bindings, starts an IPv4 loopback listener, then publishes this running host. */
     async start(authority: DevelopmentConnectionAuthority): Promise<void> {
@@ -180,16 +192,19 @@ export class DevelopmentConnection {
         const server = (this.server = createServer((request, response) => {
             void (async () => {
                 const address = server.address();
-                if (
-                    !address ||
-                    typeof address === 'string' ||
-                    request.headers.host !== `127.0.0.1:${address.port}` ||
-                    !matches(
-                        request.headers.authorization,
-                        `Bearer ${this.bootstrap}`,
-                    )
-                )
+                if (!address || typeof address === 'string') {
                     throw new Error('Unauthorized.');
+                }
+                const targetsLocalEndpoint = isLoopbackRequestHost(
+                    request.headers.host,
+                    address.port,
+                );
+                if (!targetsLocalEndpoint) throw new Error('Unauthorized.');
+                const hasBootstrapCredential = matches(
+                    request.headers.authorization,
+                    `Bearer ${this.bootstrap}`,
+                );
+                if (!hasBootstrapCredential) throw new Error('Unauthorized.');
                 const result = await this.handle(
                     request.url,
                     await body(request),
@@ -256,11 +271,14 @@ export class DevelopmentConnection {
     }
 
     /** Lists running supported apps without exposing rendezvous credentials to Renderer. */
-    async candidates(): Promise<{
-      /** The app ID value. */
-      appId: string;
-      /** The client ID value. */
-      clientId: string }[]> {
+    async candidates(): Promise<
+        {
+            /** The app ID value. */
+            appId: string;
+            /** The client ID value. */
+            clientId: string;
+        }[]
+    > {
         return (await clients(this.directory))
             .filter(
                 (item) =>
@@ -273,8 +291,7 @@ export class DevelopmentConnection {
     /** Requests a handshake from a selected live client. Consent remains in the normal registration flow. */
     async connect(clientId: string): Promise<void> {
         const candidate = (await clients(this.directory)).find(
-            (item) =>
-                item.clientId === clientId && this.appIds.has(item.appId),
+            (item) => item.clientId === clientId && this.appIds.has(item.appId),
         );
         if (!candidate || this.state.bindings[candidate.appId])
             throw new Error('Connection candidate unavailable.');
@@ -397,21 +414,21 @@ export class DevelopmentConnection {
         value: Record<string, unknown>,
     ): Promise<unknown> {
         const { appId, clientId, key } = value;
-        if (
-            this.closed ||
-            typeof appId !== 'string' ||
-            !this.appIds.has(appId) ||
-            typeof clientId !== 'string' ||
-            !isConnectionInstanceId(clientId) ||
-            typeof key !== 'string' ||
-            !isLowercaseHex256(key)
-        )
-            throw new Error('Invalid identity.');
+        if (this.closed) throw new Error('Invalid identity.');
+        const isAllowedApp =
+            typeof appId === 'string' && this.appIds.has(appId);
+        if (!isAllowedApp) throw new Error('Invalid identity.');
+        const hasClientIdentity =
+            typeof clientId === 'string' && isConnectionInstanceId(clientId);
+        if (!hasClientIdentity) throw new Error('Invalid identity.');
+        const hasBindingKey = typeof key === 'string' && isLowercaseHex256(key);
+        if (!hasBindingKey) throw new Error('Invalid identity.');
         await this.reconcile();
         if (await isRevoked(this.directory, this.state.hostId, clientId, key))
             return {
-              /** The connected value. */
-              connected: false };
+                /** The connected value. */
+                connected: false,
+            };
         const existing = this.state.bindings[appId];
         const authenticated =
             existing?.clientId === clientId && matches(key, existing.key);
@@ -425,8 +442,9 @@ export class DevelopmentConnection {
                 if (!existing) await this.authority!.revoke(appId);
                 if (!(await this.authority!.register(appId)))
                     return {
-                      /** The connected value. */
-                      connected: false };
+                        /** The connected value. */
+                        connected: false,
+                    };
                 if (
                     (this.generations.get(appId) ?? 0) !== generation ||
                     (this.closed && !existing)
@@ -434,17 +452,21 @@ export class DevelopmentConnection {
                     // A delayed consent result must not leave orphaned grants after disconnect.
                     await this.authority!.revoke(appId);
                     return {
-                      /** The connected value. */
-                      connected: false };
+                        /** The connected value. */
+                        connected: false,
+                    };
                 }
-                if (this.closed) return {
-                  /** The connected value. */
-                  connected: false };
+                if (this.closed)
+                    return {
+                        /** The connected value. */
+                        connected: false,
+                    };
                 // Never revive a binding removed while the consent request was in flight.
                 if (existing && this.state.bindings[appId] !== existing)
                     return {
-                      /** The connected value. */
-                      connected: false };
+                        /** The connected value. */
+                        connected: false,
+                    };
                 const binding = { clientId, key };
                 this.state.bindings[appId] = binding;
                 try {
@@ -456,8 +478,9 @@ export class DevelopmentConnection {
                 }
                 if (this.closed || this.state.bindings[appId] !== binding)
                     return {
-                      /** The connected value. */
-                      connected: false };
+                        /** The connected value. */
+                        connected: false,
+                    };
                 this.live.set(appId, Date.now());
                 return {
                     /** The connected value. */
@@ -471,23 +494,27 @@ export class DevelopmentConnection {
                 this.connecting = false;
             }
         }
-        if (!authenticated) return {
-          /** The connected value. */
-          connected: false };
+        if (!authenticated)
+            return {
+                /** The connected value. */
+                connected: false,
+            };
         if (route === '/disconnect') {
             await this.forget(appId);
             await this.authority!.revoke(appId);
             return {
-              /** The connected value. */
-              connected: false };
+                /** The connected value. */
+                connected: false,
+            };
         }
         if (
             !(await this.authority!.registered(appId)) ||
             this.state.bindings[appId] !== existing
         )
             return {
-              /** The connected value. */
-              connected: false };
+                /** The connected value. */
+                connected: false,
+            };
         this.live.set(appId, Date.now());
         if (route === '/icon' && this.iconCache) {
             if (
@@ -503,12 +530,14 @@ export class DevelopmentConnection {
             if (this.state.bindings[appId] !== existing) {
                 await this.iconCache.remove(appId);
                 return {
-                  /** The connected value. */
-                  connected: false };
+                    /** The connected value. */
+                    connected: false,
+                };
             }
             return {
-              /** The connected value. */
-              connected: true };
+                /** The connected value. */
+                connected: true,
+            };
         }
         if (route === '/poll') {
             for (const [id, item] of this.pending)
@@ -536,8 +565,9 @@ export class DevelopmentConnection {
                 item.resolve(value.accepted === true);
             }
             return {
-              /** The connected value. */
-              connected: true };
+                /** The connected value. */
+                connected: true,
+            };
         }
         throw new Error('Unknown operation.');
     }

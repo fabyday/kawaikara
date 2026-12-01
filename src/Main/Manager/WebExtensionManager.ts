@@ -51,9 +51,7 @@ export class WebExtensionManager {
                 );
                 const file = (
                     await readdir(assets).catch(() => [] as string[])
-                ).find((name) =>
-                    isBundledBannerFileName(name),
-                );
+                ).find((name) => isBundledBannerFileName(name));
                 return readFile(
                     file
                         ? path.join(assets, file)
@@ -167,10 +165,11 @@ export class WebExtensionManager {
             /** The approval value. */
             approval: this.pending
                 ? {
-                  /** The ID value. */
-                  id: this.pending.id,
-                  /** The detail value. */
-                  detail: this.pending.detail }
+                      /** The ID value. */
+                      id: this.pending.id,
+                      /** The detail value. */
+                      detail: this.pending.detail,
+                  }
                 : undefined,
         };
     }

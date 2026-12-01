@@ -60,7 +60,9 @@
     "typecheck": "pnpm docs:source:check && pnpm typecheck:packages && pnpm typecheck:app && pnpm typecheck:video-effects && pnpm typecheck:storybook",
     "docs:source:check": "node scripts/source-documentation.cjs",
     "docs:source": "pnpm docs:source:check && typedoc",
-    "test": "node tests/run.cjs"
+    "test": "node tests/run.cjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"packages/site-api/src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"packages/site-api/src/**/*.ts\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -102,6 +104,7 @@
     "electron-builder": "26.15.7",
     "html-webpack-plugin": "^5.6.3",
     "onnxruntime-web": "1.30.0",
+    "prettier": "3.6.2",
     "storybook": "10.5.7",
     "style-loader": "^4.0.0",
     "three": "0.184.0",

@@ -8,7 +8,11 @@ import { handleNativeEditingShortcut } from './WindowOperations';
 export type WindowInputAction = 'back' | 'toggle-menu' | 'toggle-playback';
 /** Input ownership determines which built-in actions are available. */
 export type WindowInputSurface =
-    'overlay' | 'viewer' | 'video' | 'site' | 'devtools';
+    | 'overlay'
+    | 'viewer'
+    | 'video'
+    | 'site'
+    | 'devtools';
 /** Live window state used to interpret a key without retaining stale UI state. */
 export interface WindowInputState {
     /** Surface receiving this input. */
@@ -30,7 +34,10 @@ export interface WindowInputState {
 }
 /** Input disposition, including events deliberately left to the renderer. */
 export type WindowInputIntent =
-    WindowInputAction | 'consume' | 'renderer' | 'shortcut';
+    | WindowInputAction
+    | 'consume'
+    | 'renderer'
+    | 'shortcut';
 
 /** Resolves built-in key policy independently of Electron event registration. */
 export function resolveWindowInput(
@@ -43,7 +50,8 @@ export function resolveWindowInput(
     const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
     if (state.surface === 'site' && state.pageTabNavigation) {
-        if (isPageTabKey(input) || (down && plain && key === 'escape')) return 'renderer';
+        if (isPageTabKey(input) || (down && plain && key === 'escape'))
+            return 'renderer';
     }
     if (state.surface === 'overlay') {
         if (
@@ -116,21 +124,30 @@ export function bindWindowInput(
         contents.on('before-mouse-event', (_event, input) => {
             if (input.type === 'mouseDown') pageNavigationReleased = false;
         });
-        contents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
-            if (isMainFrame && !isInPlace) pageNavigationReleased = false;
-        });
+        contents.on(
+            'did-start-navigation',
+            (_event, _url, isInPlace, isMainFrame) => {
+                if (isMainFrame && !isInPlace) pageNavigationReleased = false;
+            },
+        );
         contents.on('before-input-event', (event, input) => {
             const state = { ...bindings.getState() };
             if (!state.active) return;
             if (state.surface === 'site') {
                 const key = input.key.toLowerCase();
-                const unmodifiedEscape = key === 'escape' && !hasNativeKeyboardModifiers(input);
+                const unmodifiedEscape =
+                    key === 'escape' && !hasNativeKeyboardModifiers(input);
                 if (input.type === 'keyDown' && !input.isComposing) {
-                    if (unmodifiedEscape && !input.isAutoRepeat && (state.pageTabNavigation || state.editing)) {
+                    if (
+                        unmodifiedEscape &&
+                        !input.isAutoRepeat &&
+                        (state.pageTabNavigation || state.editing)
+                    ) {
                         pageNavigationReleased = true;
                         return; // Let the page close its dialog or cancel its own operation as well.
                     }
-                    if (key !== 'tab' && key !== 'escape') pageNavigationReleased = false;
+                    if (key !== 'tab' && key !== 'escape')
+                        pageNavigationReleased = false;
                 }
                 if (pageNavigationReleased) state.pageTabNavigation = false;
             }
@@ -141,11 +158,14 @@ export function bindWindowInput(
             const intent = resolveWindowInput(input, state);
             if (intent === 'renderer') return;
             if (intent === 'shortcut') {
-                if (bindings.shortcut(input,
-                    state.surface === 'site' && isPageTabKey(input)
-                        ? (state.pageTabNavigation ?? state.editing)
-                        : state.editing,
-                ))
+                if (
+                    bindings.shortcut(
+                        input,
+                        state.surface === 'site' && isPageTabKey(input)
+                            ? (state.pageTabNavigation ?? state.editing)
+                            : state.editing,
+                    )
+                )
                     event.preventDefault();
                 return;
             }
@@ -157,5 +177,10 @@ export function bindWindowInput(
 
 /** Tab and Shift+Tab traverse page controls; Ctrl/Alt/Meta combinations keep their own bindings. */
 function isPageTabKey(input: Input): boolean {
-    return input.key.toLowerCase() === 'tab' && !input.control && !input.meta && !input.alt;
+    return (
+        input.key.toLowerCase() === 'tab' &&
+        !input.control &&
+        !input.meta &&
+        !input.alt
+    );
 }

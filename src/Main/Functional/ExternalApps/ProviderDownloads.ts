@@ -24,7 +24,10 @@ export async function openProviderDownload(
 ) {
     if (!isExternalAppSourceUrl(url))
         throw new TypeError('A safe HTTPS source URL is required.');
-    const { appId, result, distributionUrl } = await sites.requestDownload(providerId, url);
+    const { appId, result, distributionUrl } = await sites.requestDownload(
+        providerId,
+        url,
+    );
     if (result.accepted || result.code === 'permission-denied') return result;
     if (result.code !== 'unavailable')
         throw new Error(`External application request failed: ${result.code}`);
@@ -32,7 +35,12 @@ export async function openProviderDownload(
     // Browser-originated requests may need to activate their Provider first.
     if (sites.getActiveProviderId() !== providerId)
         await sites.load(providerId);
-    viewer.viewer.showExternalAppOverlay({ appId, providerId, sourceUrl: url, distributionUrl });
+    viewer.viewer.showExternalAppOverlay({
+        appId,
+        providerId,
+        sourceUrl: url,
+        distributionUrl,
+    });
     if (focusSetup) viewer.viewer.focusViewer();
     return result;
 }

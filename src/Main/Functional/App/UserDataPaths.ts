@@ -25,13 +25,15 @@ import type { ApplicationDataLocation } from '../../../Common/IPC';
 const legacyUserDataPath = app.getPath('userData');
 /** Whether this is a local or packaged development application. */
 const isDevelopmentApplication =
-    !__KAWAIKARA_DISTRIBUTION_BUILD__ && __KAWAIKARA_UPDATE_TEST_PROFILE__ === null;
+    !__KAWAIKARA_DISTRIBUTION_BUILD__ &&
+    __KAWAIKARA_UPDATE_TEST_PROFILE__ === null;
 /** Stores the active application's display and storage identity. */
 const applicationIdentity = isDevelopmentApplication
     ? applicationIdentities.dev
     : applicationIdentities[__KAWAIKARA_BUILD_CHANNEL__];
 
-if (!__KAWAIKARA_UPDATE_TEST_PROFILE__) app.setName(applicationIdentity.productName);
+if (!__KAWAIKARA_UPDATE_TEST_PROFILE__)
+    app.setName(applicationIdentity.productName);
 
 /** Stores the user root path value. */
 const defaultUserRootPath =
@@ -41,7 +43,9 @@ const defaultUserRootPath =
         : path.join(app.getPath('appData'), applicationIdentity.productName));
 /** Only packaged Windows apps consume installer preferences; local dev and tests stay isolated. */
 const customUserRootPath =
-    supportsCustomDataLocation() && app.isPackaged && !__KAWAIKARA_UPDATE_TEST_PROFILE__
+    supportsCustomDataLocation() &&
+    app.isPackaged &&
+    !__KAWAIKARA_UPDATE_TEST_PROFILE__
         ? readInstalledDataRoot(
               app.getPath('appData'),
               applicationIdentity.appId,

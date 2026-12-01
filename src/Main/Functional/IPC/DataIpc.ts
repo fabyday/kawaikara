@@ -1,6 +1,10 @@
 import { app } from 'electron';
 import { IPC_CHANNELS } from '../../../Common/IPC';
-import { requireAppLocale, requireIdentifier, requirePathString } from './Validation';
+import {
+    requireAppLocale,
+    requireIdentifier,
+    requirePathString,
+} from './Validation';
 import { getRendererMessages } from '../Localization/RendererMessages';
 import { requireSettingsSender } from './SettingsSender';
 import type { ApplicationDataManager } from '../../Manager/ApplicationDataManager';

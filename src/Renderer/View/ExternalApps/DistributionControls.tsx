@@ -52,7 +52,11 @@ export function DistributionControls({
                 setNotice(labels.installerOpened);
             if (result === 'installed') setNotice(labels.testInstalled);
             if (result === 'downloaded') setNotice(labels.downloaded);
-            if (result === 'installer-opened' || result === 'downloaded' || result === 'installed')
+            if (
+                result === 'installer-opened' ||
+                result === 'downloaded' ||
+                result === 'installed'
+            )
                 onChanged?.();
         } catch {
             setFailed(true);

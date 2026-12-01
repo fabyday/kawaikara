@@ -23,7 +23,6 @@ export function isDevToolsMode(value: unknown): value is DevToolsMode {
     );
 }
 
-
 /** Performs the require path string operation. */
 export function requirePathString(value: unknown): string {
     if (typeof value !== 'string') {
@@ -89,9 +88,9 @@ export function readRequestedGraphicsMode(
 export function isGraphicsRestartConfirmed(options: unknown): boolean {
     return Boolean(
         options &&
-        typeof options === 'object' &&
-        !Array.isArray(options) &&
-        (options as { readonly restartForGraphicsChange?: unknown })
-            .restartForGraphicsChange === true,
+            typeof options === 'object' &&
+            !Array.isArray(options) &&
+            (options as { readonly restartForGraphicsChange?: unknown })
+                .restartForGraphicsChange === true,
     );
 }

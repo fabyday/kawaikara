@@ -3,7 +3,10 @@ import { RightArrowIcon } from './RightArrowIcon';
 import './BackIconButton.css';
 
 /** Shared, clearly bounded navigation control for detail views. */
-export function BackIconButton({ label, onClick }: {
+export function BackIconButton({
+    label,
+    onClick,
+}: {
     /** Localized accessible name and tooltip. */
     readonly label: string;
     /** Returns to the parent view. */
@@ -17,8 +20,7 @@ export function BackIconButton({ label, onClick }: {
             type="button"
             aria-label={label}
             title={label}
-            onClick={onClick}
-        >
+            onClick={onClick}>
             <RightArrowIcon className="back-icon-button-arrow" />
         </Button>
     );

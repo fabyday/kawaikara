@@ -84,9 +84,9 @@ export class DetachableWindowSurface {
     isEmbedded(): boolean {
         return Boolean(
             this.visible &&
-            this.view &&
-            !this.detachedWindow &&
-            !this.view.webContents.isDestroyed(),
+                this.view &&
+                !this.detachedWindow &&
+                !this.view.webContents.isDestroyed(),
         );
     }
 
@@ -143,6 +143,10 @@ export class DetachableWindowSurface {
         this.notifyState();
         this.layout();
         view.setVisible(true);
+        view.webContents.invalidate();
+        // Publish the visible layout and native hit regions before accepting a first click.
+        await waitForVisibleRendererFrames(view);
+        if (this.view !== view || !this.visible) return;
         view.webContents.focus();
     }
 

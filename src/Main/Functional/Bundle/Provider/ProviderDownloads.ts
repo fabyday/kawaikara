@@ -52,7 +52,10 @@ export async function dispatchProviderDownload(
     requireRegistered();
     const partition = getPartition();
     const scopedApps = apps.forResource({
-        provider: { id: registration.metadata.id, name: registration.metadata.title },
+        provider: {
+            id: registration.metadata.id,
+            name: registration.metadata.title,
+        },
         url: address.url,
         isActive: () => isRegistered() && getPartition() === partition,
         readCookies: () =>
@@ -68,7 +71,8 @@ export async function dispatchProviderDownload(
             /** Discovery is scoped to the originating registration. */
             find: async (id) => {
                 requireRegistered();
-                if (!registration.metadata.externalApps?.includes(id)) throw new Error('Undeclared external app.');
+                if (!registration.metadata.externalApps?.includes(id))
+                    throw new Error('Undeclared external app.');
                 const info = await scopedApps.find(id);
                 requireRegistered();
                 return info;
@@ -76,7 +80,8 @@ export async function dispatchProviderDownload(
             /** Launch authority is checked again after asynchronous Provider work. */
             request: (id, request) => {
                 requireRegistered();
-                if (!registration.metadata.externalApps?.includes(id)) throw new Error('Undeclared external app.');
+                if (!registration.metadata.externalApps?.includes(id))
+                    throw new Error('Undeclared external app.');
                 return scopedApps.request(id, request);
             },
         },
@@ -87,6 +92,7 @@ export async function dispatchProviderDownload(
     return {
         ...outcome,
         /** Only manifest-owned sources may select installation metadata. */
-        distributionUrl: registration.metadata.externalAppManifests?.[outcome.appId],
+        distributionUrl:
+            registration.metadata.externalAppManifests?.[outcome.appId],
     };
 }

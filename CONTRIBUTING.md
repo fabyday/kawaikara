@@ -90,6 +90,11 @@ details. Avoid vague names such as `check`, `validateData`, or `condition1`.
 Use `is`/`has`/`can` for boolean queries; use `validate`/`assert` for checks that
 throw, and make that failure behavior explicit in the contract.
 
+Run `pnpm format` after source edits and `pnpm format:check` before committing.
+These commands cover `src` and `site-api`; external Provider bundles keep their own style.
+Prefer sequential guard clauses or named domain checks over long Boolean chains.
+Use nested checks when they express a dependency, normally no deeper than three levels.
+
 Keep obvious single comparisons inline. Do not create a helper for every token
 or move an unreadable expression unchanged into a vaguely named function.
 Start with local helpers; share them when callers genuinely enforce the same

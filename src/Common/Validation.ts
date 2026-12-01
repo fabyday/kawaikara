@@ -4,12 +4,18 @@ export function isFiniteNumber(value: unknown): value is number {
 }
 
 /** Accepts strings up to the inclusive size limit; empty and whitespace strings are allowed. */
-export function isBoundedString(value: unknown, maximumLength: number): value is string {
+export function isBoundedString(
+    value: unknown,
+    maximumLength: number,
+): value is string {
     return typeof value === 'string' && value.length <= maximumLength;
 }
 
 /** Requires visible text while applying the size limit to the original, untrimmed string. */
-export function isNonBlankString(value: unknown, maximumLength = Infinity): value is string {
+export function isNonBlankString(
+    value: unknown,
+    maximumLength = Infinity,
+): value is string {
     return isBoundedString(value, maximumLength) && Boolean(value.trim());
 }
 

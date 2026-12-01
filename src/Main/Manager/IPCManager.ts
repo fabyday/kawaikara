@@ -126,8 +126,13 @@ export class IpcManager {
                     preferences: this.preferences,
                 }),
             );
-            this.connections.push(connectDistributionIpc(() => this.preferences.get().appLocale));
-            if (this.externalApps) this.connections.push(connectExternalAppsIpc(this.externalApps, this.sites));
+            this.connections.push(
+                connectDistributionIpc(() => this.preferences.get().appLocale),
+            );
+            if (this.externalApps)
+                this.connections.push(
+                    connectExternalAppsIpc(this.externalApps, this.sites),
+                );
             this.connections.push(
                 connectProviderActionsIpc({
                     viewerRuntime: this.viewerRuntime,

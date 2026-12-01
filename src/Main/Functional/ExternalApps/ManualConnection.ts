@@ -30,7 +30,10 @@ export async function launchManualConnection(): Promise<void> {
         await promisify(execFile)('/usr/bin/open', ['-a', selected]);
         return;
     }
-    if (!info.isFile() || (process.platform === 'win32' && !/\.exe$/i.test(selected)))
+    if (
+        !info.isFile() ||
+        (process.platform === 'win32' && !/\.exe$/i.test(selected))
+    )
         throw new Error('Select an executable application.');
     await access(selected, constants.X_OK);
     await new Promise<void>((resolve, reject) => {

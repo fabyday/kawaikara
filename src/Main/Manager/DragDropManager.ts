@@ -134,7 +134,13 @@ export class DragDropManager {
 
 /** Accepts bounded native paths before any Provider receives a dropped file batch. */
 function isAbsoluteFileDropBatch(value: unknown): value is string[] {
-    if (!Array.isArray(value) || value.length === 0 || value.length > 256) return false;
-    return value.every(item => typeof item === 'string' && item.length <= 32768
-        && !item.includes('\0') && path.isAbsolute(item));
+    if (!Array.isArray(value) || value.length === 0 || value.length > 256)
+        return false;
+    return value.every(
+        (item) =>
+            typeof item === 'string' &&
+            item.length <= 32768 &&
+            !item.includes('\0') &&
+            path.isAbsolute(item),
+    );
 }

@@ -338,15 +338,19 @@ export function listProviderWebExtensions(
 }
 
 /** Lists only current manifest-declared app consumers, without activating Providers. */
-export function listProviderExternalApps(providers: Iterable<RegisteredProvider>) {
-    return [...providers].filter(({ metadata }) => metadata.externalApps?.length).map(({ metadata }) => ({
-        /** Stable Provider identity used to scope grants. */
-        id: metadata.id,
-        /** Localized Provider title for the connection panel. */
-        name: metadata.title,
-        /** External app identities explicitly declared by this Provider. */
-        appIds: [...metadata.externalApps!],
-    }));
+export function listProviderExternalApps(
+    providers: Iterable<RegisteredProvider>,
+) {
+    return [...providers]
+        .filter(({ metadata }) => metadata.externalApps?.length)
+        .map(({ metadata }) => ({
+            /** Stable Provider identity used to scope grants. */
+            id: metadata.id,
+            /** Localized Provider title for the connection panel. */
+            name: metadata.title,
+            /** External app identities explicitly declared by this Provider. */
+            appIds: [...metadata.externalApps!],
+        }));
 }
 
 /** Recognizes catalog image prefixes without imposing the browser adapter's stricter format. */

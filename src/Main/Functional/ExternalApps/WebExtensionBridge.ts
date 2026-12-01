@@ -1,5 +1,16 @@
-import { isBrowserExtensionOrigin, isInlinePngIcon, isBridgeRequestId } from './ConnectionValidation';
-import { isLowercaseHex256, isConnectionInstanceId } from '../../../Common/TextValidation';
+import {
+    isLoopbackRequestHost,
+    hasExactDeclaredActions,
+} from './ConnectionValidation';
+import {
+    isBrowserExtensionOrigin,
+    isInlinePngIcon,
+    isBridgeRequestId,
+} from './ConnectionValidation';
+import {
+    isLowercaseHex256,
+    isConnectionInstanceId,
+} from '../../../Common/TextValidation';
 import {
     connectionPage,
     connectionPageCss,
@@ -59,26 +70,27 @@ interface BrowserClient {
     revoked?: boolean;
     /** The extension value. */
     extension?: {
-      /** The version value. */
-      version: string;
-      /** Whether the development option is enabled. */
-      development: boolean;
-      /** The browser value. */
-      browser: string;
-      /** The connection mode value. */
-      connectionMode?: "development" | "production";
-      /** The name value. */
-      name?: string;
-      /** The icon value. */
-      icon?: string;
-      /** The browser version value. */
-      browserVersion?: string;
-      /** The OS value. */
-      os?: string;
-      /** The OS version value. */
-      osVersion?: string;
-      /** The cpu value. */
-      cpu?: string; };
+        /** The version value. */
+        version: string;
+        /** Whether the development option is enabled. */
+        development: boolean;
+        /** The browser value. */
+        browser: string;
+        /** The connection mode value. */
+        connectionMode?: 'development' | 'production';
+        /** The name value. */
+        name?: string;
+        /** The icon value. */
+        icon?: string;
+        /** The browser version value. */
+        browserVersion?: string;
+        /** The OS value. */
+        os?: string;
+        /** The OS version value. */
+        osVersion?: string;
+        /** The cpu value. */
+        cpu?: string;
+    };
 }
 /** Describes the bridge state contract. */
 interface BridgeState {
@@ -136,10 +148,11 @@ export interface WebExtensionBridgeOptions {
 export class WebExtensionBridge {
     /** Current persistent authorization. */
     private state: BridgeState = {
-      /** The port value. */
-      port: 0,
-      /** The clients value. */
-      clients: [] };
+        /** The port value. */
+        port: 0,
+        /** The clients value. */
+        clients: [],
+    };
     /** Active listener. */
     private server?: Server;
     /** Stable discovery listener for code-free connection to running desktop profiles. */
@@ -148,12 +161,13 @@ export class WebExtensionBridge {
     private nextConnectAt = 0;
     /** One-use app-initiated authorization, never published by discovery. */
     private handoff?: {
-      /** The token value. */
-      token: string;
-      /** The expires value. */
-      expires: number;
-      /** Whether the development option is enabled. */
-      development: boolean };
+        /** The token value. */
+        token: string;
+        /** The expires value. */
+        expires: number;
+        /** Whether the development option is enabled. */
+        development: boolean;
+    };
     /** Short-lived, single-use setup credential. */
     private setup?: {
         /** The token value. */
@@ -269,7 +283,9 @@ export class WebExtensionBridge {
     }
 
     /** Opens a two-minute connection window without revoking an existing pairing. */
-    createConnectionUrl(development = this.connectionStatus().useDevelopment): string {
+    createConnectionUrl(
+        development = this.connectionStatus().useDevelopment,
+    ): string {
         if (!this.server) throw new Error('Bridge is unavailable.');
         this.handoff = {
             token: randomBytes(32).toString('hex'),
@@ -410,7 +426,7 @@ export class WebExtensionBridge {
                 '/extension-connect.css',
                 '/extension-connect.png',
             ].includes(request.url || '') &&
-            request.headers.host === `127.0.0.1:${this.state.port}` &&
+            isLoopbackRequestHost(request.headers.host, this.state.port) &&
             request.socket.localPort === this.state.port
         ) {
             response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -447,11 +463,13 @@ export class WebExtensionBridge {
         const client = request.headers['x-kawaikara-client'];
         const origin = request.headers.origin;
         const validClient =
-            typeof client === 'string' &&
-            isBrowserExtensionOrigin(client);
+            typeof client === 'string' && isBrowserExtensionOrigin(client);
         // No web-page CORS grants, wildcard origins, DNS hostnames, cookies or query tokens.
         if (
-            request.headers.host !== `127.0.0.1:${request.socket.localPort}` ||
+            !isLoopbackRequestHost(
+                request.headers.host,
+                request.socket.localPort,
+            ) ||
             !validClient ||
             (origin && origin !== client)
         ) {
@@ -471,9 +489,7 @@ export class WebExtensionBridge {
             // Revoked clients may verify a moved listener so they can receive signed revocation.
             const known =
                 this.state.clients.find(
-                    (c) =>
-                        c.client === client &&
-                        c.instance === instance,
+                    (c) => c.client === client && c.instance === instance,
                 ) ??
                 this.state.clients.find(
                     (c) => c.client === client && !c.instance,
@@ -636,10 +652,28 @@ export class WebExtensionBridge {
                     this.generation++;
                     session.client = client;
                     session.extension = {
-                        connectionMode: data.extension?.development === true ? "development" : "production",
-                        ...Object.fromEntries(['name', 'browserVersion', 'os', 'osVersion', 'cpu'].flatMap(key =>
-                            typeof data.extension?.[key] === 'string' ? [[key, data.extension[key].slice(0, 160)]] : [])),
-                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && isInlinePngIcon(data.extension.icon) ? { icon: data.extension.icon } : {}),
+                        connectionMode:
+                            data.extension?.development === true
+                                ? 'development'
+                                : 'production',
+                        ...Object.fromEntries(
+                            [
+                                'name',
+                                'browserVersion',
+                                'os',
+                                'osVersion',
+                                'cpu',
+                            ].flatMap((key) =>
+                                typeof data.extension?.[key] === 'string'
+                                    ? [[key, data.extension[key].slice(0, 160)]]
+                                    : [],
+                            ),
+                        ),
+                        ...(typeof data.extension?.icon === 'string' &&
+                        data.extension.icon.length <= 13000 &&
+                        isInlinePngIcon(data.extension.icon)
+                            ? { icon: data.extension.icon }
+                            : {}),
                         version:
                             typeof data.extension?.version === 'string'
                                 ? data.extension.version.slice(0, 64)
@@ -693,10 +727,28 @@ export class WebExtensionBridge {
                     }
                     session.client = client;
                     session.extension = {
-                        connectionMode: data.extension?.development === true ? "development" : "production",
-                        ...Object.fromEntries(['name', 'browserVersion', 'os', 'osVersion', 'cpu'].flatMap(key =>
-                            typeof data.extension?.[key] === 'string' ? [[key, data.extension[key].slice(0, 160)]] : [])),
-                        ...(typeof data.extension?.icon === 'string' && data.extension.icon.length <= 13000 && isInlinePngIcon(data.extension.icon) ? { icon: data.extension.icon } : {}),
+                        connectionMode:
+                            data.extension?.development === true
+                                ? 'development'
+                                : 'production',
+                        ...Object.fromEntries(
+                            [
+                                'name',
+                                'browserVersion',
+                                'os',
+                                'osVersion',
+                                'cpu',
+                            ].flatMap((key) =>
+                                typeof data.extension?.[key] === 'string'
+                                    ? [[key, data.extension[key].slice(0, 160)]]
+                                    : [],
+                            ),
+                        ),
+                        ...(typeof data.extension?.icon === 'string' &&
+                        data.extension.icon.length <= 13000 &&
+                        isInlinePngIcon(data.extension.icon)
+                            ? { icon: data.extension.icon }
+                            : {}),
                         version:
                             typeof data.extension?.version === 'string'
                                 ? data.extension.version.slice(0, 64)
@@ -880,13 +932,7 @@ export class WebExtensionBridge {
                 }
                 if (request.url === '/v1/grant') {
                     if (
-                        !Array.isArray(data.actions) ||
-                        data.actions.length !== provider.actions.length ||
-                        new Set(data.actions).size !== data.actions.length ||
-                        data.actions.some(
-                            (action: WebExtensionAction) =>
-                                !provider.actions.includes(action),
-                        )
+                        !hasExactDeclaredActions(data.actions, provider.actions)
                     ) {
                         reply(400, { error: 'invalid-actions' });
                         return;
@@ -965,7 +1011,15 @@ export class WebExtensionBridge {
                         target.href,
                         webExtensionSettings(provider, grant.settings ?? {}),
                     );
-                    if (result !== undefined && (result === null || typeof result !== 'object' || Array.isArray(result) || Object.keys(result).some(key => key !== 'clipboard'))) {
+                    if (
+                        result !== undefined &&
+                        (result === null ||
+                            typeof result !== 'object' ||
+                            Array.isArray(result) ||
+                            Object.keys(result).some(
+                                (key) => key !== 'clipboard',
+                            ))
+                    ) {
                         reply(400, { error: 'invalid-browser-effect' });
                         return;
                     }

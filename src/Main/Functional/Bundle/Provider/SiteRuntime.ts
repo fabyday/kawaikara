@@ -1,4 +1,7 @@
-import { containsLineBreak, hasUrlScheme } from '../../../../Common/TextValidation';
+import {
+    containsLineBreak,
+    hasUrlScheme,
+} from '../../../../Common/TextValidation';
 import { isNonBlankString } from '../../../../Common/Validation';
 import {
     getPluginMetadata,
@@ -28,12 +31,20 @@ export function isValidBrowserUserAgent(value: unknown): value is string {
 
 /** Validates literal HTTP fields and rejects duplicate names with different casing. */
 export function isValidRequestHeaderOverrides(value: unknown): boolean {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        return false;
     const fields = Object.entries(value);
     const names = new Set(fields.map(([name]) => name.toLowerCase()));
-    return fields.length > 0 && names.size === fields.length && fields.every(([name, header]) =>
-        isHttpHeaderName(name) &&
-        typeof header === 'string' && !containsInvalidHttpHeaderValue(header));
+    return (
+        fields.length > 0 &&
+        names.size === fields.length &&
+        fields.every(
+            ([name, header]) =>
+                isHttpHeaderName(name) &&
+                typeof header === 'string' &&
+                !containsInvalidHttpHeaderValue(header),
+        )
+    );
 }
 
 /** Describes the registered provider contract. */
@@ -114,11 +125,18 @@ const DESCRIPTOR_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/;
 /** Validates the provider descriptors. */
 export function validateProviderDescriptors(metadata: ProviderMetadata): void {
     validateFileDropDescriptor(metadata);
-    if (metadata.externalApps !== undefined && (
-        !Array.isArray(metadata.externalApps) || metadata.externalApps.length > 64 ||
-        metadata.externalApps.some(id => typeof id !== 'string' || !DESCRIPTOR_ID_PATTERN.test(id)) ||
-        new Set(metadata.externalApps).size !== metadata.externalApps.length
-    )) throw new Error('Invalid Provider external app declarations.');
+    if (
+        metadata.externalApps !== undefined &&
+        (!Array.isArray(metadata.externalApps) ||
+            metadata.externalApps.length > 64 ||
+            metadata.externalApps.some(
+                (id) =>
+                    typeof id !== 'string' || !DESCRIPTOR_ID_PATTERN.test(id),
+            ) ||
+            new Set(metadata.externalApps).size !==
+                metadata.externalApps.length)
+    )
+        throw new Error('Invalid Provider external app declarations.');
     validateExternalAppManifests(metadata);
     if (metadata.webExtension) {
         if (!metadata.permissions?.includes('web-extension'))
@@ -204,8 +222,7 @@ export function validateProviderDescriptors(metadata: ProviderMetadata): void {
             (!Array.isArray(metadata.locale.supportedLocales) ||
                 metadata.locale.supportedLocales.length > 40 ||
                 metadata.locale.supportedLocales.some(
-                    (locale) =>
-                        !isNonBlankString(locale, 40),
+                    (locale) => !isNonBlankString(locale, 40),
                 ))) ||
             (metadata.locale.defaultLocale !== undefined &&
                 !isNonBlankString(metadata.locale.defaultLocale, 40)))
@@ -522,9 +539,7 @@ function validateLocalizedText(
         entries.length === 0 ||
         entries.length > 20 ||
         entries.some(
-            ([locale, text]) =>
-                !locale.trim() ||
-                !isNonBlankString(text, 500),
+            ([locale, text]) => !locale.trim() || !isNonBlankString(text, 500),
         )
     ) {
         throw new Error(`${label} is invalid.`);
@@ -628,16 +643,38 @@ function createPartition(key: string, persistent: boolean): string {
 function validateBrowserIdentityMetadata(metadata: ProviderMetadata): void {
     const identity = metadata.browserIdentity;
     if (!identity) return;
-    const hasIdentityOverride = identity.userAgent !== undefined || identity.requestHeaderOverrides !== undefined;
-    const hasValidUserAgent = identity.userAgent === undefined || isValidBrowserUserAgent(identity.userAgent);
-    const hasValidHeaders = identity.requestHeaderOverrides === undefined || isValidRequestHeaderOverrides(identity.requestHeaderOverrides);
-    const hasValidClientHints = identity.clientHints === undefined || isNonBlankString(identity.clientHints, 1_000);
-    const hasValidHosts = isOptionalBoundedStringArray(identity.requestHosts, 100, 253);
-    if (!hasIdentityOverride || !hasValidUserAgent || !hasValidHeaders || !hasValidClientHints || !hasValidHosts) {
-        throw new Error(`Provider ${metadata.id} has invalid browser identity metadata.`);
+    const hasIdentityOverride =
+        identity.userAgent !== undefined ||
+        identity.requestHeaderOverrides !== undefined;
+    const hasValidUserAgent =
+        identity.userAgent === undefined ||
+        isValidBrowserUserAgent(identity.userAgent);
+    const hasValidHeaders =
+        identity.requestHeaderOverrides === undefined ||
+        isValidRequestHeaderOverrides(identity.requestHeaderOverrides);
+    const hasValidClientHints =
+        identity.clientHints === undefined ||
+        isNonBlankString(identity.clientHints, 1_000);
+    const hasValidHosts = isOptionalBoundedStringArray(
+        identity.requestHosts,
+        100,
+        253,
+    );
+    if (
+        !hasIdentityOverride ||
+        !hasValidUserAgent ||
+        !hasValidHeaders ||
+        !hasValidClientHints ||
+        !hasValidHosts
+    ) {
+        throw new Error(
+            `Provider ${metadata.id} has invalid browser identity metadata.`,
+        );
     }
     if (!metadata.permissions?.includes('network-interception')) {
-        throw new Error(`Provider ${metadata.id} browserIdentity requires network-interception.`);
+        throw new Error(
+            `Provider ${metadata.id} browserIdentity requires network-interception.`,
+        );
     }
 }
 
@@ -645,14 +682,20 @@ function validateBrowserIdentityMetadata(metadata: ProviderMetadata): void {
 function validatePictureInPictureMetadata(metadata: ProviderMetadata): void {
     const pip = metadata.pictureInPicture;
     if (!pip) return;
-    const hasValidSwitches = (pip.enabled === undefined || typeof pip.enabled === 'boolean')
-        && (pip.suppressPageControls === undefined || typeof pip.suppressPageControls === 'boolean');
-    const hasValidPagePolicy = pip.pageRequestPolicy === undefined
-        || ['block', 'transient', 'allow'].includes(pip.pageRequestPolicy);
-    const hasValidSelectors = isOptionalBoundedStringArray(pip.pageControlSelectors, 100, 1_000)
-        && isOptionalBoundedStringArray(pip.contentOverlaySelectors, 100, 1_000);
+    const hasValidSwitches =
+        (pip.enabled === undefined || typeof pip.enabled === 'boolean') &&
+        (pip.suppressPageControls === undefined ||
+            typeof pip.suppressPageControls === 'boolean');
+    const hasValidPagePolicy =
+        pip.pageRequestPolicy === undefined ||
+        ['block', 'transient', 'allow'].includes(pip.pageRequestPolicy);
+    const hasValidSelectors =
+        isOptionalBoundedStringArray(pip.pageControlSelectors, 100, 1_000) &&
+        isOptionalBoundedStringArray(pip.contentOverlaySelectors, 100, 1_000);
     if (!hasValidSwitches || !hasValidPagePolicy || !hasValidSelectors) {
-        throw new Error(`Provider ${metadata.id} has invalid Picture in Picture metadata.`);
+        throw new Error(
+            `Provider ${metadata.id} has invalid Picture in Picture metadata.`,
+        );
     }
 }
 
@@ -660,17 +703,27 @@ function validatePictureInPictureMetadata(metadata: ProviderMetadata): void {
 function validateShortFormMetadata(metadata: ProviderMetadata): void {
     const shortForm = metadata.shortFormVideo;
     if (!shortForm) return;
-    const hasValidNavigation = (shortForm.previous === undefined || typeof shortForm.previous === 'boolean')
-        && (shortForm.next === undefined || typeof shortForm.next === 'boolean');
+    const hasValidNavigation =
+        (shortForm.previous === undefined ||
+            typeof shortForm.previous === 'boolean') &&
+        (shortForm.next === undefined || typeof shortForm.next === 'boolean');
     const autoAdvance = shortForm.autoAdvance;
-    const hasValidAutoAdvance = autoAdvance === undefined || (autoAdvance !== null
-        && typeof autoAdvance === 'object' && typeof autoAdvance.settingKey === 'string'
-        && typeof autoAdvance.defaultValue === 'boolean');
+    const hasValidAutoAdvance =
+        autoAdvance === undefined ||
+        (autoAdvance !== null &&
+            typeof autoAdvance === 'object' &&
+            typeof autoAdvance.settingKey === 'string' &&
+            typeof autoAdvance.defaultValue === 'boolean');
     const publisherBan = shortForm.publisherBan;
-    const hasValidPublisherBan = publisherBan === undefined || (publisherBan !== null
-        && typeof publisherBan === 'object' && typeof publisherBan.settingKey === 'string');
+    const hasValidPublisherBan =
+        publisherBan === undefined ||
+        (publisherBan !== null &&
+            typeof publisherBan === 'object' &&
+            typeof publisherBan.settingKey === 'string');
     if (!hasValidNavigation || !hasValidAutoAdvance || !hasValidPublisherBan) {
-        throw new Error(`Provider ${metadata.id} has invalid short-form metadata.`);
+        throw new Error(
+            `Provider ${metadata.id} has invalid short-form metadata.`,
+        );
     }
 }
 

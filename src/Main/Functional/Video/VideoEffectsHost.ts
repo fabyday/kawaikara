@@ -36,7 +36,7 @@ function serializeOptions(options: unknown): string {
                 !(
                     typeof value === 'string' ||
                     typeof value === 'boolean' ||
-                    (isFiniteNumber(value))
+                    isFiniteNumber(value)
                 ),
         )
     ) {
@@ -62,10 +62,14 @@ export function createVideoEffectsHost(
                     ? descriptor.factory
                     : descriptor.factory?.gzipBase64;
             const hasValidIdentity = isVideoEffectId(descriptor.id);
-            const hasFactoryPayload = typeof payload === 'string' && payload.length > 0
-                && payload.length <= 64 * 1024 * 1024;
-            const hasVideoResolver = typeof descriptor.resolveVideo === 'string'
-                && descriptor.resolveVideo.length > 0 && descriptor.resolveVideo.length <= 64 * 1024;
+            const hasFactoryPayload =
+                typeof payload === 'string' &&
+                payload.length > 0 &&
+                payload.length <= 64 * 1024 * 1024;
+            const hasVideoResolver =
+                typeof descriptor.resolveVideo === 'string' &&
+                descriptor.resolveVideo.length > 0 &&
+                descriptor.resolveVideo.length <= 64 * 1024;
             if (!hasValidIdentity || !hasFactoryPayload || !hasVideoResolver) {
                 throw new Error('Invalid video-effect descriptor.');
             }

@@ -70,8 +70,13 @@
     border-color: rgb(45 35 65 / 10%);
 }
 
-.log-metadata-close { min-width: 48px; min-height: 44px; }
-.log-metadata-close > span { font-size: 26px; }
+.log-metadata-close {
+    min-width: 48px;
+    min-height: 44px;
+}
+.log-metadata-close > span {
+    font-size: 26px;
+}
 
 .log-metadata-copy-notice {
     position: absolute;

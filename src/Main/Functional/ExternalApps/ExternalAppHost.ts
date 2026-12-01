@@ -25,8 +25,10 @@ export function createExternalAppHost(
         resource?.provider?.id,
     );
     /** Invalidates even actions with no required resource permissions after unload/revocation. */
-    const isActive = () => (!resource || resource.isActive()) &&
-        permissions.resourceEpoch(descriptor.id, resource?.provider?.id) === epoch;
+    const isActive = () =>
+        (!resource || resource.isActive()) &&
+        permissions.resourceEpoch(descriptor.id, resource?.provider?.id) ===
+            epoch;
     /** Checks the live registration generation, resource ownership and exact approved origin. */
     const allowed = (id: string) => {
         const declaration = descriptor.permissions.find(

@@ -14,7 +14,9 @@ declare global {
     /** Repository-local development rendezvous root; null and unused in Stable. */
     const __KAWAIKARA_EXTERNAL_APP_TEST_DIRECTORY__: string | null;
     /** Public project/community destinations resolved and validated during the build. */
-    const __KAWAIKARA_SOCIAL_LINKS__: Readonly<Record<ApplicationLinkId, string>>;
+    const __KAWAIKARA_SOCIAL_LINKS__: Readonly<
+        Record<ApplicationLinkId, string>
+    >;
     /** The immutable release/update channel selected by the packager. */
     const __KAWAIKARA_BUILD_CHANNEL__: ReleaseChannel;
     /** Whether this is an installable distribution rather than a local dev build. */

@@ -6,13 +6,13 @@
  * overload so TypeScript and JSON serialization keep the boundary explicit.
  */
 export function serializePageInjection(entryPoint: () => unknown): string {
-  return `(${entryPoint.toString()})();`;
+    return `(${entryPoint.toString()})();`;
 }
 
 /** Serializes the page injection with options. */
 export function serializePageInjectionWithOptions<T>(
-  entryPoint: (options: T) => unknown,
-  options: T,
+    entryPoint: (options: T) => unknown,
+    options: T,
 ): string {
-  return `(${entryPoint.toString()})(${JSON.stringify(options)});`;
+    return `(${entryPoint.toString()})(${JSON.stringify(options)});`;
 }

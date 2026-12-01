@@ -50,7 +50,8 @@ const VIDEO_FILE_EXTENSIONS = new Set([
 export interface VideoControllerHost {
     /** Reads internalVideoPictureInPicture from its owner. */
     readonly internalVideoPictureInPicture:
-        InternalVideoPictureInPictureState | undefined;
+        | InternalVideoPictureInPictureState
+        | undefined;
     /** Reads isPictureInPictureTransitionPending from its owner. */
     readonly isPictureInPictureTransitionPending: boolean;
     /** Reads appLocale from its owner. */

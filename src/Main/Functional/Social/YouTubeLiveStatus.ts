@@ -55,7 +55,9 @@ export async function fetchYouTubeLiveStatus(
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         if (!response.ok) {
-            throw new Error(`YouTube live page failed: ${String(response.status)}`);
+            throw new Error(
+                `YouTube live page failed: ${String(response.status)}`,
+            );
         }
         return {
             /** Whether the live page contains active-broadcast metadata. */
@@ -81,7 +83,9 @@ export async function fetchYouTubeLiveStatus(
 export function createYouTubeLiveStatusLookup(
     url: string,
 ): () => Promise<DeveloperYouTubeStatus> {
-    let cached: { value: DeveloperYouTubeStatus; expiresAt: number } | undefined;
+    let cached:
+        | { value: DeveloperYouTubeStatus; expiresAt: number }
+        | undefined;
     let pending: Promise<DeveloperYouTubeStatus> | undefined;
     return async () => {
         if (cached && cached.expiresAt > Date.now()) return cached.value;

@@ -1,5 +1,9 @@
 import type { ExternalAppSettingsState } from './ExternalApps';
-import type { AppWindowPreference, AppWindowLastPosition, AppWindowDisplay } from './AppWindow';
+import type {
+    AppWindowPreference,
+    AppWindowLastPosition,
+    AppWindowDisplay,
+} from './AppWindow';
 import type { ReleaseChannel } from './BuildConfig';
 import type { DirectoryNavigationDirection } from './VideoDirectoryHistory';
 import type {
@@ -76,7 +80,8 @@ export const IPC_CHANNELS = defineIpcChannels({
     /** Application settings and system operations. */
     application: {
         /** Manages the explicitly paired browser connection from trusted settings. */
-        webExtensionConnection: 'kawaikara:application:web-extension-connection',
+        webExtensionConnection:
+            'kawaikara:application:web-extension-connection',
         /** Trusted settings-only adapter registration operations. */
         externalApps: 'kawaikara:application:external-apps',
         /** Data-only public app distribution lookup and explicit installer actions. */
@@ -298,7 +303,12 @@ export type IpcChannel = LeafValues<typeof IPC_CHANNELS>;
 export type IpcChannels = typeof IPC_CHANNELS;
 
 /** Defines the overlay view type. */
-export type OverlayView = 'menu' | 'preference' | 'update' | 'external-app' | 'external-app-permission';
+export type OverlayView =
+    | 'menu'
+    | 'preference'
+    | 'update'
+    | 'external-app'
+    | 'external-app-permission';
 
 /** Defines the picture in picture status type. */
 export type PictureInPictureStatus =
@@ -938,8 +948,7 @@ export type VideoOpenRequest =
           readonly displayName: string;
           /** The path value. */
           readonly path: string;
-      }
-;
+      };
 
 /** Describes the video library location contract. */
 export interface VideoLibraryLocation {
@@ -1297,7 +1306,10 @@ export interface KawaikaraRendererApi {
     /** Trusted overlay access to the existing companion actions and permission checks. */
     readonly providerActions: {
         /** Retries an action using its Main-resolved Provider identity. */
-        request(url: string, providerId: string): Promise<import('@kawaikara/site-api').ExternalAppResult>;
+        request(
+            url: string,
+            providerId: string,
+        ): Promise<import('@kawaikara/site-api').ExternalAppResult>;
     };
     /** Moves one retained log viewer between native hosts. */
     logViewer: {
@@ -1321,77 +1333,118 @@ export interface KawaikaraRendererApi {
     application: {
         /** Copies an expiring setup code or revokes the current browser connection. */
         /** Reviews and revokes external app registrations; never returns resource values. */
-        externalApps(operation: 'status' | 'approve-choices' | 'approve' | 'deny' | 'revoke' | 'allow-always' | 'configure' | 'connect' | 'automatic' | 'launch', id?: string, grants?: readonly string[] | import('./ExternalApps').ExternalAppProviderGrant | import('./ExternalApps').ExternalAppPermissionChoices): Promise<ExternalAppSettingsState>;
+        externalApps(
+            operation:
+                | 'status'
+                | 'approve-choices'
+                | 'approve'
+                | 'deny'
+                | 'revoke'
+                | 'allow-always'
+                | 'configure'
+                | 'connect'
+                | 'automatic'
+                | 'launch',
+            id?: string,
+            grants?:
+                | readonly string[]
+                | import('./ExternalApps').ExternalAppProviderGrant
+                | import('./ExternalApps').ExternalAppPermissionChoices,
+        ): Promise<ExternalAppSettingsState>;
         /** Trusted browser pairing, consent and connection management. */
-        webExtensionConnection(operation: 'connect' | 'copy' | 'revoke' | 'status' | 'development-on' | 'development-off' | 'approve' | 'deny' | 'browsers' | 'connect-browser' | 'connect-custom' | 'connect-development' | 'connect-development-custom' | 'connect-development-browser' | 'revoke-client', requestId?: string): Promise<{
-          /** The browsers value. */
-          browsers?: {
-          /** The ID value. */
-          id: 'chrome' | 'firefox';
-          /** The name value. */
-          name: string}[];
-          /** The connections value. */
-          connections?: {
-          /** The ID value. */
-          id:string;
-          /** The client value. */
-          client:string;
-          /** The extension value. */
-          extension?: {
-          /** The version value. */
-          version:string;
-          /** Whether the development option is enabled. */
-          development:boolean;
-          /** The browser value. */
-          browser:string;
-          /** The connection mode value. */
-          connectionMode?: "development" | "production";
-          /** The name value. */
-          name?: string;
-          /** The icon value. */
-          icon?: string;
-          /** The browser version value. */
-          browserVersion?: string;
-          /** The OS value. */
-          os?: string;
-          /** The OS version value. */
-          osVersion?: string;
-          /** The cpu value. */
-          cpu?: string;}}[];
-          /** The approval value. */
-          approval?: {
-          /** The ID value. */
-          id: string;
-          /** The detail value. */
-          detail: string};
-          /** Whether the connected option is enabled. */
-          connected: boolean;
-          /** Whether the use development option is enabled. */
-          useDevelopment: boolean;
-          /** The client value. */
-          client: string;
-          /** The extension value. */
-          extension?: {
-          /** The version value. */
-          version: string;
-          /** Whether the development option is enabled. */
-          development: boolean;
-          /** The browser value. */
-          browser: string;
-          /** The connection mode value. */
-          connectionMode?: "development" | "production";
-          /** The name value. */
-          name?: string;
-          /** The icon value. */
-          icon?: string;
-          /** The browser version value. */
-          browserVersion?: string;
-          /** The OS value. */
-          os?: string;
-          /** The OS version value. */
-          osVersion?: string;
-          /** The cpu value. */
-          cpu?: string; } }>;
+        webExtensionConnection(
+            operation:
+                | 'connect'
+                | 'copy'
+                | 'revoke'
+                | 'status'
+                | 'development-on'
+                | 'development-off'
+                | 'approve'
+                | 'deny'
+                | 'browsers'
+                | 'connect-browser'
+                | 'connect-custom'
+                | 'connect-development'
+                | 'connect-development-custom'
+                | 'connect-development-browser'
+                | 'revoke-client',
+            requestId?: string,
+        ): Promise<{
+            /** The browsers value. */
+            browsers?: {
+                /** The ID value. */
+                id: 'chrome' | 'firefox';
+                /** The name value. */
+                name: string;
+            }[];
+            /** The connections value. */
+            connections?: {
+                /** The ID value. */
+                id: string;
+                /** The client value. */
+                client: string;
+                /** The extension value. */
+                extension?: {
+                    /** The version value. */
+                    version: string;
+                    /** Whether the development option is enabled. */
+                    development: boolean;
+                    /** The browser value. */
+                    browser: string;
+                    /** The connection mode value. */
+                    connectionMode?: 'development' | 'production';
+                    /** The name value. */
+                    name?: string;
+                    /** The icon value. */
+                    icon?: string;
+                    /** The browser version value. */
+                    browserVersion?: string;
+                    /** The OS value. */
+                    os?: string;
+                    /** The OS version value. */
+                    osVersion?: string;
+                    /** The cpu value. */
+                    cpu?: string;
+                };
+            }[];
+            /** The approval value. */
+            approval?: {
+                /** The ID value. */
+                id: string;
+                /** The detail value. */
+                detail: string;
+            };
+            /** Whether the connected option is enabled. */
+            connected: boolean;
+            /** Whether the use development option is enabled. */
+            useDevelopment: boolean;
+            /** The client value. */
+            client: string;
+            /** The extension value. */
+            extension?: {
+                /** The version value. */
+                version: string;
+                /** Whether the development option is enabled. */
+                development: boolean;
+                /** The browser value. */
+                browser: string;
+                /** The connection mode value. */
+                connectionMode?: 'development' | 'production';
+                /** The name value. */
+                name?: string;
+                /** The icon value. */
+                icon?: string;
+                /** The browser version value. */
+                browserVersion?: string;
+                /** The OS value. */
+                os?: string;
+                /** The OS version value. */
+                osVersion?: string;
+                /** The cpu value. */
+                cpu?: string;
+            };
+        }>;
         /** Main chooses a fixed OS settings URI for the installed channel. */
         openDefaultVideoAppSettings(locale: AppLocale): Promise<void>;
         /** Returns the info. */
@@ -1527,7 +1580,11 @@ export interface KawaikaraRendererApi {
         /** Receives Main-owned requests to show standalone app permission consent. */
         onShowExternalAppApproval(handler: () => void): () => void;
         /** Receives Main-owned external application setup requests. */
-        onShowExternalApp(handler: (request: import('./ExternalAppResources').ExternalAppSetupRequest) => void): () => void;
+        onShowExternalApp(
+            handler: (
+                request: import('./ExternalAppResources').ExternalAppSetupRequest,
+            ) => void,
+        ): () => void;
         /** Handles the request close. */
         onRequestClose(
             handler: (reason?: 'back' | 'toggle') => void,

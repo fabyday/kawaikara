@@ -1,6 +1,4 @@
-import {
-  type MpvVideoState
-} from 'electron-mpv-video/renderer';
+import { type MpvVideoState } from 'electron-mpv-video/renderer';
 
 /** Defines the shared default frame rate constant. */
 export const DEFAULT_FRAME_RATE = 30;
@@ -31,24 +29,24 @@ export const CHROMIUM_SOURCE_VALIDATION_TIMEOUT_MS = 20_000;
 
 /** Defines the shared initial player state constant. */
 export const INITIAL_PLAYER_STATE: MpvVideoState = {
-  /** The player ID value. */
-  playerId: '',
-  /** The status value. */
-  status: 'Idle',
-  /** The render mode value. */
-  renderMode: 'webgl',
-  /** The renderer name value. */
-  rendererName: '-',
-  /** The time value. */
-  time: 0,
-  /** The duration value. */
-  duration: 0,
-  /** The width value. */
-  width: 0,
-  /** The height value. */
-  height: 0,
-  /** The codec value. */
-  codec: '-',
-  /** The fps value. */
-  fps: 0,
+    /** The player ID value. */
+    playerId: '',
+    /** The status value. */
+    status: 'Idle',
+    /** The render mode value. */
+    renderMode: 'webgl',
+    /** The renderer name value. */
+    rendererName: '-',
+    /** The time value. */
+    time: 0,
+    /** The duration value. */
+    duration: 0,
+    /** The width value. */
+    width: 0,
+    /** The height value. */
+    height: 0,
+    /** The codec value. */
+    codec: '-',
+    /** The fps value. */
+    fps: 0,
 };

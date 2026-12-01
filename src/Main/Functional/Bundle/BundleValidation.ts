@@ -1,4 +1,7 @@
-import { isResourceIdentifier, hasWindowsDrivePrefix } from '../../../Common/TextValidation';
+import {
+    isResourceIdentifier,
+    hasWindowsDrivePrefix,
+} from '../../../Common/TextValidation';
 import type {
     ProviderLocaleResource,
     SiteLocaleDescriptor,
@@ -82,9 +85,7 @@ export function validateProviderLocaleResource(
                     Object.freeze(
                         Object.fromEntries(
                             messages.map(([key, text]) => {
-                                if (
-                                    !isResourceIdentifier(key)
-                                ) {
+                                if (!isResourceIdentifier(key)) {
                                     throw new Error(
                                         `Provider locale ${locale} has invalid message key ${key}.`,
                                     );

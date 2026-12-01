@@ -50,9 +50,7 @@ export function ExternalAppSetupPanel({
             onClick={(event) => {
                 if (event.target !== event.currentTarget) return;
                 const bounds = event.currentTarget.getBoundingClientRect();
-                if (
-                    isPointerOutsideBounds(event, bounds)
-                ) {
+                if (isPointerOutsideBounds(event, bounds)) {
                     event.preventDefault();
                     event.stopPropagation();
                     onClose?.();

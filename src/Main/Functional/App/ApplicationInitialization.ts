@@ -134,15 +134,28 @@ export async function initializeApplication(
         ipc.setWebExtensionManager(webExtension);
     ipc.initialize();
     const externalApps = managers.resolve(MANAGER_TOKENS.externalApps);
-    if (externalApps.developmentConnection && !__KAWAIKARA_UPDATE_TEST_PROFILE__) {
+    if (
+        externalApps.developmentConnection &&
+        !__KAWAIKARA_UPDATE_TEST_PROFILE__
+    ) {
         await externalApps.developmentConnection!.start({
             register: async (id) => {
-                const descriptor = externalApps.descriptors().find(item => item.id === id);
-                return !!descriptor && !!await externalApps.permissions.register(descriptor);
+                const descriptor = externalApps
+                    .descriptors()
+                    .find((item) => item.id === id);
+                return (
+                    !!descriptor &&
+                    !!(await externalApps.permissions.register(descriptor))
+                );
             },
             registered: async (id) => {
-                const descriptor = externalApps.descriptors().find(item => item.id === id);
-                return !!descriptor && !!await externalApps.permissions.get(descriptor);
+                const descriptor = externalApps
+                    .descriptors()
+                    .find((item) => item.id === id);
+                return (
+                    !!descriptor &&
+                    !!(await externalApps.permissions.get(descriptor))
+                );
             },
             revoke: (id) => externalApps.permissions.revoke(id),
         });

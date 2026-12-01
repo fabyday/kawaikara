@@ -90,4 +90,5 @@ export interface ExternalAppSettingsState {
 }
 
 /** Shared SDK callback capability; retained as a host-side type alias. */
-export type ExternalAppCallbackDescriptor = import('@kawaikara/site-api').ExternalAppCallback;
+export type ExternalAppCallbackDescriptor =
+    import('@kawaikara/site-api').ExternalAppCallback;

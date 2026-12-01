@@ -279,10 +279,7 @@ export function resolveGlobalMousePoint(input: Electron.MouseInputEvent): {
     /** The y value. */
     readonly y: number;
 } {
-    if (
-        isFiniteNumber(input.globalX) &&
-        isFiniteNumber(input.globalY)
-    ) {
+    if (isFiniteNumber(input.globalX) && isFiniteNumber(input.globalY)) {
         return {
             /** The x value. */
             x: input.globalX,
