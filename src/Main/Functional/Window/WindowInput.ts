@@ -1,11 +1,18 @@
-import { hasNativeKeyboardModifiers } from '../../../Common/KeyboardInput';
+import {
+    hasNativeKeyboardModifiers,
+    isPlainSpaceInput,
+} from '../../../Common/KeyboardInput';
 import type { OverlayView } from '../../../Common/IPC';
 import { ownEventConnections } from './EventConnections';
 import type { Input, WebContents } from 'electron';
 import { handleNativeEditingShortcut } from './WindowOperations';
 
 /** Window actions interpreted before configurable application shortcuts. */
-export type WindowInputAction = 'back' | 'toggle-menu' | 'toggle-playback';
+export type WindowInputAction =
+    | 'back'
+    | 'toggle-menu'
+    | 'toggle-playback'
+    | 'toggle-site-playback';
 /** Input ownership determines which built-in actions are available. */
 export type WindowInputSurface =
     | 'overlay'
@@ -23,6 +30,8 @@ export interface WindowInputState {
     editing: boolean;
     /** Whether a remote page control owns Tab traversal; absent on app-owned surfaces. */
     pageTabNavigation?: boolean;
+    /** Whether the active Provider claims Space for playback on the current URL. */
+    sitePlaybackShortcut?: boolean;
     /** Visible application overlay, if any. */
     overlay?: OverlayView;
     /** Whether Escape may dismiss the menu. */
@@ -49,6 +58,13 @@ export function resolveWindowInput(
         input.type === 'keyDown' && !input.isAutoRepeat && !input.isComposing;
     const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
+    const isSitePlaybackSurface =
+        state.surface === 'site' || state.surface === 'viewer';
+    if (isSitePlaybackSurface && state.sitePlaybackShortcut && !state.overlay) {
+        if (!state.editing && isPlainSpaceInput(input)) {
+            return down ? 'toggle-site-playback' : 'consume';
+        }
+    }
     if (state.surface === 'site' && state.pageTabNavigation) {
         if (isPageTabKey(input) || (down && plain && key === 'escape'))
             return 'renderer';
@@ -85,10 +101,7 @@ export function resolveWindowInput(
     ) {
         if (key === 'tab')
             return state.videoPictureInPicture ? 'consume' : 'toggle-menu';
-        if (
-            !state.editing &&
-            (input.code === 'Space' || key === ' ' || key === 'space')
-        )
+        if (!state.editing && isPlainSpaceInput(input))
             return 'toggle-playback';
     }
     return 'shortcut';
@@ -131,6 +144,7 @@ export function bindWindowInput(
             },
         );
         contents.on('before-input-event', (event, input) => {
+            if (event.defaultPrevented) return;
             const state = { ...bindings.getState() };
             if (!state.active) return;
             if (state.surface === 'site') {

@@ -61,6 +61,9 @@ export class ViewerInput {
     /** Resolves the active Provider's route policy on every key, including SPA navigation. */
     tabNavigationPolicyResolver?: (url: string) => 'controls' | 'menu';
 
+    /** Captures the current Provider's explicit Space action, independent of page button focus. */
+    spaceActionResolver?: (url: string) => (() => Promise<boolean>) | undefined;
+
     /** Editors always retain traversal; player buttons may yield to the App menu. */
     private resolvePageTabNavigation(
         contents: WebContents,
@@ -69,6 +72,18 @@ export class ViewerInput {
         if (this.tabNavigationPolicyResolver?.(contents.getURL()) === 'menu')
             return false;
         return this.tabNavigationStates.get(contents.id);
+    }
+
+    /** A host renderer may receive keys while an editor in its retained site view owns focus. */
+    private isEditingSurface(
+        contents: WebContents,
+        surface: WindowInputSurface,
+    ): boolean {
+        if (surface === 'devtools') return true;
+        if (this.editingWebContentsIds.has(contents.id)) return true;
+        if (surface !== 'viewer') return false;
+        const siteId = this.host.siteView?.webContents.id;
+        return siteId !== undefined && this.editingWebContentsIds.has(siteId);
     }
 
     /** Callback used to handle shortcut handler. */
@@ -145,32 +160,56 @@ export class ViewerInput {
             contents.on('did-start-navigation', onNavigation);
             contents.once('destroyed', clearNavigation);
         }
+        let spaceAction: (() => Promise<boolean>) | undefined;
         const disposeInput = bindWindowInput(contents, {
             /** Reads the current surface and editing state for each input event. */
-            getState: () => ({
-                surface,
-                active:
-                    this.host.areViewerRequestsAccepted() &&
-                    (surface !== 'site' ||
-                        this.host.siteView?.webContents === contents),
-                pageTabNavigation:
-                    surface === 'site'
-                        ? this.resolvePageTabNavigation(contents)
+            getState: () => {
+                const siteContents = this.host.siteView?.webContents;
+                const isSiteSurface =
+                    surface === 'site' || surface === 'viewer';
+                spaceAction = undefined;
+                if (isSiteSurface && this.spaceActionResolver) {
+                    if (siteContents && !siteContents.isDestroyed()) {
+                        spaceAction = this.spaceActionResolver(
+                            siteContents.getURL(),
+                        );
+                    }
+                }
+                return {
+                    surface,
+                    active:
+                        this.host.areViewerRequestsAccepted() &&
+                        (surface !== 'site' ||
+                            this.host.siteView?.webContents === contents),
+                    sitePlaybackShortcut: Boolean(spaceAction),
+                    pageTabNavigation:
+                        surface === 'site'
+                            ? this.resolvePageTabNavigation(contents)
+                            : undefined,
+                    editing: this.isEditingSurface(contents, surface),
+                    overlay: this.host.overlayVisible
+                        ? this.host.overlayView
                         : undefined,
-                editing:
-                    surface === 'devtools' ||
-                    this.editingWebContentsIds.has(contents.id),
-                overlay: this.host.overlayVisible
-                    ? this.host.overlayView
-                    : undefined,
-                closeMenuOnEscape: this.host.closeMenuOnEscape,
-                videoVisible: this.host.internalVideoVisible,
-                videoPictureInPicture: Boolean(
-                    this.host.internalVideoPictureInPicture,
-                ),
-            }),
+                    closeMenuOnEscape: this.host.closeMenuOnEscape,
+                    videoVisible: this.host.internalVideoVisible,
+                    videoPictureInPicture: Boolean(
+                        this.host.internalVideoPictureInPicture,
+                    ),
+                };
+            },
             /** Routes a semantic action to its presentation owner. */
-            dispatch: (action) => this.dispatchWindowInput(surface, action),
+            dispatch: (action) => {
+                if (action === 'toggle-site-playback') {
+                    void spaceAction?.().catch((error) =>
+                        this.logger.warn(
+                            'Provider playback action failed.',
+                            error,
+                        ),
+                    );
+                    return;
+                }
+                this.dispatchWindowInput(surface, action);
+            },
             /** Defers configurable shortcuts to the application shortcut resolver. */
             shortcut: (input, editing) =>
                 this.shortcutHandler?.(input, editing) ?? false,

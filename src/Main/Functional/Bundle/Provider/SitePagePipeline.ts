@@ -30,10 +30,14 @@ export function createSitePagePipeline(
         id: string,
         source: string,
         signal?: AbortSignal,
+        userGesture = false,
     ): Promise<T> => {
         try {
             signal?.throwIfAborted();
-            return (await getWebContents().executeJavaScript(source)) as T;
+            return (await getWebContents().executeJavaScript(
+                source,
+                userGesture === true,
+            )) as T;
         } catch (error) {
             logger.warn(`Site page operation failed: ${id}`, error);
             throw error;

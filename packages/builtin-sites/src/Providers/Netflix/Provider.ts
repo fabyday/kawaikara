@@ -1,5 +1,7 @@
+import { toggleNetflixPlayback } from './Inject/Playback';
 import {
   AbstractUrlProvider,
+  serializePageInjection,
   createExternalLoginFlow,
   isSiteLoginNavigation,
   provider,
@@ -100,6 +102,15 @@ export class NetflixProvider extends AbstractUrlProvider {
 
   /** Handles the action. */
   async onAction(action: string): Promise<boolean> {
+    if (action === 'netflix.toggle-playback') {
+      if (!this.context.page) return false;
+      return this.context.page.execute<boolean>(
+        'netflix.playback.toggle',
+        serializePageInjection(toggleNetflixPlayback),
+        undefined,
+        true,
+      );
+    }
     return this.loginFlow?.handleAction(action) ?? false;
   }
 
@@ -108,6 +119,11 @@ export class NetflixProvider extends AbstractUrlProvider {
     const login = isSiteLoginNavigation(url, ['netflix.com'], ['/login']);
     if (login) this.loginNavigationBlocked = true;
     return !login;
+  }
+
+  /** Space always means playback on watch routes, regardless of the last clicked control. */
+  getSpaceKeyAction(url: string): string | undefined {
+    return isNetflixWatchPage(url) ? 'netflix.toggle-playback' : undefined;
   }
 
   /** Player controls yield Tab to the App; login and browsing keep page traversal. */

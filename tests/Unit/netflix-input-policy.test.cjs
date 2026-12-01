@@ -12,6 +12,10 @@ test('Netflix assigns menu priority only to playback routes, preserving login an
         'https://netflix.com/watch/123?track=1',
     ]) {
         assert.equal(provider.getTabNavigationPolicy(url), 'menu');
+        assert.equal(
+            provider.getSpaceKeyAction(url),
+            'netflix.toggle-playback',
+        );
         assert.equal(provider.allowPictureInPicture(url), true);
     }
     for (const url of [
@@ -22,6 +26,7 @@ test('Netflix assigns menu priority only to playback routes, preserving login an
         'broken',
     ]) {
         assert.equal(provider.getTabNavigationPolicy(url), 'controls');
+        assert.equal(provider.getSpaceKeyAction(url), undefined);
         assert.equal(provider.allowPictureInPicture(url), false);
     }
 });

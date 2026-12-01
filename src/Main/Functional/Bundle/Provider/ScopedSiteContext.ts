@@ -118,9 +118,15 @@ export function createScopedSiteContext(
                           id: string,
                           script: string,
                           signal?: AbortSignal,
+                          userGesture?: boolean,
                       ): Promise<T> => {
                           requireActive();
-                          return page.execute<T>(id, script, signal);
+                          return page.execute<T>(
+                              id,
+                              script,
+                              signal,
+                              userGesture,
+                          );
                       },
                       /** Rejects new frame operations by a retired Provider. */
                       executeInAllFrames: async <T>(

@@ -1,4 +1,7 @@
-import { hasHttpScheme } from '../../Common/TextValidation';
+import {
+    hasHttpScheme,
+    isProviderActionIdentifier,
+} from '../../Common/TextValidation';
 import { listProviderExternalApps } from '../Functional/Bundle/Provider/ProviderCatalog';
 import type { ExternalAppCookie } from '../Functional/ExternalApps/ExternalAppAdapter';
 import type { ExternalAppManager } from './ExternalAppManager';
@@ -764,6 +767,25 @@ export class ProviderManager {
                 : 'controls';
         } catch {
             return 'controls';
+        }
+    }
+
+    /** Captures a Provider-owned playback action; retired Providers cannot execute queued commands. */
+    resolveSpaceKeyAction(url: string): (() => Promise<boolean>) | undefined {
+        const provider = this.currentProvider;
+        try {
+            const action = provider?.getSpaceKeyAction?.(url);
+            if (
+                typeof action !== 'string' ||
+                !isProviderActionIdentifier(action)
+            )
+                return undefined;
+            return async () => {
+                if (this.currentProvider !== provider) return false;
+                return provider!.onAction(action);
+            };
+        } catch {
+            return undefined;
         }
     }
 

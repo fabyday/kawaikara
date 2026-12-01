@@ -177,6 +177,8 @@ export interface SitePagePipeline {
         id: string,
         source: string,
         signal?: AbortSignal,
+        /** Preserve activation only for operations directly requested by a user, such as playback. */
+        userGesture?: boolean,
     ): Promise<T>;
     /** Executes the in all frames. */
     executeInAllFrames<T = unknown>(

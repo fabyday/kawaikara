@@ -526,6 +526,7 @@ function enterUnifiedPictureInPicture(
     const restoreButton = document.createElement('button');
     restoreButton.className = 'restore-button';
     restoreButton.type = 'button';
+    restoreButton.tabIndex = -1;
     restoreButton.title = options.labels.returnToApp;
     restoreButton.setAttribute('aria-label', options.labels.returnToApp);
     restoreButton.append(
@@ -534,6 +535,7 @@ function enterUnifiedPictureInPicture(
     const playbackButton = document.createElement('button');
     playbackButton.className = 'playback-button';
     playbackButton.type = 'button';
+    playbackButton.tabIndex = -1;
     /** Performs the active playback video operation. */
     const activePlaybackVideo = (): HTMLVideoElement =>
         pageWindow.__kawaikaraUnifiedPictureInPicture?.video ?? video;
@@ -581,6 +583,26 @@ function enterUnifiedPictureInPicture(
         event.stopImmediatePropagation();
         console.debug(options.playbackMessage);
     };
+    // Pointer controls must not turn the next Space into an implicit Return click.
+    restoreButton.addEventListener('mousedown', (event) =>
+        event.preventDefault(),
+    );
+    playbackButton.addEventListener('mousedown', (event) =>
+        event.preventDefault(),
+    );
+    /** Guards synthetic/button keyboard activation if native routing is unavailable. */
+    const handleControlSpace = (event: KeyboardEvent): void => {
+        const isSpace = event.code === 'Space' || event.key === ' ';
+        const modified =
+            event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+        if (!isSpace || modified || event.isComposing) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.type === 'keydown' && !event.repeat)
+            console.debug(options.playbackMessage);
+    };
+    overlay.addEventListener('keydown', handleControlSpace, true);
+    overlay.addEventListener('keyup', handleControlSpace, true);
     playbackButton.addEventListener('click', requestPlaybackToggle);
     video.addEventListener('play', renderPlaybackButton);
     video.addEventListener('pause', renderPlaybackButton);

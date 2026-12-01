@@ -1,4 +1,7 @@
-import { hasNativeKeyboardModifiers } from '../../../../Common/KeyboardInput';
+import {
+    hasNativeKeyboardModifiers,
+    isPlainSpaceInput,
+} from '../../../../Common/KeyboardInput';
 import type { UnifiedPictureInPictureState } from './PictureInPictureRuntime';
 import {
     isPointInside,
@@ -132,14 +135,7 @@ export function createPictureInPictureInputListener(
     togglePlayback?: () => void,
 ): (event: Electron.Event, input: Electron.Input) => void {
     return (event, input) => {
-        const isPlaybackKey =
-            input.code === 'Space' ||
-            [' ', 'space'].includes(input.key.toLowerCase());
-        if (
-            isPlaybackKey &&
-            !input.isComposing &&
-            !hasNativeKeyboardModifiers(input)
-        ) {
+        if (isPlainSpaceInput(input)) {
             // Consume key-up and repeats as well so the page cannot toggle a second time.
             event.preventDefault();
             if (input.type === 'keyDown' && !input.isAutoRepeat)

@@ -140,6 +140,9 @@ export class UnifiedPictureInPictureManager {
         );
     }
 
+    /** Shared Provider playback command used by Space and the PiP play button. */
+    spaceActionResolver?: (url: string) => (() => Promise<boolean>) | undefined;
+
     /** Connect the Provider method without expanding decorator metadata. */
     setSubtitleControllerFactory(
         factory: PictureInPictureSubtitleFactory | undefined,
@@ -357,7 +360,10 @@ export class UnifiedPictureInPictureManager {
             );
             this.attachWindowEvents(state);
             siteView.webContents.on('console-message', consoleListener);
-            siteView.webContents.on('before-input-event', inputListener);
+            siteView.webContents.prependListener(
+                'before-input-event',
+                inputListener,
+            );
             siteView.webContents.on('input-event', pointerInputListener);
             siteView.webContents.on(
                 'media-started-playing',
@@ -606,6 +612,15 @@ export class UnifiedPictureInPictureManager {
         state.lastControlAction = { action, at: now };
         if (action === 'restore') {
             void this.exit();
+            return;
+        }
+        const providerAction = this.spaceActionResolver?.(
+            state.siteView.webContents.getURL(),
+        );
+        if (providerAction) {
+            void providerAction().catch((error) =>
+                this.logger.warn('Provider PiP playback action failed.', error),
+            );
             return;
         }
         if (state.frame.isDestroyed()) return;

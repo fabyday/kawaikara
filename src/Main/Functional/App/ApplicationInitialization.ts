@@ -254,6 +254,10 @@ function connectSites(
 ): void {
     viewerRuntime.input.tabNavigationPolicyResolver = (url) =>
         sites.getTabNavigationPolicy(url);
+    viewerRuntime.input.spaceActionResolver = (url) =>
+        sites.resolveSpaceKeyAction(url);
+    viewerRuntime.pip.pictureInPicture.spaceActionResolver = (url) =>
+        sites.resolveSpaceKeyAction(url);
     viewerRuntime.site.setSiteHandlers({
         resolveNewWindowPolicy: (url) => sites.resolveNewWindowPolicy(url),
         handleAction: (action) => sites.handleAction(action),

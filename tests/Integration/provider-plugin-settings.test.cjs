@@ -1568,3 +1568,72 @@ test('Tab route policy follows the current Provider and safely defaults for olde
     };
     assert.equal(policy('https://example.test/watch/1'), 'controls');
 });
+
+test('Provider Space actions are opt-in and cannot execute after Provider retirement', async () => {
+    let calls = 0;
+    const provider = {
+        getSpaceKeyAction: () => 'netflix.toggle-playback',
+        onAction: async () => {
+            calls++;
+            return true;
+        },
+    };
+    const host = { currentProvider: {} };
+    const resolve = () =>
+        ProviderManager.prototype.resolveSpaceKeyAction.call(
+            host,
+            'https://www.netflix.com/watch/1',
+        );
+    assert.equal(resolve(), undefined);
+    host.currentProvider = provider;
+    const action = resolve();
+    assert.equal(await action(), true);
+    assert.equal(calls, 1);
+    host.currentProvider = {};
+    assert.equal(await action(), false);
+    assert.equal(calls, 1);
+    host.currentProvider = {
+        getSpaceKeyAction() {
+            throw new Error('old bundle');
+        },
+    };
+    assert.equal(resolve(), undefined);
+});
+
+test('Provider page actions preserve explicit user activation through scoped execution', async () => {
+    const { createSitePagePipeline } = loadSource(
+        'src/Main/Functional/Bundle/Provider/SitePagePipeline.ts',
+    );
+    const { createScopedSiteContext } = loadSource(
+        'src/Main/Functional/Bundle/Provider/ScopedSiteContext.ts',
+    );
+    const calls = [];
+    const page = createSitePagePipeline(
+        {
+            isDestroyed: () => false,
+            executeJavaScript: async (...args) => {
+                calls.push(args);
+                return true;
+            },
+        },
+        { warn: assert.fail },
+    );
+    const scoped = createScopedSiteContext({ page });
+    assert.equal(
+        await scoped.context.page.execute(
+            'playback',
+            'play()',
+            undefined,
+            true,
+        ),
+        true,
+    );
+    assert.deepEqual(calls[0], ['play()', true]);
+    await scoped.context.page.execute('inspect', 'read()');
+    assert.deepEqual(calls[1], ['read()', false]);
+    scoped.retire();
+    await assert.rejects(
+        scoped.context.page.execute('retired', 'play()', undefined, true),
+    );
+    assert.equal(calls.length, 2);
+});

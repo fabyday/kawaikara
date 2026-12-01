@@ -465,12 +465,20 @@ test('slow subtitle initialization cannot defer view transfer or first PiP prese
     };
     const pip = Object.assign(new EventEmitter(), {
         webContents: new EventEmitter(),
-        show() {}, focus() {}, isDestroyed: () => false,
-        isVisible: () => true, isFocused: () => false,
+        show() {},
+        focus() {},
+        isDestroyed: () => false,
+        isVisible: () => true,
+        isFocused: () => false,
     });
-    const view = { webContents: Object.assign(new EventEmitter(), {
-        focus() {}, isDestroyed: () => false,
-    }) };
+    const view = {
+        webContents: Object.assign(new EventEmitter(), {
+            focus() {},
+            isDestroyed: () => false,
+        }),
+    };
+    const normalInput = () => {};
+    view.webContents.on('before-input-event', normalInput);
     const manager = new Manager(
         () => viewer,
         () => view,
@@ -510,6 +518,10 @@ test('slow subtitle initialization cannot defer view transfer or first PiP prese
     const beforeSubtitles = [...calls];
     release();
     assert.equal((await entering).status, 'entered');
+    assert.equal(
+        view.webContents.listeners('before-input-event')[0],
+        manager.state.inputListener,
+    );
     for (const action of ['transfer', 'fit', 'hide-viewer', 'present']) {
         assert.ok(
             beforeSubtitles.indexOf(action) >= 0 &&
@@ -714,7 +726,8 @@ test('PiP exit waits for an in-flight iframe refresh before restoring the active
         manager[name] = () => {};
     manager.rememberCurrentPlacement = async () => {};
     manager.restoreSiteView = async () => {};
-    manager.restoreApplicationPresentationAfterPictureInPicture = async () => {};
+    manager.restoreApplicationPresentationAfterPictureInPicture =
+        async () => {};
     let finishRefresh;
     manager.videoRefresh = new Promise((resolve) => {
         finishRefresh = resolve;
@@ -738,4 +751,41 @@ test('PiP exit waits for an in-flight iframe refresh before restoring the active
         ['exited'],
     ]);
     assert.equal(manager.state, undefined);
+});
+
+test('PiP uses the Provider command only for playback, never for hover or a closing session', async () => {
+    let toggles = 0,
+        scripts = 0;
+    const manager = Object.create(UnifiedPictureInPictureManager.prototype);
+    const state = {
+        closing: false,
+        controlsVisible: false,
+        siteView: {
+            webContents: { getURL: () => 'https://www.netflix.com/watch/1' },
+        },
+        frame: {
+            isDestroyed: () => false,
+            executeJavaScript: async () => {
+                scripts++;
+            },
+        },
+    };
+    manager.state = state;
+    manager.spaceActionResolver = () => async () => {
+        toggles++;
+        return true;
+    };
+    manager.setControlsVisible(state, true);
+    assert.equal(toggles, 0);
+    assert.equal(scripts, 1);
+    manager.activateControl(state, 'playback');
+    assert.equal(toggles, 1);
+    assert.equal(
+        scripts,
+        1,
+        'Provider command replaces the generic PiP toggle',
+    );
+    state.closing = true;
+    manager.activateControl(state, 'playback');
+    assert.equal(toggles, 1);
 });

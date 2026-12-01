@@ -441,6 +441,18 @@ export abstract class AbstractProvider {
         return 'controls';
     }
 
+    /**
+     * Optional action dispatched by the App for plain Space on this URL, including PiP.
+     * Return undefined to keep page-native behavior outside PiP. The action is sent
+     * directly to this Provider's onAction. Composition and modifiers are excluded;
+     * text editors retain Space outside PiP.
+     * Keep this synchronous and side-effect free. Resolve the current player inside onAction,
+     * since PiP exit or SPA navigation may replace the media element.
+     */
+    getSpaceKeyAction(_url: string): string | undefined {
+        return undefined;
+    }
+
     /** Decide whether PiP may start for the current page URL. */
     allowPictureInPicture(_url: string): boolean {
         return true;

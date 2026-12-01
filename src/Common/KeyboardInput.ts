@@ -27,3 +27,21 @@ export function hasNativeKeyboardModifiers(
 ): boolean {
     return input.control || input.meta || input.alt || input.shift;
 }
+
+/** Recognizes unmodified Space across Electron key aliases, excluding composition. */
+export function isPlainSpaceInput(
+    input: NativeKeyboardModifiers & {
+        /** Logical key reported by Electron. */
+        readonly key: string;
+        /** Physical key code, when available. */
+        readonly code?: string;
+        /** Whether an input method owns this event. */
+        readonly isComposing?: boolean;
+    },
+): boolean {
+    if (input.isComposing || hasNativeKeyboardModifiers(input)) return false;
+    return (
+        input.code === 'Space' ||
+        [' ', 'space'].includes(input.key.toLowerCase())
+    );
+}

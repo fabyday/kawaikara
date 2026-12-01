@@ -166,6 +166,14 @@ async function main() {
         );
     });
     await manager.setSubtitleScale(2);
+    await execute(`(() => {
+        const attach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function(options) {
+            const shadow = attach.call(this, options);
+            if (this.dataset.kawaikaraUnifiedPipOverlay) window.pipTestShadow = shadow;
+            return shadow;
+        };
+    })()`);
     stage = 'entry factory';
     const entering = manager.enter();
     await started;
@@ -217,6 +225,28 @@ async function main() {
             updated,
         }),
     );
+    stage = 'focused Return button Space';
+    await execute(`pipTestShadow.querySelector('.restore-button').focus()`);
+    view.webContents.focus();
+    view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+    view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+    for (let i = 0; i < 100; i++) {
+        if (await execute('video.paused')) break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(await execute('video.paused'), true);
+    assert.equal(manager.isActive(), true, 'Space must not activate Return');
+    const prevented = await execute(`(() => {
+        const event = new KeyboardEvent('keydown', {key:' ', code:'Space', bubbles:true, composed:true, cancelable:true});
+        pipTestShadow.querySelector('.restore-button').dispatchEvent(event);
+        return event.defaultPrevented;
+    })()`);
+    assert.equal(
+        prevented,
+        true,
+        'DOM fallback must suppress Return activation',
+    );
+    assert.equal(manager.isActive(), true);
     stage = 'exit';
     await manager.exit();
     assert.equal(

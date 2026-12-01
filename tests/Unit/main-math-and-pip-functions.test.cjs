@@ -152,3 +152,93 @@ test('PiP Space is handled immediately once, suppressing native page repeats and
     assert.equal(toggles, 1);
     assert.equal(prevented, 3);
 });
+
+test('PiP consumes Space before the normal site shortcut can close PiP, then releases ownership', () => {
+    const { bindWindowInput } = load('Functional/Window/WindowInput.ts', {
+        electron: {},
+    });
+    const web = new EventEmitter();
+    let toggles = 0,
+        exits = 0;
+    const dispose = bindWindowInput(web, {
+        getState: () => ({
+            surface: 'site',
+            active: true,
+            editing: false,
+            closeMenuOnEscape: true,
+            videoVisible: false,
+            videoPictureInPicture: false,
+        }),
+        dispatch() {},
+        shortcut: () => {
+            exits++;
+            return true;
+        },
+    });
+    const pip = createPictureInPictureInputListener(
+        () => exits++,
+        () => toggles++,
+    );
+    web.prependListener('before-input-event', pip);
+    const send = (type) =>
+        web.emit(
+            'before-input-event',
+            {
+                defaultPrevented: false,
+                preventDefault() {
+                    this.defaultPrevented = true;
+                },
+            },
+            { type, key: ' ', code: 'Space' },
+        );
+    send('keyDown');
+    send('keyUp');
+    assert.equal(toggles, 1);
+    assert.equal(exits, 0);
+    web.off('before-input-event', pip);
+    send('keyDown');
+    assert.equal(exits, 1);
+    dispose();
+});
+
+test('Provider Space reserves repeats and keyup but leaves editing, modifiers and overlays alone', () => {
+    const { resolveWindowInput } = load('Functional/Window/WindowInput.ts', {
+        electron: {},
+    });
+    const state = {
+        surface: 'site',
+        active: true,
+        editing: false,
+        sitePlaybackShortcut: true,
+    };
+    const key = { type: 'keyDown', key: ' ', code: 'Space' };
+    assert.equal(resolveWindowInput(key, state), 'toggle-site-playback');
+    assert.equal(
+        resolveWindowInput({ ...key, isAutoRepeat: true }, state),
+        'consume',
+    );
+    assert.equal(
+        resolveWindowInput({ ...key, type: 'keyUp' }, state),
+        'consume',
+    );
+    assert.equal(
+        resolveWindowInput(key, { ...state, surface: 'viewer' }),
+        'toggle-site-playback',
+    );
+    assert.equal(
+        resolveWindowInput(key, { ...state, editing: true }),
+        'shortcut',
+    );
+    assert.equal(
+        resolveWindowInput({ ...key, control: true }, state),
+        'shortcut',
+    );
+    assert.equal(
+        resolveWindowInput({ ...key, isComposing: true }, state),
+        'shortcut',
+    );
+    assert.notEqual(
+        resolveWindowInput(key, { ...state, overlay: 'menu' }),
+        'toggle-site-playback',
+    );
+});
