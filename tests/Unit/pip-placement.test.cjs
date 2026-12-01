@@ -25,6 +25,8 @@ function load(file, extra = {}) {
         console,
         setTimeout,
         clearTimeout,
+        setImmediate,
+        clearImmediate,
         require: (id) =>
             id === 'electron'
                 ? {
@@ -187,6 +189,7 @@ function animationFixture() {
     const win = new EventEmitter();
     let bounds = { x: -1300, y: 0, width: 400, height: 225 };
     Object.assign(win, {
+        webContents: new EventEmitter(),
         isDestroyed: () => false,
         getBounds: () => ({ ...bounds }),
         getPosition: () => [bounds.x, bounds.y],

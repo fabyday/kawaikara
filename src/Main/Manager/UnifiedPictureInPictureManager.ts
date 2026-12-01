@@ -1,3 +1,4 @@
+import { bindPictureInPictureContentFocus } from '../Functional/Window/PictureInPicture/PictureInPictureFocus';
 import { bindPictureInPictureWindowEvents } from '../Functional/Window/PictureInPicture/PictureInPictureEvents';
 import { createPictureInPictureWindow } from '../Functional/Window/PictureInPicture/PictureInPictureWindow';
 import {
@@ -366,6 +367,16 @@ export class UnifiedPictureInPictureManager {
             // by a few pixels from the constructor bounds on macOS. Fill that final
             // content rect immediately instead of waiting for a user resize event.
             this.syncSiteViewBounds(state);
+            const disposeWindowEvents = state.disposeWindowEvents;
+            const disposeContentFocus = bindPictureInPictureContentFocus(
+                pipWindow,
+                siteView.webContents,
+                () => this.state === state && !state.closing,
+            );
+            state.disposeWindowEvents = () => {
+                disposeContentFocus();
+                disposeWindowEvents?.();
+            };
             viewerWindow.hide();
             presentPictureInPicture(pipWindow, siteView.webContents);
             await this.finishPageTransition(state.frame);

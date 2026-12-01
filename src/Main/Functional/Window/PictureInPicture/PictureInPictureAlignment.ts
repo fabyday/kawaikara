@@ -1,3 +1,4 @@
+import { bindPictureInPictureContentFocus } from './PictureInPictureFocus';
 import { lerp } from '../../../Math/Scalar';
 import {
     screen,
@@ -111,13 +112,22 @@ export class PictureInPictureAlignment {
     }
 }
 
-/** Local PiP uses explicit pointer release, avoiding macOS's continuous native moved event. */
+/**
+ * Binds local PiP input focus and pointer dragging for the retained video view.
+ * Uses explicit pointer release, avoiding macOS's continuous native moved event.
+ * The returned disposer releases focus repair, pointer listeners and alignment.
+ */
 export function attachVideoPictureInPictureDrag(
     window: BrowserWindow,
     contents: WebContents,
     enabled: () => boolean,
 ): () => void {
     const alignment = new PictureInPictureAlignment(window, enabled);
+    const disposeContentFocus = bindPictureInPictureContentFocus(
+        window,
+        contents,
+        () => true,
+    );
     let drag:
         | { cursorX: number; cursorY: number; windowX: number; windowY: number }
         | undefined;
@@ -171,6 +181,7 @@ export function attachVideoPictureInPictureDrag(
     window.on('will-resize', cancel);
     window.on('closed', cancel);
     return () => {
+        disposeContentFocus();
         cancel();
         if (!contents.isDestroyed()) contents.off('input-event', input);
         window.off('will-resize', cancel);

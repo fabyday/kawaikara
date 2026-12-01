@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { EventEmitter } = require('node:events');
 const path = require('node:path');
 const Module = require('node:module');
 const { buildSync } = require('esbuild');
@@ -462,8 +463,14 @@ test('slow subtitle initialization cannot defer view transfer or first PiP prese
             calls.push('hide-viewer');
         },
     };
-    const pip = { show() {}, focus() {} };
-    const view = { webContents: { on() {}, focus() {} } };
+    const pip = Object.assign(new EventEmitter(), {
+        webContents: new EventEmitter(),
+        show() {}, focus() {}, isDestroyed: () => false,
+        isVisible: () => true, isFocused: () => false,
+    });
+    const view = { webContents: Object.assign(new EventEmitter(), {
+        focus() {}, isDestroyed: () => false,
+    }) };
     const manager = new Manager(
         () => viewer,
         () => view,
@@ -512,6 +519,7 @@ test('slow subtitle initialization cannot defer view transfer or first PiP prese
         );
     }
     assert.equal(calls.at(-1), 'entered');
+    manager.state.disposeWindowEvents();
 });
 
 test('custom page execution is permission-gated without changing DOM-helper capability', () => {
