@@ -249,7 +249,10 @@ export interface SiteAddressDescriptor {
 export interface ProviderMetadata {
     /** External app identities this Provider may discover and invoke. */
     readonly externalApps?: readonly string[];
-    /** Public distribution manifests keyed by a declared external app ID; data only, never executable adapters. */
+    /**
+     * Public distribution manifests keyed by a declared external app ID; data only,
+     * never executable adapters.
+     */
     readonly externalAppManifests?: Readonly<Record<string, string>>;
     /** Manifest-owned browser descriptors, separate from in-app script injection. */
     readonly webExtension?: WebExtensionDescriptor;
@@ -378,7 +381,11 @@ export type ProviderSettingValue =
 /** Defines the provider settings type. */
 export type ProviderSettings = Readonly<Record<string, ProviderSettingValue>>;
 
-/** Implements the abstract site provider. */
+/**
+ * Owns one active site integration. Kawaikara supplies its context, applies
+ * initial settings, calls load(), and calls unload() when retiring the instance.
+ * Override policies rather than manipulating Electron windows.
+ */
 export abstract class AbstractProvider {
     /** The subscriptions value. */
     protected readonly subscriptions = new DisposableStore();
@@ -389,7 +396,11 @@ export abstract class AbstractProvider {
         protected readonly context: SiteContext,
     ) {}
 
-    /** Loads the operation. */
+    /**
+     * Start this Provider after initial settings have been applied. Implementations
+     * must await required setup and navigation so failures reach the host. The base
+     * AbstractProvider supplies no loading behavior.
+     */
     abstract load(): Promise<void>;
 
     /** Decide how a target=_blank/window.open navigation should be handled. */
@@ -479,12 +490,21 @@ export abstract class AbstractProvider {
         return undefined;
     }
 
-    /** Performs the unload operation. */
+    /**
+     * Release registrations owned by this Provider instance. The default disposes
+     * subscriptions; overrides must call super.unload(), preferably in finally so
+     * custom cleanup failures cannot skip it. Do not retain this context for the next
+     * activation.
+     */
     async unload(): Promise<void> {
         this.subscriptions.dispose();
     }
 
-    /** Performs the require page operation. */
+    /**
+     * Return the permission-filtered page pipeline. Throws when script-injection is
+     * unavailable; use context.page directly when page enhancement is optional. This
+     * does not create or load a document.
+     */
     protected requirePage(): NonNullable<SiteContext['page']> {
         if (!this.context.page) {
             throw new Error(
@@ -505,7 +525,13 @@ export abstract class AbstractUrlProvider extends AbstractProvider {
         super(context);
     }
 
-    /** Loads the operation. */
+    /**
+     * Await beforeLoad(), register page lifecycle callbacks, then navigate to url.
+     * With a page pipeline, afterLoad() also runs after successful navigation.
+     * ERR_ABORTED ends this call without that final callback; other navigation errors
+     * propagate. Event callbacks may already have run. Repeated calls on one instance
+     * would add listeners again; normal reuse belongs to a new activation.
+     */
     async load(): Promise<void> {
         await this.beforeLoad();
         const page = this.context.page;
@@ -526,10 +552,24 @@ export abstract class AbstractUrlProvider extends AbstractProvider {
         if (page) await this.afterLoad();
     }
 
-    /** Performs the before load operation. */
+    /**
+     * Prepare this instance before navigation starts. AbstractUrlProvider.load()
+     * awaits this hook before registering afterLoad listeners or calling
+     * viewer.loadURL(). Register disposable injections here; the destination DOM is
+     * not ready yet. A rejection prevents that navigation.
+     * @see AbstractUrlProvider.load
+     */
     protected async beforeLoad(): Promise<void> {}
 
-    /** Performs the after load operation. */
+    /**
+     * Reconcile the current document after a page lifecycle signal. With a page
+     * pipeline, load() registers this hook for both dom-ready and did-finish-load and
+     * invokes it again after loadURL resolves. It can run several times for one
+     * navigation; make changes idempotent and avoid accumulating listeners. It is not
+     * a signal for every SPA route change, nor proof that a player has appeared.
+     * Without script-injection, this base class does not invoke the hook.
+     * @see AbstractUrlProvider.load
+     */
     protected async afterLoad(): Promise<void> {}
 }
 
@@ -543,7 +583,11 @@ function isNavigationAborted(error: unknown): boolean {
     );
 }
 
-/** Defines the provider function Object() { [native code] } type. */
+/**
+ * Constructor accepted by the Provider loader, plus optional static integrations
+ * that can run without opening a viewer. Instance creation receives the host-owned
+ * SiteContext.
+ */
 export type ProviderConstructor = {
     /** Creates the viewer instance only when Kawaikara opens the Provider. */
     new (context: SiteContext): AbstractProvider;

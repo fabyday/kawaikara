@@ -74,9 +74,17 @@ export interface ExternalLoginOptions {
 
 /** Describes the site external browser contract. */
 export interface SiteExternalBrowser {
-    /** Performs the login operation. */
+    /**
+     * Open the temporary external-login browser and synchronize its completed cookies
+     * according to options. Resolves to completed or cancelled; setup, required-cookie
+     * and strict synchronization failures may reject. Cancellation is not proof of
+     * successful authentication.
+     */
     login(options: ExternalLoginOptions): Promise<ExternalLoginResult>;
-    /** Closes the operation. */
+    /**
+     * Ask the host to close the current temporary external-login browser and await its
+     * close operation. This is cleanup, not a way to report login success.
+     */
     close(): Promise<void>;
 }
 
@@ -104,13 +112,21 @@ export interface SiteCookieClearOptions extends SiteCookieQuery {
 export interface SiteCookieStore {
     /** Returns cookie names and domains only. Cookie values are never exposed. */
     list(options: SiteCookieQuery): Promise<readonly SiteCookieMetadata[]>;
-    /** Clears the operation. */
+    /**
+     * Remove cookies in the requested domain scope, optionally limited to names, and
+     * return the removal count. Omitted names includes all cookies in that scope. This
+     * does not clear localStorage or other site data.
+     */
     clear(options: SiteCookieClearOptions): Promise<number>;
 }
 
 /** Describes the site actions contract. */
 export interface SiteActions {
-    /** Creates the URL. */
+    /**
+     * Create a host-routed action URL for a stable action id. Navigating the page to
+     * it dispatches a registered Plugin action or Provider.onAction; this call only
+     * creates the URL and does not execute the action.
+     */
     createUrl(action: string): string;
 }
 
@@ -134,9 +150,17 @@ export interface SiteBrowser {
 
 /** Describes the site viewer contract. */
 export interface SiteViewer {
-    /** Loads the URL. */
+    /**
+     * Navigate the Provider viewer to a URL using the host navigation service.
+     * Requires navigation permission. Resolves after the host load operation; a
+     * rejected navigation must be handled by the caller. This does not guarantee that
+     * asynchronous site content or a player is ready.
+     */
     loadURL(url: string): Promise<void>;
-    /** Loads the internal view. */
+    /**
+     * Open an App-owned internal view by its registered id. Requires internal-view
+     * permission; this is not a filesystem path or an arbitrary remote URL.
+     */
     loadInternalView(viewId: string): Promise<void>;
 }
 
@@ -168,11 +192,26 @@ export interface SitePageInjection {
  * frame traversal, failure isolation, diagnostics, and teardown for Providers.
  */
 export interface SitePagePipeline {
-    /** Registers the operation. */
+    /**
+     * Register an injection under a unique id and attach the requested lifecycle
+     * hooks. Invalid ids, duplicate ids, empty/unknown phases and invalid frame scopes
+     * throw. Returns a disposable that removes hooks and starts the optional cleanup
+     * script. Lifecycle execution failures are logged rather than thrown from
+     * registration.
+     */
     register(injection: SitePageInjection): Disposable;
-    /** Performs the refresh operation. */
+    /**
+     * Rebuild and rerun a registered injection in the current document/frame scope. An
+     * unknown id rejects. Source creation or page execution failures are logged by the
+     * pipeline; successful promise resolution is not proof that a DOM change occurred.
+     */
     refresh(id: string): Promise<void>;
-    /** Executes the operation. */
+    /**
+     * Execute a JavaScript source string once in the current main document and return
+     * its result. Logs and rethrows execution failures, inactive-view errors and
+     * pre-execution cancellation. T is a compile-time expectation, not runtime
+     * validation. Cancellation does not interrupt code already running in the page.
+     */
     execute<T = unknown>(
         id: string,
         source: string,
@@ -180,13 +219,23 @@ export interface SitePagePipeline {
         /** Preserve activation only for operations directly requested by a user, such as playback. */
         userGesture?: boolean,
     ): Promise<T>;
-    /** Executes the in all frames. */
+    /**
+     * Execute sequentially in the currently live main frame and descendant frames.
+     * Returns only successful results; individual frame failures are skipped and
+     * summarized in diagnostics. Cancellation or loss of the active view rejects the
+     * operation. Results are not indexed by the original frame positions.
+     */
     executeInAllFrames<T = unknown>(
         id: string,
         source: string,
         signal?: AbortSignal,
     ): Promise<readonly T[]>;
-    /** Handles the operation. */
+    /**
+     * Subscribe to a page lifecycle signal and return an unsubscribe handle. Does not
+     * replay earlier events or observe every SPA route transition. The host does not
+     * await the callback before emitting later events; avoid assuming callbacks cannot
+     * overlap.
+     */
     on(phase: SitePagePhase, listener: () => void | Promise<void>): Disposable;
     /** Send one trusted keyboard press to the active page. */
     sendKeyPress(key: string): void;
@@ -196,13 +245,25 @@ export interface SitePagePipeline {
 
 /** Describes the site logger contract. */
 export interface SiteLogger {
-    /** Performs the debug operation. */
+    /**
+     * Record diagnostic details under this integration’s log scope at debug level.
+     * Keep arguments small and omit credentials, cookies and full injected source.
+     */
     debug(message: string, ...args: unknown[]): void;
-    /** Performs the info operation. */
+    /**
+     * Record a normal lifecycle or user-action milestone under this integration’s log
+     * scope. Do not log every animation frame or repeated polling iteration.
+     */
     info(message: string, ...args: unknown[]): void;
-    /** Performs the warn operation. */
+    /**
+     * Record a recoverable failure or degraded feature with useful operation context.
+     * Logging does not throw or retry the operation on the caller’s behalf.
+     */
     warn(message: string, ...args: unknown[]): void;
-    /** Performs the error operation. */
+    /**
+     * Record a failed operation under this integration’s log scope. This does not
+     * replace throwing or returning a failure when the caller needs that outcome.
+     */
     error(message: string, ...args: unknown[]): void;
 }
 
@@ -238,6 +299,10 @@ export interface SiteContext {
     readonly cookies?: SiteCookieStore;
     /** Optional in Site API v1 for source compatibility. */
     readonly locale?: SiteLocaleContext;
-    /** Opens the external. */
+    /**
+     * Ask the host to open a permitted URL in the system browser. This transfers
+     * navigation out of the embedded viewer; it does not share the Provider session or
+     * complete an external login flow.
+     */
     openExternal(url: string): Promise<void>;
 }

@@ -136,7 +136,11 @@ export interface PluginContext {
     };
 }
 
-/** Represents the abstract plugin. */
+/**
+ * Base class for an optional feature attached to an active Provider. Kawaikara
+ * constructs the Plugin with a scoped context, invokes activate(), and revokes its
+ * authority before cleanup on disable or Provider retirement.
+ */
 export abstract class AbstractPlugin {
     /** The subscriptions value. */
     protected readonly subscriptions = new DisposableStore();
@@ -147,7 +151,12 @@ export abstract class AbstractPlugin {
         protected readonly context: PluginContext,
     ) {}
 
-    /** Performs the activate operation. */
+    /**
+     * Install this feature for the current activation. Read initial settings with
+     * context.settings.get(); onChanged only observes later saves. Track registrations
+     * with context.lifetime.track or subscriptions. Returning a rejected promise marks
+     * activation as failed; do not leave untracked listeners or timers behind.
+     */
     abstract activate(): Promise<void> | void;
 
     /** Fail clearly when a Plugin requires a capability its Provider did not request. */
@@ -159,13 +168,21 @@ export abstract class AbstractPlugin {
         return this.context.page;
     }
 
-    /** Performs the deactivate operation. */
+    /**
+     * Dispose registrations stored in subscriptions. Kawaikara has already revoked
+     * Plugin authority when cleanup begins, so do not initiate new privileged work
+     * here. Overrides must preserve super.deactivate() and release their own
+     * resources.
+     */
     async deactivate(): Promise<void> {
         this.subscriptions.dispose();
     }
 }
 
-/** Defines the plugin function Object() { [native code] } type. */
+/**
+ * Constructor used by the Plugin loader for each activation; receives only that
+ * activation’s scoped PluginContext.
+ */
 export type PluginConstructor = new (context: PluginContext) => AbstractPlugin;
 
 /** Filesystem metadata owned by one Plugin directory. */
@@ -321,7 +338,11 @@ export interface BundleDefinition {
     readonly plugins: readonly PluginDefinition[];
 }
 
-/** Performs the define plugin operation. */
+/**
+ * Create a frozen Plugin definition for programmatic Bundle composition. Copies
+ * the manifest and providerIds array; does not construct or activate the Plugin or
+ * perform full manifest validation.
+ */
 export function definePlugin(definition: PluginDefinition): PluginDefinition {
     return Object.freeze({
         ...definition,
@@ -336,7 +357,11 @@ export function definePlugin(definition: PluginDefinition): PluginDefinition {
     });
 }
 
-/** Performs the define provider operation. */
+/**
+ * Compose a Provider constructor, manifest, locale resources and child Plugins
+ * into a frozen definition. Copies owned arrays and locale dictionaries; does not
+ * open the viewer or validate an installable archive.
+ */
 export function defineProvider(definition: {
     /** The manifest value. */
     readonly manifest: ProviderManifest;
@@ -377,7 +402,12 @@ export function defineProvider(definition: {
     });
 }
 
-/** Performs the define bundle operation. */
+/**
+ * Create the programmatic Bundle definition with kind set to bundle and omitted
+ * Plugins defaulted to an empty array. Rejects an empty Provider list. Copies and
+ * freezes owned collections; archive installation still performs full manifest and
+ * permission validation.
+ */
 export function defineBundle(
     definition: Omit<BundleDefinition, 'kind' | 'plugins'> & {
         /** The plugins value. */
@@ -408,7 +438,12 @@ export function defineBundle(
     });
 }
 
-/** Determines whether the bundle definition condition applies. */
+/**
+ * Shallow discriminator for programmatic Bundle definitions. Checks kind, a
+ * nonempty providers array and a plugins array only. It does not validate nested
+ * manifests, permissions, versions or executable entries; never use it as an
+ * installation security check.
+ */
 export function isBundleDefinition(value: unknown): value is BundleDefinition {
     if (!value || typeof value !== 'object') return false;
     const candidate = value as Partial<BundleDefinition>;

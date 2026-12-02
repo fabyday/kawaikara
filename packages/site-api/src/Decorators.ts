@@ -10,7 +10,11 @@ const PROVIDER_METADATA = Symbol.for('@kawaikara/site-api/provider-metadata');
 /** Defines the shared plugin metadata constant. */
 const PLUGIN_METADATA = Symbol.for('@kawaikara/site-api/plugin-metadata');
 
-/** Performs the provider operation. */
+/**
+ * Mark a Provider constructor with a frozen copy of runtime metadata. Returns the
+ * same constructor; it does not instantiate the Provider or grant manifest
+ * permissions. The metadata property is non-writable and non-configurable.
+ */
 export function provider(metadata: ProviderDecoratorMetadata = {}) {
     return <T extends ProviderConstructor>(target: T): T => {
         Object.defineProperty(target, PROVIDER_METADATA, {
@@ -24,7 +28,11 @@ export function provider(metadata: ProviderDecoratorMetadata = {}) {
     };
 }
 
-/** Returns the provider metadata. */
+/**
+ * Read the constructor metadata installed by @provider, or undefined when no
+ * marker is found. Returns the stored object, not a mutable copy or
+ * manifest-merged definition.
+ */
 export function getProviderMetadata(
     target: ProviderConstructor,
 ): ProviderDecoratorMetadata | undefined {
@@ -33,7 +41,11 @@ export function getProviderMetadata(
     ];
 }
 
-/** Performs the plugin operation. */
+/**
+ * Mark a Plugin constructor with immutable metadata and copied providerIds/panels
+ * arrays. Throws for a blank Plugin id. Returns the same constructor without
+ * activating it; the id must match the owning Plugin manifest.
+ */
 export function plugin(metadata: PluginMetadata) {
     return <T extends PluginConstructor>(target: T): T => {
         if (!metadata.id.trim()) {
@@ -59,7 +71,10 @@ export function plugin(metadata: PluginMetadata) {
     };
 }
 
-/** Returns the plugin metadata. */
+/**
+ * Read the constructor metadata installed by @plugin, or undefined when no marker
+ * is found. This lookup does not validate the manifest or activate the Plugin.
+ */
 export function getPluginMetadata(
     target: PluginConstructor,
 ): PluginMetadata | undefined {

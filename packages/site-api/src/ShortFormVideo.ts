@@ -68,7 +68,11 @@ export type ShortFormVideoAction =
 /** Defines the short form video command type. */
 export type ShortFormVideoCommand = 'previous' | 'next' | 'announce' | 'ban';
 
-/** Resolves the short form video command. */
+/**
+ * Map one of the four standard short-video action ids to previous, next, announce
+ * or ban. Unknown action ids return undefined so other action handlers can
+ * continue.
+ */
 export function resolveShortFormVideoCommand(
     action: string,
 ): ShortFormVideoCommand | undefined {
@@ -80,7 +84,11 @@ export function resolveShortFormVideoCommand(
     return undefined;
 }
 
-/** Reads the short form video auto advance. */
+/**
+ * Read the standard auto-advance setting when it is boolean; otherwise return
+ * defaultValue, which defaults to true. Does not persist a preference or change
+ * playback.
+ */
 export function readShortFormVideoAutoAdvance(
     settings: ProviderSettings,
     defaultValue = true,
@@ -89,7 +97,11 @@ export function readShortFormVideoAutoAdvance(
     return typeof value === 'boolean' ? value : defaultValue;
 }
 
-/** Reads the short form video banned publishers. */
+/**
+ * Return the standard blocked-publisher setting when it is an array; otherwise
+ * return an empty array. This does not validate individual array items or copy a
+ * stored array.
+ */
 export function readShortFormVideoBannedPublishers(
     settings: ProviderSettings,
 ): readonly ProviderSettingListItem[] {
@@ -99,7 +111,12 @@ export function readShortFormVideoBannedPublishers(
         : [];
 }
 
-/** Normalizes the short form video publisher. */
+/**
+ * Convert untrusted publisher data to a new normalized record. Requires a nonempty
+ * trimmed string id; missing labels fall back to that id. Trims an optional handle
+ * and keeps imageUrl only with an HTTPS prefix. Invalid roots return undefined;
+ * image URLs are not fetched or fully validated.
+ */
 export function normalizeShortFormVideoPublisher(
     value: unknown,
 ): ShortFormVideoPublisher | undefined {

@@ -13,6 +13,8 @@
 3. [Plugin과 재생 제어](3.PluginsAndPlayback.md): 선택 기능, action, TAB, Space와 PiP.
 4. [테스트와 배포](4.TestingAndRelease.md): 디버깅, 검증, 배포와 웹 문서 게시.
 
+5. [Provider와 페이지 생명주기](5.Lifecycle.md): 호출 순서, 반복 실행, 실패와 자원 정리.
+
 ## 어떤 단위로 만들까?
 
 | 단위     | 개발자가 구현하는 것                 | Kawaikara가 제공하는 것                |

@@ -18,9 +18,18 @@ export interface SiteExternalLoginFlowOptions {
 
 /** Describes the site external login flow contract. */
 export interface SiteExternalLoginFlow extends Disposable {
-    /** Handles the action. */
+    /**
+     * Return false for unrelated action ids. For the configured login action, start
+     * external login and refresh its page bridge afterward; a repeated action while
+     * login is pending is treated as handled without opening another browser. Login
+     * failures propagate and always clear the pending flag.
+     */
     handleAction(action: string): Promise<boolean>;
-    /** Performs the refresh operation. */
+    /**
+     * Reapply the registered login-button bridge to the current document. The flow
+     * must still be registered; do not call after disposal. Uses the page pipeline’s
+     * refresh error semantics.
+     */
     refresh(): Promise<void>;
 }
 

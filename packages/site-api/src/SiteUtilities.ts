@@ -12,7 +12,11 @@ const WEB_AUTHENTICATION_HOSTS = [
     'login.live.com',
 ] as const;
 
-/** Performs the web popup policy operation. */
+/**
+ * Preserve popup/opener login flows: empty URLs, about:blank and HTTP(S) URLs
+ * return popup; other schemes return deny. This checks a scheme prefix, not a
+ * trusted-host allowlist.
+ */
 export function webPopupPolicy(url: string): NewWindowPolicy {
     // Legacy Google gapi.auth2 (still used by Watcha in August 2026) creates a
     // named window with window.open('', ...) and navigates it only after the
@@ -38,7 +42,11 @@ export function webAuthenticationPolicy(
         : fallback;
 }
 
-/** Performs the matches site URL host operation. */
+/**
+ * Match an HTTP(S) URL host against a case-insensitive allowlist, including
+ * subdomains at a dot boundary. Returns false when no HTTP(S) host prefix is
+ * found. This helper is not full URL validation or a private-network policy.
+ */
 export function matchesSiteUrlHost(
     value: string,
     hosts: readonly string[],
@@ -51,7 +59,12 @@ export function matchesSiteUrlHost(
     });
 }
 
-/** Determines whether the site login navigation condition applies. */
+/**
+ * Recognize login navigation by HTTP(S) host and pathname. Hosts include
+ * subdomains and ignore a leading www.; each path matches exactly or followed by a
+ * slash. Invalid URLs and non-web schemes return false; query strings do not
+ * affect matching.
+ */
 export function isSiteLoginNavigation(
     value: string,
     hosts: readonly string[],
@@ -80,7 +93,11 @@ export function isSiteLoginNavigation(
     );
 }
 
-/** Sets the request header. */
+/**
+ * Mutate the supplied header dictionary, reusing the first existing
+ * case-insensitive name when present. Does not send a request or validate header
+ * values; callers own the dictionary and destination policy.
+ */
 export function setRequestHeader(
     headers: Record<string, string>,
     name: string,
@@ -92,7 +109,11 @@ export function setRequestHeader(
     headers[existingName ?? name] = value;
 }
 
-/** Creates the chromium user agent. */
+/**
+ * Remove whitespace-prefixed Electron/version and kawaikara/version tokens from a
+ * user-agent string, then trim it. Other tokens remain unchanged; this does not
+ * invent a Chrome version or alter request headers by itself.
+ */
 export function createChromiumUserAgent(userAgent: string): string {
     return userAgent.replace(/\s(?:Electron|kawaikara)\/[^\s]+/gi, '').trim();
 }
@@ -109,7 +130,11 @@ export function createChromiumClientHints(
     return `"Google Chrome";v="${major}", "Chromium";v="${major}", "Not_A Brand";v="24"`;
 }
 
-/** Resolves the locale variant. */
+/**
+ * Select the ko or ja variant from the locale’s case-insensitive language subtag,
+ * accepting hyphen and underscore separators. Missing variants and all other
+ * languages use default. Values are returned by reference, not copied.
+ */
 export function resolveLocaleVariant<T>(
     locale: string | undefined,
     variants: {
@@ -127,12 +152,20 @@ export function resolveLocaleVariant<T>(
     return variants.default;
 }
 
-/** Serialize a self-contained page-world entry point. */
+/**
+ * Turn a self-contained function into a JavaScript invocation string for
+ * page.execute or page.register. Does not execute it. Closures and imports are not
+ * captured; all DOM dependencies must be available in the page world.
+ */
 export function serializePageInjection(entryPoint: () => unknown): string {
     return `(${entryPoint.toString()})();`;
 }
 
-/** Serialize a self-contained page-world entry point and JSON-safe options. */
+/**
+ * Serialize a function invocation with options encoded by JSON.stringify. Does not
+ * execute it or capture its closure. Options must be JSON-safe: cycles and bigint
+ * throw, and unsupported object values follow JSON serialization rules.
+ */
 export function serializePageInjectionWithOptions<T>(
     entryPoint: (options: T) => unknown,
     options: T,

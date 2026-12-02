@@ -13,6 +13,8 @@ Build an installable `.kawai` Bundle using the public `@kawaikara/site-api` cont
 3. [Plugins and playback](3.PluginsAndPlayback.md): optional features, actions, TAB, Space and PiP.
 4. [Testing and release](4.TestingAndRelease.md): debugging, validation, distribution and documentation publishing.
 
+5. [Provider and page lifecycle](5.Lifecycle.md): call order, repeated hooks, failures and retirement.
+
 ## Choose the right extension unit
 
 | Unit     | You own                                                         | Kawaikara provides                                 |
