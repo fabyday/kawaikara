@@ -1,4 +1,8 @@
-import { getPluginMetadata, type PluginDefinition } from '@kawaikara/site-api';
+import {
+    getPluginMetadata,
+    type PluginDefinition,
+    type SitePermission,
+} from '@kawaikara/site-api';
 import {
     validatePanelDescriptors,
     type RegisteredRuntimePlugin,
@@ -9,6 +13,7 @@ import {
  *
  * @param bundleId - Owning Bundle identifier, used for ownership and diagnostics.
  * @param definition - Loaded Plugin constructor and its manifest.
+ * @param permissions - Permission ceiling granted to the Plugin-owning Bundle.
  * @param scopedProviderId - Physical owner for a Provider-local Plugin; omit for Bundle-level Plugins.
  * @returns A registration record retaining the constructor and effective metadata.
  * @throws When decorator metadata is missing, identifiers or API versions disagree,
@@ -19,6 +24,7 @@ import {
 export function createPluginRegistration(
     bundleId: string,
     definition: PluginDefinition,
+    permissions: readonly SitePermission[],
     scopedProviderId?: string,
 ): RegisteredRuntimePlugin {
     const { manifest, plugin: constructor } = definition;
@@ -77,6 +83,7 @@ export function createPluginRegistration(
     );
     return {
         bundleId,
+        permissions: Object.freeze([...permissions]),
         constructor,
         metadata: effectiveMetadata,
         scopedProviderId,

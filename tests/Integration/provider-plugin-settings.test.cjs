@@ -140,6 +140,15 @@ function runtimeFixture(
 function registration(id, activate, extras = {}, deactivate) {
     return {
         bundleId: 'fixture',
+        permissions: [
+            'navigation',
+            'internal-view',
+            'script-injection',
+            'network-interception',
+            'cookies',
+            'external-browser',
+            'plugin-view',
+        ],
         metadata: {
             id,
             activation: {

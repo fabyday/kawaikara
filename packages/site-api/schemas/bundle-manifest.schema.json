@@ -10,8 +10,7 @@
     "name",
     "version",
     "apiVersion",
-    "permissions",
-    "providers"
+    "permissions"
   ],
   "properties": {
     "$schema": { "type": "string" },
@@ -22,12 +21,7 @@
     "version": { "$ref": "definitions.schema.json#/definitions/semver" },
     "apiVersion": { "const": 1 },
     "permissions": { "$ref": "definitions.schema.json#/definitions/permissions" },
-    "providers": {
-      "allOf": [
-        { "$ref": "definitions.schema.json#/definitions/safeRelativePaths" },
-        { "minItems": 1 }
-      ]
-    },
+    "providers": { "$ref": "definitions.schema.json#/definitions/safeRelativePaths" },
     "plugins": { "$ref": "definitions.schema.json#/definitions/safeRelativePaths" },
     "update": {
       "oneOf": [
@@ -90,5 +84,9 @@
       }
     }
   },
-  "not": { "required": ["update", "updateUrl"] }
+  "not": { "required": ["update", "updateUrl"] },
+  "anyOf": [
+    { "required": ["providers"], "properties": { "providers": { "minItems": 1 } } },
+    { "required": ["plugins"], "properties": { "plugins": { "minItems": 1 } } }
+  ]
 }

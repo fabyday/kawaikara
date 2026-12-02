@@ -150,12 +150,9 @@
   "@deprecated Use update: { type: 'archive', url } instead.": "@deprecated 대신 update: { type: 'archive', url }을 사용하세요.",
   "Provider directories relative to the Bundle root.": "Bundle 루트를 기준으로 한 Provider 디렉터리 목록입니다.",
   "Bundle-level Plugin directories relative to the Bundle root.": "Bundle 루트를 기준으로 한 최상위 Plugin 디렉터리 목록입니다.",
-  "The only installable extension unit. A Bundle must contain one or more Providers. Bundle-level Plugins may be global or filtered with providerIds.": "설치 가능한 확장의 단위입니다. Bundle에는 Provider가 하나 이상 있어야 합니다. 루트 Plugin은 모든 Provider 또는 providerIds로 지정한 Provider에 적용합니다.",
   "@deprecated Use update instead.": "@deprecated 대신 update를 사용하세요.",
   "Create a frozen Plugin definition for programmatic Bundle composition. Copies the manifest and providerIds array; does not construct or activate the Plugin or perform full manifest validation.": "코드로 Bundle을 구성할 때 사용할 동결된 Plugin 정의를 만듭니다. manifest와 providerIds 배열을 복사합니다. Plugin을 생성·활성화하거나 manifest 전체를 검증하지는 않습니다.",
   "Compose a Provider constructor, manifest, locale resources and child Plugins into a frozen definition. Copies owned arrays and locale dictionaries; does not open the viewer or validate an installable archive.": "Provider 생성자, manifest, 번역 문구, 자식 Plugin을 동결된 정의로 묶습니다. 소유 배열과 번역 사전을 복사합니다. Viewer를 열거나 설치 파일을 검증하지 않습니다.",
-  "Create the programmatic Bundle definition with kind set to bundle and omitted Plugins defaulted to an empty array. Rejects an empty Provider list. Copies and freezes owned collections; archive installation still performs full manifest and permission validation.": "kind를 bundle로 설정하고 생략한 plugins를 빈 배열로 채운 Bundle 정의를 만듭니다. Provider가 없으면 오류입니다. 소유 컬렉션을 복사·동결하지만 설치 시 manifest와 권한에 대한 전체 검증은 별도로 수행됩니다.",
-  "Shallow discriminator for programmatic Bundle definitions. Checks kind, a nonempty providers array and a plugins array only. It does not validate nested manifests, permissions, versions or executable entries; never use it as an installation security check.": "코드로 구성한 Bundle을 얕게 판별합니다. kind, 비어 있지 않은 providers 배열, plugins 배열만 확인합니다. 내부 manifest·권한·버전·진입 파일은 검증하지 않으므로 설치 보안 검사에 사용하면 안 됩니다.",
   "Returns the locale map consumed by Provider presentation descriptors.": "지정한 key의 비어 있지 않은 번역들을 모아 Provider 표시 descriptor용 동결 객체를 반환합니다. 어느 언어에도 문구가 없으면 오류입니다.",
   "Resolves one message for page injection and other runtime behavior.": "주입 코드 등에서 사용할 문구 하나를 선택합니다. 요청 locale, 같은 기본 언어, defaultLocale, 첫 등록 언어 순으로 비어 있지 않은 문구를 찾습니다. 모두 없으면 오류입니다.",
   "Defines a typed Provider locale resource loaded from locale.json.": "locale.json에서 읽은 사전을 타입이 있는 text/resolve 서비스로 감쌉니다. 언어가 하나도 없으면 오류입니다. key의 유효성은 타입으로 제한하며 실제 문구 누락은 조회할 때 검사합니다.",
@@ -579,5 +576,10 @@
   "Whether the isolation option is enabled.": "Provider의 브라우저 Session 격리·공유 정책을 지정합니다.",
   "Whether the next option is enabled.": "다음 숏폼 영상 이동 기능을 제공하는지 선언합니다.",
   "Whether the prerelease option is enabled.": "GitHub 사전 릴리스 여부입니다. stable 업데이트는 사전 릴리스를 제외합니다.",
-  "Whether the previous option is enabled.": "이전 숏폼 영상 이동 기능을 제공하는지 선언합니다."
+  "Whether the previous option is enabled.": "이전 숏폼 영상 이동 기능을 제공하는지 선언합니다.",
+  "The installable extension unit. Contains Providers, root Plugins, or both; at least one is required. Root Plugins can extend Providers from other Bundles through providerIds, or apply to all Providers when no targets are declared.": "설치 가능한 확장의 단위입니다. Provider, 루트 Plugin 또는 둘 다 포함할 수 있으며 하나 이상은 필요합니다. 루트 Plugin은 providerIds로 다른 Bundle의 Provider를 지정하거나 대상 목록을 생략해 모든 Provider에 적용합니다.",
+  "Create the programmatic Bundle definition with kind set to bundle and omitted Plugins defaulted to an empty array. Rejects a Bundle with neither Providers nor Plugins. Copies and freezes owned collections; archive installation still performs full manifest and permission validation.": "kind를 bundle로 설정하고 생략한 plugins를 빈 배열로 채운 Bundle 정의를 만듭니다. Provider와 Plugin이 모두 없으면 오류입니다. 소유 컬렉션을 복사·동결하지만 설치 시 manifest와 권한에 대한 전체 검증은 별도로 수행됩니다.",
+  "Shallow discriminator for programmatic Bundle definitions. Checks kind and providers/plugins arrays with at least one entry between them. Does not validate nested manifests, permissions, versions or executable entries; never use it as an installation security check.": "코드로 구성한 Bundle을 얕게 판별합니다. kind와 providers/plugins 배열을 확인하며 두 배열 중 하나에는 항목이 있어야 합니다. 내부 manifest·권한·버전·진입 파일은 검증하지 않으므로 설치 보안 검사에 사용하면 안 됩니다.",
+  "Page operations require script-injection in both the Plugin-owning Bundle and target Provider. Authority is revoked independently when this Plugin stops.": "소유 Bundle과 대상 Provider 양쪽의 script-injection 권한이 필요한 페이지 작업 API입니다. Plugin이 종료되면 권한을 독립적으로 회수합니다.",
+  "Requires network-interception in both the Plugin-owning Bundle and target Provider.": "소유 Bundle과 대상 Provider 양쪽에 network-interception 권한이 필요합니다."
 }

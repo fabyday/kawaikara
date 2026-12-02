@@ -117,9 +117,11 @@ export interface PluginMetadata {
 export interface PluginContext {
     /** App services, excluding Electron and application managers. */
     readonly app: PluginAppAPI;
-    /** Permission-checked and independently revocable page operations. */
+    /**
+     * Page operations require script-injection in both the Plugin-owning Bundle and target Provider. Authority is revoked independently when this Plugin stops.
+     */
     readonly page?: PluginPageAPI;
-    /** Requires the Provider's network-interception permission. */
+    /** Requires network-interception in both the Plugin-owning Bundle and target Provider. */
     readonly network?: PluginNetworkAPI;
     /** App-owned action routing. */
     readonly actions: PluginActionsAPI;
@@ -296,7 +298,7 @@ export interface BundleManifest {
     /** The permissions value. */
     readonly permissions?: readonly SitePermission[];
     /** Provider directories relative to the Bundle root. */
-    readonly providers: readonly [string, ...string[]];
+    readonly providers: readonly string[];
     /** Bundle-level Plugin directories relative to the Bundle root. */
     readonly plugins?: readonly string[];
     /** The locale value. */
@@ -306,8 +308,9 @@ export interface BundleManifest {
 }
 
 /**
- * The only installable extension unit. A Bundle must contain one or more
- * Providers. Bundle-level Plugins may be global or filtered with providerIds.
+ * The installable extension unit. Contains Providers, root Plugins, or both;
+ * at least one is required. Root Plugins can extend Providers from other Bundles
+ * through providerIds, or apply to all Providers when no targets are declared.
  */
 export interface BundleDefinition {
     /** The kind value. */
@@ -333,7 +336,7 @@ export interface BundleDefinition {
     /** The browser profiles value. */
     readonly browserProfiles?: readonly BundleBrowserProfileDescriptor[];
     /** The providers value. */
-    readonly providers: readonly [ProviderDefinition, ...ProviderDefinition[]];
+    readonly providers: readonly ProviderDefinition[];
     /** The plugins value. */
     readonly plugins: readonly PluginDefinition[];
 }
@@ -404,9 +407,9 @@ export function defineProvider(definition: {
 
 /**
  * Create the programmatic Bundle definition with kind set to bundle and omitted
- * Plugins defaulted to an empty array. Rejects an empty Provider list. Copies and
- * freezes owned collections; archive installation still performs full manifest and
- * permission validation.
+ * Plugins defaulted to an empty array. Rejects a Bundle with neither Providers nor
+ * Plugins. Copies and freezes owned collections; archive installation still
+ * performs full manifest and permission validation.
  */
 export function defineBundle(
     definition: Omit<BundleDefinition, 'kind' | 'plugins'> & {
@@ -414,8 +417,10 @@ export function defineBundle(
         readonly plugins?: readonly PluginDefinition[];
     },
 ): BundleDefinition {
-    if (definition.providers.length === 0) {
-        throw new Error('A Bundle must contain at least one Provider.');
+    if (definition.providers.length === 0 && !definition.plugins?.length) {
+        throw new Error(
+            'A Bundle must contain at least one Provider or Plugin.',
+        );
     }
     return Object.freeze({
         ...definition,
@@ -430,27 +435,23 @@ export function defineBundle(
         /** The browser profiles value. */
         browserProfiles: Object.freeze([...(definition.browserProfiles ?? [])]),
         /** The providers value. */
-        providers: Object.freeze([
-            ...definition.providers,
-        ]) as unknown as BundleDefinition['providers'],
+        providers: Object.freeze([...definition.providers]),
         /** The plugins value. */
         plugins: Object.freeze([...(definition.plugins ?? [])]),
     });
 }
 
 /**
- * Shallow discriminator for programmatic Bundle definitions. Checks kind, a
- * nonempty providers array and a plugins array only. It does not validate nested
- * manifests, permissions, versions or executable entries; never use it as an
+ * Shallow discriminator for programmatic Bundle definitions. Checks kind and
+ * providers/plugins arrays with at least one entry between them. Does not validate
+ * nested manifests, permissions, versions or executable entries; never use it as an
  * installation security check.
  */
 export function isBundleDefinition(value: unknown): value is BundleDefinition {
     if (!value || typeof value !== 'object') return false;
-    const candidate = value as Partial<BundleDefinition>;
-    return (
-        candidate.kind === 'bundle' &&
-        Array.isArray(candidate.providers) &&
-        candidate.providers.length > 0 &&
-        Array.isArray(candidate.plugins)
-    );
+    if (!('kind' in value) || value.kind !== 'bundle') return false;
+    if (!('providers' in value) || !Array.isArray(value.providers))
+        return false;
+    if (!('plugins' in value) || !Array.isArray(value.plugins)) return false;
+    return value.providers.length > 0 || value.plugins.length > 0;
 }

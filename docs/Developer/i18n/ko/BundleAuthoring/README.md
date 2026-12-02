@@ -6,13 +6,30 @@
 
 [English](../../../BundleAuthoring/README.md)
 
+## 만들려는 기능에 맞는 시작점
+
+```mermaid
+flowchart TB
+    A["무엇을 만들까요?"] --> B["새 사이트·메뉴 항목"]
+    A --> C["기존 사이트에 선택 기능"]
+    B --> D["Provider를 포함하는 Bundle"]
+    C --> E["Plugin만 포함하는 Bundle"]
+    D --> F["공개 Site API로 연동"]
+    E --> F
+```
+
+| 목표                               | 따라 할 예제                                      |
+| ---------------------------------- | ------------------------------------------------- |
+| 새 사이트 열기                     | [첫 Bundle 만들기](1.FirstBundle.md)              |
+| 다른 Bundle의 Provider에 기능 추가 | [Plugin만 포함하는 Bundle](6.PluginOnlyBundle.md) |
+| 언제 등록·실행·정리하는지 이해하기 | [생명주기 다이어그램](5.Lifecycle.md)             |
+
 ## 읽는 순서
 
 1. [첫 Bundle 만들기](1.FirstBundle.md): 템플릿, API 패키지 선택, manifest, 빌드와 로컬 실행.
 2. [페이지 스크립트와 설정](2.PageAndSettings.md): 실행 환경, 주입, 설정과 자원 정리.
 3. [Plugin과 재생 제어](3.PluginsAndPlayback.md): 선택 기능, action, TAB, Space와 PiP.
 4. [테스트와 배포](4.TestingAndRelease.md): 디버깅, 검증, 배포와 웹 문서 게시.
-
 5. [Provider와 페이지 생명주기](5.Lifecycle.md): 호출 순서, 반복 실행, 실패와 자원 정리.
 
 ## 어떤 단위로 만들까?
@@ -23,7 +40,7 @@
 | Provider | 사이트 주소, 페이지 동작과 재생 정책 | Viewer, 설정 UI, 프로필, 메뉴와 PiP 창 |
 | Plugin   | Provider에 붙는 선택적 기능          | 활성화, 설정, action과 자원 해제       |
 
-Bundle에는 Provider가 최소 하나 필요합니다. Plugin은 Provider 아래 또는 Bundle 루트에 둘 수 있습니다. 루트 Plugin은 대상 Provider ID를 지정할 수 있습니다. Electron을 임의로 확장하는 구조가 아니므로 앱 내부 모듈, 비공개 IPC, Electron 창 직접 조작 대신 공개 API를 사용하세요.
+Bundle에는 Provider 또는 루트 Plugin이 하나 이상 필요합니다. Plugin만 넣은 Bundle도 다른 Bundle의 Provider에 기능을 추가할 수 있습니다. Plugin은 Provider 아래 또는 Bundle 루트에 두며 루트 Plugin은 대상 Provider ID를 지정할 수 있습니다. Electron을 임의로 확장하는 구조가 아니므로 앱 내부 모듈, 비공개 IPC, Electron 창 직접 조작 대신 공개 API를 사용하세요.
 
 ## 작업별 API 찾기
 

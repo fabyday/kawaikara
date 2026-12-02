@@ -133,26 +133,30 @@ export class PluginRuntime {
         settings: ProviderSettings,
     ): PluginScope {
         const metadata = registration.metadata;
+        const provider = {
+            ...this.provider,
+            permissions: this.provider.permissions?.filter((permission) =>
+                registration.permissions.includes(permission),
+            ),
+        };
         return new PluginScope(
             {
                 ...this.source,
-                page: this.provider.permissions?.includes('script-injection')
+                page: provider.permissions?.includes('script-injection')
                     ? this.source.page
                     : undefined,
-                browser: this.provider.permissions?.includes(
-                    'network-interception',
-                )
+                browser: provider.permissions?.includes('network-interception')
                     ? this.source.browser
                     : undefined,
-                cookies: this.provider.permissions?.includes('cookies')
+                cookies: provider.permissions?.includes('cookies')
                     ? this.source.cookies
                     : undefined,
             },
-            this.provider,
+            provider,
             metadata,
             settings,
             this.registry,
-            this.provider.permissions?.includes('network-interception')
+            provider.permissions?.includes('network-interception')
                 ? {
                       onBeforeRequest: (handler, priority = 0) => {
                           if (!Number.isFinite(priority))

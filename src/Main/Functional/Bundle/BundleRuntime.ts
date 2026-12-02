@@ -120,7 +120,7 @@ export interface InspectedBundle {
     /** The manifest value. */
     readonly manifest: BundleManifest;
     /** The providers value. */
-    readonly providers: readonly [InspectedProvider, ...InspectedProvider[]];
+    readonly providers: readonly InspectedProvider[];
     /** The plugins value. */
     readonly plugins: readonly InspectedPlugin[];
     /** The permissions value. */
@@ -293,7 +293,7 @@ export async function inspectBundle(
     return {
         rootPath,
         manifest,
-        providers: providers as [InspectedProvider, ...InspectedProvider[]],
+        providers,
         plugins,
         permissions,
     };
@@ -322,10 +322,7 @@ export async function inspectPlugin(
 export function loadBundleDefinition(
     inspected: InspectedBundle,
 ): BundleDefinition {
-    const providers = inspected.providers.map(loadProviderDefinition) as [
-        ProviderDefinition,
-        ...ProviderDefinition[],
-    ];
+    const providers = inspected.providers.map(loadProviderDefinition);
     return defineBundle({
         id: inspected.manifest.id,
         name: inspected.manifest.name,
@@ -485,12 +482,13 @@ export function loadConstructor<
 export function validateBundleManifest(value: unknown): BundleManifest {
     const candidate = requireObject(value, 'Bundle manifest');
     validateManifestHeader(candidate, 'Bundle');
-    const providers = validatePathArray(
-        candidate.providers,
-        'providers',
-        false,
-    );
+    const providers = validatePathArray(candidate.providers, 'providers', true);
     const plugins = validatePathArray(candidate.plugins, 'plugins', true);
+    if (providers.length === 0 && plugins.length === 0) {
+        throw new Error(
+            'A Bundle must contain at least one Provider or Plugin.',
+        );
+    }
     const locale = validateLocale(candidate.locale);
     const browserProfiles = validateBrowserProfiles(candidate.browserProfiles);
     if (candidate.update !== undefined && candidate.updateUrl !== undefined) {
@@ -513,7 +511,7 @@ export function validateBundleManifest(value: unknown): BundleManifest {
         updateUrl: validateUpdateUrl(candidate.updateUrl, 'Bundle updateUrl'),
         apiVersion: KAWAIKARA_SITE_API_VERSION,
         permissions: validatePermissions(candidate.permissions, true),
-        providers: providers as [string, ...string[]],
+        providers,
         plugins,
         locale,
         browserProfiles,

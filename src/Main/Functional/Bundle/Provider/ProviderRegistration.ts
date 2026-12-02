@@ -61,9 +61,9 @@ export function prepareBundleRegistration(
         throw new Error('A Bundle must have a non-empty id.');
     if (registry.bundles.has(bundle.id))
         throw new Error(`Bundle ${bundle.id} is already registered.`);
-    if (bundle.providers.length === 0) {
+    if (bundle.providers.length === 0 && bundle.plugins.length === 0) {
         throw new Error(
-            `Bundle ${bundle.id} must contain at least one Provider.`,
+            `Bundle ${bundle.id} must contain at least one Provider or Plugin.`,
         );
     }
     const browserProfiles = createBundleBrowserProfiles(bundle);
@@ -81,13 +81,14 @@ export function prepareBundleRegistration(
     );
     const stagedPlugins = [
         ...bundle.plugins.map((definition) =>
-            createPluginRegistration(bundle.id, definition),
+            createPluginRegistration(bundle.id, definition, bundle.permissions),
         ),
         ...bundle.providers.flatMap((definition) =>
             definition.plugins.map((pluginDefinition) =>
                 createPluginRegistration(
                     bundle.id,
                     pluginDefinition,
+                    bundle.permissions,
                     definition.manifest.id,
                 ),
             ),

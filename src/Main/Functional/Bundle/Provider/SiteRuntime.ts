@@ -13,6 +13,7 @@ import {
     type ProviderLocalizedText,
     type ProviderMetadata,
     type SiteContext,
+    type SitePermission,
 } from '@kawaikara/site-api';
 import type { BrowserProfileInfo } from '../../../../Common/IPC';
 
@@ -40,6 +41,8 @@ export interface RegisteredBundle {
 
 /** Describes the registered runtime plugin contract. */
 export interface RegisteredRuntimePlugin {
+    /** Permission ceiling of the Bundle that owns this Plugin. */
+    readonly permissions: readonly SitePermission[];
     /** The bundle ID value. */
     readonly bundleId: string;
     /** The function Object() { [native code] } value. */

@@ -63,6 +63,7 @@ const definition = builtinBundle.providers
 const metadata = getPluginMetadata(definition.plugin);
 const registration = {
     bundleId: 'kawaikara',
+    permissions: builtinBundle.permissions,
     metadata,
     constructor: definition.plugin,
 };

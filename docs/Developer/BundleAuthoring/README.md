@@ -6,13 +6,30 @@ Build an installable `.kawai` Bundle using the public `@kawaikara/site-api` cont
 
 [한국어](../i18n/ko/BundleAuthoring/README.md)
 
+## Choose your starting point
+
+```mermaid
+flowchart TB
+    A["What are you building?"] --> B["New site / menu destination"]
+    A --> C["Optional feature for an existing site"]
+    B --> D["Bundle with a Provider"]
+    C --> E["Plugin-only Bundle"]
+    D --> F["Integrate through the public Site API"]
+    E --> F
+```
+
+| Goal                                           | Follow this example                         |
+| ---------------------------------------------- | ------------------------------------------- |
+| Open a new site                                | [Your first Bundle](1.FirstBundle.md)       |
+| Extend another Bundle's Provider               | [Plugin-only Bundle](6.PluginOnlyBundle.md) |
+| Understand registration, execution and cleanup | [Lifecycle diagrams](5.Lifecycle.md)        |
+
 ## Learning path
 
 1. [Your first Bundle](1.FirstBundle.md): template, matching API package, manifests, build and local activation.
 2. [Page scripts and settings](2.PageAndSettings.md): execution boundaries, injection, settings and cleanup.
 3. [Plugins and playback](3.PluginsAndPlayback.md): optional features, actions, TAB, Space and PiP.
 4. [Testing and release](4.TestingAndRelease.md): debugging, validation, distribution and documentation publishing.
-
 5. [Provider and page lifecycle](5.Lifecycle.md): call order, repeated hooks, failures and retirement.
 
 ## Choose the right extension unit
@@ -23,7 +40,7 @@ Build an installable `.kawai` Bundle using the public `@kawaikara/site-api` cont
 | Provider | A site's entry URL, page behavior and playback policy           | Viewer, settings UI, profiles, menu and PiP window |
 | Plugin   | An optional feature attached to a Provider                      | Activation, scoped settings, actions and disposal  |
 
-A Bundle needs at least one Provider. A Plugin can live under its Provider or at the Bundle root; a root Plugin can target Provider IDs. These are not arbitrary Electron extensions. Use the public API, not application internals, private IPC channels or direct Electron window manipulation.
+A Bundle needs at least one Provider or root Plugin. A Plugin-only Bundle can extend Providers installed by other Bundles. A Plugin can live under its Provider or at the Bundle root; a root Plugin can target Provider IDs. These are not arbitrary Electron extensions. Use the public API, not application internals, private IPC channels or direct Electron window manipulation.
 
 ## Find an API by task
 
