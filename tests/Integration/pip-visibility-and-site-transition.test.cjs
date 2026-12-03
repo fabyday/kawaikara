@@ -256,8 +256,11 @@ test('next Provider loads while captured outgoing Plugin/Provider/login cleanup 
         [
             {
                 metadata: { id: 'fixture.held' },
+                permissions: [],
                 constructor: class {
-                    activate() {}
+                    activate() {
+                        events.push('old:plugin-active');
+                    }
                     async deactivate() {
                         events.push('old:plugin-start');
                         await plugin.promise;
@@ -268,6 +271,7 @@ test('next Provider loads while captured outgoing Plugin/Provider/login cleanup 
         ],
         {},
     );
+    assert.ok(events.includes('old:plugin-active'));
     await manager.load('next');
     assert.ok(events.includes('next:navigate'));
     assert.ok(!events.includes('old:plugin-done'));
@@ -737,6 +741,27 @@ test('site presentation never revives a stale, detached, failed or internal Vide
     manager.revealActiveSiteView(contents, 'dom-ready');
     assert.equal(view.getVisible(), true);
     assert.equal(focus(), 0, 'never steals focus from an open app menu');
+});
+test('a literal macOS UA replaces the viewer UA and disposal restores its original value', () => {
+    const { manager, contents } = transitionManager();
+    const initial =
+        'Mozilla/5.0 (X11; Linux x86_64) Chrome/144.0.0.0 Electron/40.0.0';
+    const fixed =
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/125.0.0.0';
+    let current = initial;
+    contents.getUserAgent = () => current;
+    contents.setUserAgent = (value) => {
+        current = value;
+    };
+
+    const registration = manager.useSiteBrowserIdentity(contents, {
+        userAgent: fixed,
+    });
+    assert.equal(current, fixed);
+    assert.equal(manager.siteBrowserIdentity.userAgent, fixed);
+    registration.dispose();
+    assert.equal(current, initial);
+    assert.equal(manager.siteBrowserIdentity, undefined);
 });
 test('retired request policies cannot affect old views/profiles, but OAuth popup initial navigation remains covered', () => {
     const { manager, contents } = transitionManager(),
