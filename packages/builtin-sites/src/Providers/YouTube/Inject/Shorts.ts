@@ -280,10 +280,57 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
       container.scrollTop = slot.offsetTop;
     }
   };
+  /** YouTube's Shorts carousel state that Kawaikara relies on. */
+  interface ShortsCarousel {
+    /** Makes the next container scroll re-measure items and keep `index`. */
+    shouldUpdateItemHeight?: boolean;
+    /** Re-measures the cached item height from the current layout. */
+    updateItemHeight?: () => void;
+  }
+  let lastViewport = `${window.innerWidth}x${window.innerHeight}`;
+  let itemHeightFallback = 0;
+  /** Returns YouTube's Shorts carousel when it exposes the re-measure flag. */
+  const findShortsCarousel = (): (Element & ShortsCarousel) | undefined => {
+    const carousel = document.querySelector('ytd-shorts') as (Element & ShortsCarousel) | null;
+    return carousel && 'shouldUpdateItemHeight' in carousel ? carousel : undefined;
+  };
+  /**
+   * Resolves a pending re-measure request without a scroll. YouTube consumes
+   * the request on the next container scroll by snapping back to its current
+   * index, which would cancel a navigation that scrolls the carousel.
+   */
+  const settlePendingItemHeight = (carousel = findShortsCarousel()): void => {
+    if (!carousel?.shouldUpdateItemHeight) return;
+    carousel.updateItemHeight?.();
+    carousel.shouldUpdateItemHeight = false;
+  };
   listen(window, 'resize', () => {
     lastResizeAt = performance.now();
-    if (transition && anchorIsCurrent(transition)) alignTransitionAnchor(transition);
-  });
+    // Chromium also dispatches resize events whose viewport is unchanged (for
+    // example while a Short loads). Those must not request a re-measure.
+    const viewport = `${window.innerWidth}x${window.innerHeight}`;
+    const resized = viewport !== lastViewport;
+    lastViewport = viewport;
+    if (transition) {
+      if (anchorIsCurrent(transition)) alignTransitionAnchor(transition);
+      return;
+    }
+    // On an ordinary resize (maximize, restore, tiling) the browser keeps the
+    // snapped slot in view and fires a container scroll. YouTube's scroll
+    // handler then divides the new scrollTop by the item height cached for the
+    // old viewport and loads a different Short. Requesting a re-measure makes
+    // that same scroll recompute the height and keep the current index.
+    if (!resized || !isShortsPage()) return;
+    const carousel = findShortsCarousel();
+    if (!carousel) return;
+    carousel.shouldUpdateItemHeight = true;
+    // A resize that leaves scrollTop unchanged (e.g. on the first Short) fires
+    // no container scroll. An unconsumed request would make YouTube snap the
+    // next navigation back to the current index, so re-measure directly and
+    // drop it instead.
+    window.clearTimeout(itemHeightFallback);
+    itemHeightFallback = later(() => settlePendingItemHeight(carousel), 300);
+  }, true);
 
   /** Resolves the image URL. */
   const resolveImageUrl = (
@@ -564,6 +611,9 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
       }
       pageGlobal.__kawaikaraUnifiedPictureInPicture
         ?.releaseLayoutForNavigation?.();
+      // YouTube also raises the re-measure flag itself when the Shorts page is
+      // created and waits for a scroll that never comes on the first Short.
+      settlePendingItemHeight();
       button.click();
       button.blur();
       // YouTube normally animates #shorts-container for roughly half a
