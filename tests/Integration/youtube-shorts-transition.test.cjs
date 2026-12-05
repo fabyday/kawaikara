@@ -101,6 +101,94 @@ test('entry/exit resize keeps the current Shorts slot instead of its obsolete pi
         assert.equal(s.moves, 0);
     }
 });
+test('an ordinary window resize (maximize/restore) keeps the current Short', async (t) => {
+    const p = await fixture(t);
+    // Emulate YouTube's ytd-shorts carousel: the container scroll handler maps
+    // scrollTop to an index with a cached item height, and only re-measures
+    // (keeping its index) when shouldUpdateItemHeight is set.
+    await p.evaluate(() => {
+        const carousel = document.querySelector('ytd-shorts');
+        const container = document.querySelector('#shorts-container');
+        carousel.itemHeight = innerHeight;
+        carousel.shouldUpdateItemHeight = false;
+        container.addEventListener('scroll', () => {
+            requestAnimationFrame(() => {
+                if (carousel.shouldUpdateItemHeight) {
+                    carousel.itemHeight = innerHeight;
+                    container.scrollTop = index * carousel.itemHeight;
+                    setTimeout(() => (carousel.shouldUpdateItemHeight = false), 100);
+                    return;
+                }
+                const at = Math.min(3, Math.round(container.scrollTop / carousel.itemHeight));
+                if (at !== index) select(at);
+            });
+        });
+        // Browser scroll snapping keeps the snapped slot in view at the new
+        // geometry, which scrolls the container during the resize.
+        addEventListener('resize', () => {
+            container.scrollTop = document.querySelectorAll('.slot')[index].offsetTop;
+        });
+    });
+    for (const height of [1000, 600, 1400]) {
+        await p.setViewportSize({ width: 900, height });
+        await p.waitForTimeout(400);
+        const s = await snapshot(p);
+        assert.equal(s.url, '/shorts/b', `height ${height}`);
+        assert.equal(s.top, s.expected, `height ${height}`);
+        assert.equal(s.moves, 0);
+    }
+});
+test('resize events without a viewport change leave YouTube navigation alone', async (t) => {
+    const p = await fixture(t);
+    const flag = await p.evaluate(async () => {
+        const carousel = document.querySelector('ytd-shorts');
+        carousel.shouldUpdateItemHeight = false;
+        // Chromium dispatches these while a Short loads; the size is unchanged.
+        dispatchEvent(new Event('resize'));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return carousel.shouldUpdateItemHeight;
+    });
+    assert.equal(flag, false);
+});
+test('an unconsumed re-measure request is resolved instead of lingering', async (t) => {
+    const p = await fixture(t);
+    await p.evaluate(() => {
+        const carousel = document.querySelector('ytd-shorts');
+        carousel.shouldUpdateItemHeight = false;
+        carousel.measured = 0;
+        carousel.updateItemHeight = () => { carousel.measured += 1; };
+    });
+    // No container scroll follows this resize (nothing emulates snapping).
+    await p.setViewportSize({ width: 900, height: 800 });
+    await p.waitForTimeout(500);
+    const state = await p.evaluate(() => {
+        const carousel = document.querySelector('ytd-shorts');
+        return { flag: carousel.shouldUpdateItemHeight, measured: carousel.measured };
+    });
+    assert.equal(state.flag, false);
+    assert.equal(state.measured, 1);
+});
+test('navigation resolves a re-measure request YouTube left pending', async (t) => {
+    const p = await fixture(t);
+    const state = await p.evaluate(() => {
+        const carousel = document.querySelector('ytd-shorts');
+        // YouTube raises this when the Shorts page is created and only clears
+        // it on a container scroll, which the first Short never produces.
+        carousel.shouldUpdateItemHeight = true;
+        carousel.measured = 0;
+        carousel.updateItemHeight = () => { carousel.measured += 1; };
+        let flagAtClick;
+        document.querySelector('#navigation-button-down button').addEventListener(
+            'click', () => { flagAtClick = carousel.shouldUpdateItemHeight; }, { capture: true },
+        );
+        const navigated = window.__kawaikaraYouTubeShorts.navigate('next');
+        return { navigated, flagAtClick, measured: carousel.measured, moves };
+    });
+    assert.equal(state.navigated, true);
+    assert.equal(state.flagAtClick, false);
+    assert.equal(state.measured, 1);
+    assert.equal(state.moves, 1);
+});
 test('ended while the video is invisible during transfer advances exactly once after settling', async (t) => {
     const p = await fixture(t);
     await p.evaluate(() => {
