@@ -284,7 +284,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             platform: mac
             output_os: mac
           - os: windows-latest
