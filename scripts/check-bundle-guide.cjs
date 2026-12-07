@@ -10,7 +10,7 @@ const sources = new Map();
 let jsonCount = 0;
 
 function examples(text) {
-    return [...text.matchAll(/^```(ts|json)\n([\s\S]*?)^```/gm)].map(
+    return [...text.replace(/\r\n/g, '\n').matchAll(/^```(ts|json)\n([\s\S]*?)^```/gm)].map(
         ([, language, source]) => ({ language, source }),
     );
 }
@@ -68,7 +68,8 @@ const options = {
 const host = ts.createCompilerHost(options);
 const readSource = host.getSourceFile.bind(host);
 host.getSourceFile = (file, languageVersion, ...rest) => {
-    const source = sources.get(file);
+    // TypeScript requests virtual files with forward slashes on Windows.
+    const source = sources.get(path.normalize(file));
     if (source === undefined) return readSource(file, languageVersion, ...rest);
     return ts.createSourceFile(file, source, languageVersion, true);
 };
