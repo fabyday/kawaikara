@@ -170,8 +170,99 @@ app.whenReady()
             0,
             'a dynamically created player releases its own gutter',
         );
+        // Netflix-like SPA navigation inserts/reparents a player after DOMContentLoaded.
+        // A previously loaded video need not emit loadstart/play again when attached.
+        await load(`<style>
+            body { overflow-y:scroll }
+            body::-webkit-scrollbar { width:17px }
+            .watch { position:relative; width:100%; height:100vh; overflow:hidden }
+            .watch video { width:100%; height:100% }
+            .preview { height:200px }
+        </style><main id="route"></main>`);
+        const documentGutter = await evaluate(
+            'innerWidth-document.documentElement.clientWidth',
+        );
+        assert.ok(
+            documentGutter > 0,
+            'fixture must reserve a real scrollbar gutter',
+        );
+        await evaluate(`document.querySelector('#route').innerHTML =
+            '<div class="watch"><video></video></div>'`);
+        assert.equal(
+            await rightGap(),
+            0,
+            'SPA player insertion without another media event must release the document gutter',
+        );
+        // Reparent the same element as Netflix transitions between preview and watch.
+        await evaluate(
+            `document.querySelector('.watch').classList.add('preview')`,
+        );
+        assert.equal(
+            await rightGap(),
+            documentGutter,
+            'preview restores ordinary document scrolling',
+        );
+        await evaluate(
+            `document.querySelector('.watch').classList.remove('preview')`,
+        );
+        assert.equal(
+            await rightGap(),
+            0,
+            'watch layout restores the viewport rule',
+        );
+        await evaluate(
+            `window.retainedPlayer=document.querySelector('.watch'); retainedPlayer.remove()`,
+        );
+        await evaluate(
+            `new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`,
+        );
+        assert.equal(
+            await evaluate('innerWidth-document.documentElement.clientWidth'),
+            documentGutter,
+            'removing a player restores the site scrollbar',
+        );
+        await evaluate(
+            `document.querySelector('#route').append(retainedPlayer)`,
+        );
+        assert.equal(
+            await rightGap(),
+            0,
+            'reinserted retained media is observed again',
+        );
+
+        // Position can change without a resize or an IntersectionObserver threshold crossing.
+        await evaluate(
+            `document.querySelector('.watch').style.transform='translateY(33px)'`,
+        );
+        assert.equal(
+            await rightGap(),
+            documentGutter,
+            'an off-edge player is no longer window filling',
+        );
+        await evaluate(
+            `document.querySelector('.watch').style.transform='translateY(20px)'`,
+        );
+        assert.equal(
+            await rightGap(),
+            0,
+            'ancestor layout changes refresh an unchanged video box',
+        );
+        // Unrelated content updates must not continuously rewrite the marker.
+        const rewrites = await evaluate(`(async()=>{
+            let count=0;
+            const observer=new MutationObserver(entries=>count+=entries.length);
+            observer.observe(document.querySelector('video'),{attributes:true,attributeFilter:['data-kawaikara-viewport-media']});
+            const note=document.createElement('aside'); document.body.append(note);
+            for(let i=0;i<10;i++) {note.textContent=String(i); await new Promise(r=>requestAnimationFrame(r));}
+            observer.disconnect();return count;
+        })()`);
+        assert.equal(
+            rewrites,
+            0,
+            'unrelated DOM updates do not churn viewport markers',
+        );
         console.log(
-            'PASS: windowed, resized, fullscreen, restored gutters, browsing, context menus and dynamic playback',
+            'PASS: fullscreen, restored gutters, browsing, menus, SPA insertion, retained media and ancestor layout',
         );
         win.destroy();
         clearTimeout(watchdog);
