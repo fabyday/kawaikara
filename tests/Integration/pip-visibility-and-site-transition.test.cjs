@@ -403,7 +403,7 @@ test('retired context capabilities and queued hooks cannot mutate a successor', 
     queued();
     for (const action of [
         () => context.viewer.loadURL('late'),
-        () => context.viewer.loadInternalView('video'),
+        () => context.viewer.loadURL('Renderer/index.html'),
         () => context.externalBrowser.login({}),
         () => context.openExternal('late'),
         () => context.cookies.list({ domains: ['fixture.example'] }),
@@ -585,15 +585,15 @@ test('internal Video and remote Provider managers use the same native visibility
     const win = nativeWindow(),
         videoEvents = [],
         remoteEvents = [];
-    win.webContents = { send: (channel, value) => videoEvents.push(value) };
+    win.webContents = { send: (channel, eventName, value) => videoEvents.push(value) };
     const video = Object.assign(Object.create(WindowManager.prototype), {
-        videoView: {
+        localView: {
             webContents: {
                 isDestroyed: () => false,
-                send: (channel, value) => videoEvents.push(value),
+                send: (channel, eventName, value) => videoEvents.push(value),
             },
         },
-        internalVideoPictureInPicture: { window: win },
+        localDocumentPictureInPicture: { window: win },
         logger,
     });
     const state = { pipWindow: win, closing: false };
@@ -603,7 +603,7 @@ test('internal Video and remote Provider managers use the same native visibility
     );
     remote.setControlsVisible = (_, value) => remoteEvents.push(value);
     cursor = { x: 0, y: 0 };
-    video.startInternalVideoPictureInPicturePointerMonitor(win);
+    video.startLocalDocumentPictureInPicturePointerMonitor(win);
     remote.startHoverTracking(state);
     try {
         for (const point of [
@@ -612,15 +612,15 @@ test('internal Video and remote Provider managers use the same native visibility
             { x: 110, y: 110 },
         ]) {
             cursor = point;
-            video.internalVideoPictureInPictureVisibility.sync();
+            video.localDocumentPictureInPictureVisibility.sync();
             state.controlsVisibility.sync();
         }
-        video.clearInternalVideoPictureInPicturePointerMonitor();
+        video.clearLocalDocumentPictureInPicturePointerMonitor();
         remote.stopHoverTracking(state);
         assert.deepEqual(videoEvents, [false, true, false, true, false]);
         assert.deepEqual(remoteEvents, videoEvents);
     } finally {
-        video.clearInternalVideoPictureInPicturePointerMonitor();
+        video.clearLocalDocumentPictureInPicturePointerMonitor();
         remote.stopHoverTracking(state);
     }
 });
@@ -720,7 +720,7 @@ test('site presentation never revives a stale, detached, failed or internal Vide
     const { manager, contents, view, focus } = transitionManager();
     for (const [key, value] of [
         ['siteViewAttached', false],
-        ['internalVideoVisible', true],
+        ['localDocumentVisible', true],
         ['siteViewSiteId', 'old'],
         ['siteTransitionState', { siteId: 'next', phase: 'failed' }],
     ]) {

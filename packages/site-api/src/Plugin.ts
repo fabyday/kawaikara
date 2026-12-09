@@ -215,6 +215,10 @@ export interface PluginDefinition {
 
 /** Filesystem metadata owned by one Provider directory. */
 export interface ProviderManifest {
+    /** Host modules requested by this Provider; node-modules permission is also required. */
+    readonly modules?: readonly string[];
+    /** Supported operating systems; omitted means all. */
+    readonly platforms?: ProviderPlatforms;
     /** The schema version value. */
     readonly schemaVersion: typeof KAWAIKARA_MANIFEST_VERSION;
     /** The ID value. */
@@ -265,8 +269,16 @@ export type ProviderManifestDescriptors = Partial<
     readonly pictureInPicture?: ProviderManifestPictureInPictureDescriptor;
 };
 
+/** Operating-system identifiers accepted by Provider manifests. */
+export type ProviderPlatform = 'darwin' | 'linux' | 'win32';
+
+/** Omission or all means the author declares no operating-system restriction. */
+export type ProviderPlatforms = 'all' | readonly ProviderPlatform[];
+
 /** One Provider directory and the code loaded from its manifest entry. */
 export interface ProviderDefinition {
+    /** Host-resolved directory containing the installed Provider entry module. */
+    readonly resourceRoot?: string;
     /** The manifest value. */
     readonly manifest: ProviderManifest;
     /** The provider value. */
@@ -370,6 +382,8 @@ export function defineProvider(definition: {
     readonly manifest: ProviderManifest;
     /** The provider value. */
     readonly provider: ProviderConstructor;
+    /** Directory supplied by the Bundle loader for local HTML resources. */
+    readonly resourceRoot?: string;
     /** The localization value. */
     readonly localization?: ProviderLocaleResource;
     /** The plugins value. */
@@ -389,6 +403,7 @@ export function defineProvider(definition: {
         }),
         /** The plugins value. */
         plugins: Object.freeze([...(definition.plugins ?? [])]),
+        resourceRoot: definition.resourceRoot,
         /** The localization value. */
         localization: definition.localization
             ? Object.freeze(

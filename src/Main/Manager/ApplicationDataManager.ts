@@ -13,7 +13,7 @@ import {
     resolveApplicationDataLocation,
     saveApplicationDataLocation,
 } from '../Functional/App/UserDataPaths';
-import { getAppMessages } from '../Functional/Localization/RendererMessages';
+import { getAppMessages } from '../Functional/Localization/AppCatalog';
 import type { ProviderManager } from './ProviderManager';
 
 /** Coordinates application data behavior. */

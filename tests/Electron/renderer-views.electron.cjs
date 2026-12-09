@@ -26,7 +26,7 @@ const fixture = buildSync({
   import { flushSync } from 'react-dom';
   import { App } from './src/Renderer/View/Menu/App';
   import { ProviderAppRequirement } from './src/Renderer/View/ExternalApps/ProviderAppRequirement';
-  import { getRendererMessages } from './src/Main/Functional/Localization/RendererMessages';
+  import { getApplicationMessages } from './src/Main/Functional/Localization/AppCatalog';
   import { installKawaikaraMock, STORY_MESSAGES } from './stories/Mocks/KawaikaraMock';
   const api = installKawaikaraMock({ logFileCount: 48 });
   window.labels = STORY_MESSAGES;
@@ -81,7 +81,7 @@ const fixture = buildSync({
   window.render = mounted => flushSync(() => root.render(mounted ? <App /> : null));
   const appRequest = { appId: 'example.editor', providerId: 'example.provider', sourceUrl: 'https://example.com/document' };
   window.renderRequirement = locale => {
-    const labels = getRendererMessages(locale, 'en-US').app.externalApps.distribution;
+    const labels = getApplicationMessages(locale, 'en-US').app.externalApps.distribution;
     window.requirementLabels = labels;
     flushSync(() => root.render(<ProviderAppRequirement labels={labels} request={appRequest} onClose={() => root.render(null)} />));
   };
@@ -111,7 +111,8 @@ const fixture = buildSync({
 }).outputFiles[0].text;
 const css = [
     require.resolve('@kawaikara/kawai-ui/styles.css'),
-    ...['Overlay', 'LogViewer', 'Video', 'Update'].map((name) =>
+    path.join(root, 'packages/builtin-sites/src/Providers/Video/Renderer/Styles/Video.css'),
+    ...['Overlay', 'LogViewer', 'Update'].map((name) =>
         path.join(root, 'src/Renderer/Styles', name + '.css'),
     ),
 ]
@@ -247,12 +248,12 @@ async function main() {
             true,
         );
         await evaluate(
-            'document.activeElement.blur(); clickLabel(labels.app.alwaysOnTop)',
+            'document.activeElement.blur(); clickLabel(labels.app.general.alwaysOnTop)',
         );
         await waitFor(
             `document.querySelector('.always-on-top-button').classList.contains('is-active') === ${cycle === 0}`,
         );
-        await evaluate('clickLabel(labels.app.openPreferences)');
+        await evaluate('clickLabel(labels.app.common.openPreferences)');
         await waitFor(
             'document.querySelectorAll(".preference-tab-list [role=tab]").length >= 7',
         );
@@ -268,7 +269,7 @@ async function main() {
                 `document.querySelectorAll('.preference-tab-list [role=tab]')[${i}].getAttribute('aria-selected') === 'true'`,
             );
         }
-        await evaluate('clickLabel(labels.app.advanced)');
+        await evaluate('clickLabel(labels.app.general.advanced)');
         await waitFor(
             'document.querySelector(".advanced-setting-card [role=switch]")',
         );
@@ -286,21 +287,21 @@ async function main() {
         );
         if (cycle === 0) {
             stage = 'PiP subtitle draft updates while typing';
-            await evaluate('clickLabel(labels.app.general)');
+            await evaluate('clickLabel(labels.app.general.general)');
             await evaluate(`(() => {
         const input = [...document.querySelectorAll('[role=spinbutton]')]
-          .find(node => node.getAttribute('aria-label') === labels.app.pictureInPictureSubtitleSize);
+          .find(node => node.getAttribute('aria-label') === labels.app.pip.pictureInPictureSubtitleSize);
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
           .set.call(input, '110');
         input.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
             await waitFor('document.querySelector(".preference-save-bar")');
-            await evaluate('clickLabel(labels.app.saveChanges)');
+            await evaluate('clickLabel(labels.app.common.saveChanges)');
             await waitFor('!document.querySelector(".preference-save-bar")');
         }
         stage = 'nested log viewer';
         await evaluate(
-            'clickLabel(labels.app.appInfo); clickLabel(labels.app.logViewer)',
+            'clickLabel(labels.app.about.appInfo); clickLabel(labels.app.logging.logViewer)',
         );
         await waitFor(
             'document.querySelectorAll(".log-viewer-file").length === 48 && document.querySelectorAll(".log-viewer-entry").length > 0',
@@ -353,7 +354,7 @@ async function main() {
             await evaluate('!!document.querySelector(".preference-tabs")'),
             true,
         );
-        await evaluate('clickLabel(labels.app.backToSites)');
+        await evaluate('clickLabel(labels.app.menu.backToSites)');
         await waitFor('!document.querySelector(".preference-shell")');
         stage = 'unmount subscription cleanup';
         await evaluate('render(false)');

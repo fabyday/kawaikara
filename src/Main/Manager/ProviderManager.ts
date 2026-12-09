@@ -1,3 +1,9 @@
+import type {
+    ProviderRuntimeSource,
+    ProviderRuntimes,
+} from '../Functional/ProviderView/ProviderRuntimes';
+import type { ProviderPanelSource } from '../Functional/ProviderView/ProviderPanelSource';
+import { supportsProviderPlatform } from '../Functional/Bundle/Provider/ProviderPlatforms';
 import {
     hasHttpScheme,
     isProviderActionIdentifier,
@@ -80,6 +86,33 @@ import { DragDropManager } from './DragDropManager';
 
 /** Registers Providers and manages their activation, context, and Plugins. */
 export class ProviderManager {
+    /** Generic declared-service lifecycle, installed by application composition. */
+    runtimeHost?: ProviderRuntimes;
+
+    /** Returns the current runtime declaration without constructing a viewer or importing implementation code. */
+    getRuntimeSource(id: string): ProviderRuntimeSource | undefined {
+        const registration = this.sites.get(id);
+        if (
+            !registration ||
+            !supportsProviderPlatform(registration.platforms) ||
+            !registration.constructor.createRuntime
+        )
+            return undefined;
+        return {
+            owner: registration,
+            providerId: id,
+            resourceRoot: registration.resourceRoot,
+            permissions: registration.metadata.permissions ?? [],
+            create: (context) =>
+                registration.constructor.createRuntime!(context),
+        };
+    }
+
+    /** Initializes a declared runtime on first view, panel or file request. */
+    async ensureRuntime(id: string) {
+        return this.runtimeHost?.ensure(id);
+    }
+
     /** Drop discovery includes inactive Providers and follows Bundle ownership. */
     readonly dragDrop = new DragDropManager();
     /** The sites value. */
@@ -186,8 +219,10 @@ export class ProviderManager {
         );
         for (const registration of prepared.composedProviders)
             this.sites.set(registration.metadata.id, registration);
-        for (const registration of prepared.providers)
-            this.dragDrop.registerProvider(registration.metadata);
+        for (const registration of prepared.providers) {
+            if (supportsProviderPlatform(registration.platforms))
+                this.dragDrop.registerProvider(registration.metadata);
+        }
         for (const plugin of prepared.plugins)
             this.runtimePlugins.set(plugin.metadata.id, plugin);
         for (const profile of prepared.bundle.browserProfiles)
@@ -267,6 +302,10 @@ export class ProviderManager {
                 : undefined;
             if (ownedActiveSiteId) await this.unloadCurrent();
             await this.drainRetiredSiteCleanups();
+            for (const [id, registration] of this.sites) {
+                if (registration.bundleId === bundleId)
+                    await this.runtimeHost?.release(id);
+            }
             this.rollbackBundleRegistration(bundleId);
             return {
                 /** Whether the active site ID option is enabled. */
@@ -432,6 +471,12 @@ export class ProviderManager {
             phase: 'loading',
         });
         try {
+            if (!supportsProviderPlatform(registration.platforms)) {
+                throw new Error(
+                    'This Provider does not support the current operating system.',
+                );
+            }
+            await this.ensureRuntime(id);
             await this.loadRegisteredSite(id, registration);
             this.onTransition({
                 /** Activated Provider. */
@@ -464,7 +509,10 @@ export class ProviderManager {
         this.retireCurrent();
 
         const locale = this.resolveLocales(registration);
-        const runtime = this.resolveBrowserProfile(registration);
+        const runtime = {
+            ...this.resolveBrowserProfile(registration),
+            resourceRoot: registration.resourceRoot,
+        };
         const permissions = new Set(registration.metadata.permissions ?? []);
         const context = await this.createContext(runtime, permissions);
         const scoped = createScopedSiteContext({
@@ -613,6 +661,13 @@ export class ProviderManager {
                 return;
             }
             await provider.onSettingsChanged(settings);
+            if (
+                this.currentProvider === provider &&
+                this.sites
+                    .get(siteId)
+                    ?.metadata.permissions?.includes('internal-view')
+            )
+                this.activeContext?.viewer.postMessage('settingsChanged');
             await this.currentPluginRuntime?.sync(
                 this.pluginsFor(siteId),
                 settings,
@@ -656,7 +711,10 @@ export class ProviderManager {
     ): BrowserDataTarget | undefined {
         const registration = this.sites.get(siteId);
         if (!registration) return undefined;
-        const runtime = this.resolveBrowserProfile(registration);
+        const runtime = {
+            ...this.resolveBrowserProfile(registration),
+            resourceRoot: registration.resourceRoot,
+        };
         if (runtime.id !== `isolated:${siteId}`) return undefined;
         return {
             id: siteId,
@@ -716,6 +774,49 @@ export class ProviderManager {
         return (await provider?.onAction(action)) ?? false;
     }
 
+    /** Dispatches a local-view message only while its Provider activation remains current. */
+    async handleViewRequest(
+        providerId: string,
+        method: string,
+        args: readonly unknown[],
+    ): Promise<unknown> {
+        const provider = this.currentProvider;
+        if (!provider || this.currentSiteId !== providerId)
+            throw new Error('The Provider is no longer active.');
+        const result = await provider.onViewRequest(method, args);
+        if (
+            this.currentProvider !== provider ||
+            this.currentSiteId !== providerId
+        )
+            throw new Error('The Provider activation has changed.');
+        return result;
+    }
+
+    /** Resolves a declared document panel without accepting a renderer-supplied filesystem path. */
+    getPanelSource(
+        providerId: string,
+        panelId: string,
+    ): ProviderPanelSource | undefined {
+        const registration = this.sites.get(providerId);
+        if (
+            !registration?.resourceRoot ||
+            !registration.metadata.permissions?.includes('plugin-view') ||
+            !supportsProviderPlatform(registration.platforms, process.platform)
+        )
+            return undefined;
+        const descriptor = registration.metadata.menu.panels?.find(
+            (panel) => 'provider:' + providerId + ':' + panel.id === panelId,
+        );
+        if (descriptor?.content.kind !== 'document') return undefined;
+        return {
+            owner: registration,
+            providerId,
+            panelId,
+            root: registration.resourceRoot,
+            entry: descriptor.content.url,
+        };
+    }
+
     /** Returns the provider settings. */
     private getProviderSettings(providerId: string): ProviderSettings {
         return {
@@ -751,6 +852,11 @@ export class ProviderManager {
         return (
             this.currentPluginRuntime?.transformRequest(details, base) ?? base
         );
+    }
+
+    /** Returns only the permissions validated at Provider registration. */
+    getPermissions(id: string): readonly SitePermission[] {
+        return this.sites.get(id)?.metadata.permissions ?? [];
     }
 
     /** Reads the active Provider's route policy without letting old or faulty bundles break input. */

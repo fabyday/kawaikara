@@ -1,4 +1,5 @@
-import type { VideoMessages } from '../../Common/IPC';
+import { SITE_PAGE_API_EVENTS } from '@kawaikara/site-api';
+import type { PresentationMessages } from '../../Common/Localization/Messages';
 import {
     serializePageInjection,
     serializePageInjectionWithOptions,
@@ -16,6 +17,8 @@ interface UnifiedPictureInPictureElementSnapshot {
 
 /** Describes the unified picture in picture page state contract. */
 interface UnifiedPictureInPicturePageState {
+    /** Removes the public page API request listener for this presentation. */
+    readonly disposePageApi: () => void;
     /** The backdrop value. */
     readonly backdrop: HTMLElement;
     /** Callback used to cancel a pending intrinsic video-size report. */
@@ -68,8 +71,13 @@ interface UnifiedPictureInPicturePageGlobal extends Window {
 
 /** Describes the enter unified picture in picture options contract. */
 interface EnterUnifiedPictureInPictureOptions {
+    /** Public SDK transport names supplied by the serializer. */
+    readonly pageApiEvents?: typeof SITE_PAGE_API_EVENTS;
     /** UI copy is resolved in Main before serialization into the remote page. */
-    readonly labels: Pick<VideoMessages, 'play' | 'pause' | 'returnToApp'>;
+    readonly labels: Pick<
+        PresentationMessages,
+        'play' | 'pause' | 'returnToApp'
+    >;
     /** The content overlay selectors value. */
     readonly contentOverlaySelectors: readonly string[];
     /** The playback button size value. */
@@ -268,7 +276,7 @@ function enterUnifiedPictureInPicture(
     // Capture original styles before Plugins apply temporary transition guards.
     document.dispatchEvent(
         new CustomEvent('kawaikara:picture-in-picture-transition', {
-            detail: { phase: 'start' },
+            detail: { phase: 'start', video },
         }),
     );
     video.setAttribute('data-kawaikara-unified-pip-video', 'true');
@@ -619,7 +627,38 @@ function enterUnifiedPictureInPicture(
         }
     }
 
+    /** Serves only public DOM operations; internal presentation state never leaves the host. */
+    const handlePageApi = (event: Event): void => {
+        if (!(event instanceof CustomEvent)) return;
+        const state = pageWindow.__kawaikaraUnifiedPictureInPicture;
+        if (!state) return;
+        switch (event.detail?.operation) {
+            case 'video':
+                event.detail.video = state.video;
+                break;
+            case 'release':
+                state.releaseLayoutForNavigation();
+                break;
+            case 'restore':
+                state.restoreLayoutAfterNavigation();
+                break;
+        }
+    };
+    if (options.pageApiEvents)
+        document.addEventListener(
+            options.pageApiEvents.request,
+            handlePageApi,
+            true,
+        );
     pageWindow.__kawaikaraUnifiedPictureInPicture = {
+        disposePageApi: () => {
+            if (options.pageApiEvents)
+                document.removeEventListener(
+                    options.pageApiEvents.request,
+                    handlePageApi,
+                    true,
+                );
+        },
         backdrop,
         cancelVideoSizeReport,
         controls: video.controls,
@@ -960,10 +999,10 @@ function enterUnifiedPictureInPictureHost(
 export function createEnterUnifiedPictureInPictureScript(
     options: EnterUnifiedPictureInPictureOptions,
 ): string {
-    return serializePageInjectionWithOptions(
-        enterUnifiedPictureInPicture,
-        options,
-    );
+    return serializePageInjectionWithOptions(enterUnifiedPictureInPicture, {
+        ...options,
+        pageApiEvents: SITE_PAGE_API_EVENTS,
+    });
 }
 
 /** Creates the refresh unified picture in picture video script. */

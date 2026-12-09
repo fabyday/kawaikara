@@ -1,3 +1,9 @@
+import { loadBundleModule, validateProviderModules } from './BundleModules';
+import { createUnavailableProvider } from './Provider/UnavailableProvider';
+import {
+    supportsProviderPlatform,
+    validateProviderPlatforms,
+} from './Provider/ProviderPlatforms';
 import { isObject, isRecord } from '../../../Common/Validation';
 import { isCredentialFreeHttpsUrl } from '../../../Common/UrlValidation';
 
@@ -28,17 +34,8 @@ import {
     type ProviderLocaleResource,
     type SitePermission,
 } from '@kawaikara/site-api';
-import * as SiteApi from '@kawaikara/site-api';
 import extractZip from 'extract-zip';
-import {
-    lstat,
-    mkdir,
-    readdir,
-    realpath,
-    rm,
-    writeFile,
-} from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { lstat, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AppLocale, BundleInfo } from '../../../Common/IPC';
 import {
@@ -68,6 +65,8 @@ const VERSION_PATTERN =
 const ALLOWED_PERMISSIONS = new Set<SitePermission>([
     'navigation',
     'internal-view',
+    'node-modules',
+    'native-modules',
     'plugin-view',
     'script-injection',
     'cookies',
@@ -75,24 +74,6 @@ const ALLOWED_PERMISSIONS = new Set<SitePermission>([
     'external-browser',
     'web-extension',
 ]);
-/** Defines the shared site API bridge key constant. */
-const SITE_API_BRIDGE_KEY = '__kawaikaraSiteApiV1';
-
-/** Stores the existing site API bridge value. */
-const existingSiteApiBridge = Reflect.get(globalThis, SITE_API_BRIDGE_KEY);
-if (existingSiteApiBridge === undefined) {
-    Object.defineProperty(globalThis, SITE_API_BRIDGE_KEY, {
-        configurable: false,
-        enumerable: false,
-        writable: false,
-        value: SiteApi,
-    });
-} else if (existingSiteApiBridge !== SiteApi) {
-    throw new Error(
-        'A conflicting Kawaikara Site API bridge is already installed.',
-    );
-}
-
 /** Describes the inspected plugin contract. */
 export interface InspectedPlugin {
     /** The directory path value. */
@@ -322,7 +303,9 @@ export async function inspectPlugin(
 export function loadBundleDefinition(
     inspected: InspectedBundle,
 ): BundleDefinition {
-    const providers = inspected.providers.map(loadProviderDefinition);
+    const providers = inspected.providers.map((provider) =>
+        loadProviderDefinition(provider, inspected.rootPath),
+    );
     return defineBundle({
         id: inspected.manifest.id,
         name: inspected.manifest.name,
@@ -338,7 +321,9 @@ export function loadBundleDefinition(
         locale: inspected.manifest.locale,
         browserProfiles: inspected.manifest.browserProfiles,
         providers,
-        plugins: inspected.plugins.map(loadPluginDefinition),
+        plugins: inspected.plugins.map((plugin) =>
+            loadPluginDefinition(plugin, inspected.rootPath),
+        ),
     });
 }
 
@@ -358,6 +343,7 @@ export function loadBundleUpdateDefinition(
             type: 'resolver',
             resolve: loadUpdateResolver(
                 path.resolve(rootPath, manifest.update.main),
+                rootPath,
             ),
         });
     }
@@ -382,9 +368,11 @@ export function getBundleUpdateDefinition(
 }
 
 /** Loads the update resolver. */
-export function loadUpdateResolver(entryPath: string): BundleUpdateResolver {
-    const externalRequire = createRequire(entryPath);
-    const exported = externalRequire(entryPath) as unknown;
+export function loadUpdateResolver(
+    entryPath: string,
+    bundleRoot = path.dirname(entryPath),
+): BundleUpdateResolver {
+    const exported = loadBundleModule(entryPath, bundleRoot);
     if (typeof exported === 'function') return exported as BundleUpdateResolver;
     if (!isObject(exported)) {
         throw new Error('Bundle update resolver must export a function.');
@@ -422,32 +410,60 @@ export async function resolveBundleUpdateUrl(
 /** Loads the provider definition. */
 export function loadProviderDefinition(
     inspected: InspectedProvider,
+    bundleRoot = inspected.directoryPath,
 ): ProviderDefinition {
     const entryPath = path.resolve(
         inspected.directoryPath,
         inspected.manifest.main,
     );
-    const provider = loadConstructor<ProviderConstructor>(
-        entryPath,
-        'provider',
-    );
+    let provider: ProviderConstructor;
+    let plugins: PluginDefinition[] = [];
+    if (!supportsProviderPlatform(inspected.manifest.platforms)) {
+        provider = createUnavailableProvider(
+            new Error(
+                'This Provider does not support the current operating system.',
+            ),
+        );
+    } else {
+        try {
+            provider = loadConstructor<ProviderConstructor>(
+                entryPath,
+                'provider',
+                {
+                    root: bundleRoot,
+                    modules: inspected.manifest.modules,
+                    permissions: inspected.manifest.permissions,
+                },
+            );
+            plugins = inspected.plugins.map((plugin) =>
+                loadPluginDefinition(plugin, bundleRoot),
+            );
+        } catch (error) {
+            provider = createUnavailableProvider(error);
+        }
+    }
     return defineProvider({
         manifest: inspected.manifest,
+        resourceRoot: inspected.directoryPath,
         provider,
         localization: inspected.localization,
-        plugins: inspected.plugins.map(loadPluginDefinition),
+        plugins,
     });
 }
 
 /** Loads the plugin definition. */
 export function loadPluginDefinition(
     inspected: InspectedPlugin,
+    bundleRoot = inspected.directoryPath,
 ): PluginDefinition {
     const entryPath = path.resolve(
         inspected.directoryPath,
         inspected.manifest.main,
     );
-    const plugin = loadConstructor<PluginConstructor>(entryPath, 'plugin');
+    const plugin = loadConstructor<PluginConstructor>(entryPath, 'plugin', {
+        root: bundleRoot,
+        permissions: [],
+    });
     return definePlugin({
         manifest: inspected.manifest,
         plugin,
@@ -457,9 +473,23 @@ export function loadPluginDefinition(
 /** Selects a Provider or Plugin constructor from a trusted installed Bundle entry. */
 export function loadConstructor<
     T extends ProviderConstructor | PluginConstructor,
->(entryPath: string, namedExport: 'provider' | 'plugin'): T {
-    const externalRequire = createRequire(entryPath);
-    const exported = externalRequire(entryPath) as unknown;
+>(
+    entryPath: string,
+    namedExport: 'provider' | 'plugin',
+    policy?: {
+        /** Installed Bundle root. */ readonly root: string;
+        /** Requested host modules. */ readonly modules?: readonly string[];
+        /** Validated capability grants. */ readonly permissions: readonly SitePermission[];
+    },
+): T {
+    const exported = policy
+        ? loadBundleModule(
+              entryPath,
+              policy.root,
+              policy.modules,
+              policy.permissions,
+          )
+        : loadBundleModule(entryPath, path.dirname(entryPath));
     if (typeof exported === 'function') return exported as T;
     if (!isObject(exported)) {
         throw new Error(`${namedExport} main must export a constructor.`);
@@ -534,6 +564,8 @@ export function validateProviderManifest(value: unknown): ProviderManifest {
         version: requireVersion(candidate.version, 'Provider version'),
         apiVersion: KAWAIKARA_SITE_API_VERSION,
         main: validateMain(candidate.main, 'Provider main'),
+        platforms: validateProviderPlatforms(candidate.platforms),
+        modules: validateProviderModules(candidate.modules),
         permissions: validatePermissions(candidate.permissions),
         descriptors: validateProviderManifestDescriptors(candidate.descriptors),
         plugins: validatePathArray(candidate.plugins, 'Provider plugins', true),
@@ -891,43 +923,6 @@ export async function validateExtractedTree(rootPath: string): Promise<void> {
         }
     };
     await visit(rootPath);
-}
-
-/** Ensures the site API bridge. */
-export async function ensureSiteApiBridge(rootPath: string): Promise<void> {
-    const bridgePath = path.join(
-        rootPath,
-        'node_modules',
-        '@kawaikara',
-        'site-api',
-    );
-    await rm(bridgePath, { recursive: true, force: true });
-    await mkdir(bridgePath, { recursive: true });
-    await writeFile(
-        path.join(bridgePath, 'package.json'),
-        `${JSON.stringify(
-            {
-                name: '@kawaikara/site-api',
-                version: `${String(KAWAIKARA_SITE_API_VERSION)}.0.0`,
-                private: true,
-                main: 'index.cjs',
-            },
-            null,
-            2,
-        )}\n`,
-        { flag: 'wx' },
-    );
-    await writeFile(
-        path.join(bridgePath, 'index.cjs'),
-        [
-            `'use strict';`,
-            `const api = globalThis[${JSON.stringify(SITE_API_BRIDGE_KEY)}];`,
-            `if (!api) throw new Error('Kawaikara Site API bridge is unavailable.');`,
-            'module.exports = api;',
-            '',
-        ].join('\n'),
-        { flag: 'wx' },
-    );
 }
 
 /** Creates the bundle info. */

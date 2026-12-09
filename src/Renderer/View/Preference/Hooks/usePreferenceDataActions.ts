@@ -33,7 +33,10 @@ export function usePreferenceDataActions({
             );
             if (result.status === 'cleared') {
                 setDataNotice(
-                    messages.dataClearSuccess.replace('{name}', profile.name),
+                    messages.storage.dataClearSuccess.replace(
+                        '{name}',
+                        profile.name,
+                    ),
                 );
             }
         } catch (reason) {
@@ -57,7 +60,10 @@ export function usePreferenceDataActions({
             );
             if (result.status === 'cleared') {
                 setDataNotice(
-                    messages.dataClearSuccess.replace('{name}', site.title),
+                    messages.storage.dataClearSuccess.replace(
+                        '{name}',
+                        site.title,
+                    ),
                 );
             }
         } catch (reason) {
@@ -95,7 +101,7 @@ export function usePreferenceDataActions({
                 draftPreferences.appLocale,
             );
             if (result.status === 'cleared') {
-                setDataNotice(messages.allProfileDataClearSuccess);
+                setDataNotice(messages.profiles.allProfileDataClearSuccess);
             }
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : String(reason));

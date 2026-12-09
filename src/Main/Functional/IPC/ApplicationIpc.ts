@@ -2,7 +2,7 @@ import { app, clipboard } from 'electron';
 import { KAWAIKARA_SITE_API_VERSION } from '@kawaikara/site-api';
 import { IPC_CHANNELS } from '../../../Common/IPC';
 import { requireAppLocale } from './Validation';
-import { getRendererMessages } from '../Localization/RendererMessages';
+import { getApplicationMessages } from '../Localization/AppCatalog';
 import { getOperatingSystemLabel } from '../../Platform/Information';
 import {
     getDefaultVideoAppCapability,
@@ -55,14 +55,14 @@ export function connectApplicationIpc({
                     locale === undefined
                         ? preferences.get().appLocale
                         : requireAppLocale(locale);
-                return getRendererMessages(requestedLocale, app.getLocale());
+                return getApplicationMessages(requestedLocale, app.getLocale());
             },
         );
         ipc.handle(
             IPC_CHANNELS.application.openDefaultVideoAppSettings,
             async (event, locale: unknown) => {
                 requireSettingsSender(event);
-                const copy = getRendererMessages(
+                const copy = getApplicationMessages(
                     requireAppLocale(locale),
                     app.getLocale(),
                 ).app.defaultVideoApp;

@@ -1,3 +1,4 @@
+import { supportsProviderPlatform } from './ProviderPlatforms';
 import type {
     PluginRuntimeState,
     PluginViewPanelDescriptor,
@@ -48,6 +49,9 @@ function serializeProviderSettings(
             : undefined,
         settings: category.settings.map((setting) => {
             const label = {
+                enabledWhen: setting.enabledWhen
+                    ? { ...setting.enabledWhen }
+                    : undefined,
                 key: setting.key,
                 title: cloneLocalizedText(setting.title),
                 description: setting.description
@@ -60,6 +64,14 @@ function serializeProviderSettings(
                     type: setting.type,
                     defaultValue: setting.defaultValue,
                 };
+            if (setting.type === 'number')
+                return {
+                    ...setting,
+                    ...label,
+                    unit: setting.unit
+                        ? cloneLocalizedText(setting.unit)
+                        : undefined,
+                };
             if (setting.type === 'select')
                 return {
                     ...setting,
@@ -67,6 +79,9 @@ function serializeProviderSettings(
                     options: setting.options.map((option) => ({
                         value: option.value,
                         label: cloneLocalizedText(option.label),
+                        description: option.description
+                            ? cloneLocalizedText(option.description)
+                            : undefined,
                     })),
                 };
             return {
@@ -111,8 +126,11 @@ function listProviderPluginStates(
 function serializeBundleProvider(
     metadata: ProviderMetadata,
     context: ProviderCatalogContext,
+    platforms?: import('@kawaikara/site-api').ProviderPlatforms,
 ): BundleRuntimeInfo['providers'][number] {
     return {
+        /** Author-declared support for this host. */
+        platformSupported: supportsProviderPlatform(platforms),
         /** Provider identifier. */
         id: metadata.id,
         /** Display title. */
@@ -173,8 +191,8 @@ export function listBundleRuntimeInfo(
             browserProfiles,
             providers: context.providers
                 .filter((provider) => provider.bundleId === definition.id)
-                .map(({ metadata }) =>
-                    serializeBundleProvider(metadata, context),
+                .map(({ metadata, platforms }) =>
+                    serializeBundleProvider(metadata, context, platforms),
                 )
                 .sort((left, right) => left.title.localeCompare(right.title)),
         }))
@@ -198,10 +216,10 @@ function listPluginViewPanels(
                 title: cloneLocalizedText(descriptor.title),
                 order: descriptor.order ?? 0,
                 content:
-                    descriptor.content.kind === 'internal'
+                    descriptor.content.kind === 'document'
                         ? {
-                              kind: 'internal',
-                              viewId: descriptor.content.viewId,
+                              kind: 'document',
+                              url: descriptor.content.url,
                           }
                         : { kind: 'html', html: descriptor.content.html },
             });
@@ -209,15 +227,6 @@ function listPluginViewPanels(
     };
 
     append(`provider:${provider.id}`, provider.menu.panels ?? []);
-    if (provider.menu.panel && !provider.menu.panels?.length) {
-        append(`provider:${provider.id}`, [
-            {
-                id: provider.menu.panel,
-                title: provider.title,
-                content: { kind: 'internal', viewId: provider.menu.panel },
-            },
-        ]);
-    }
     for (const plugin of context.plugins) {
         if (plugin.scopedProviderId && plugin.scopedProviderId !== provider.id)
             continue;
@@ -264,6 +273,7 @@ export function listProviderMenuItems(
     context: ProviderCatalogContext,
 ): SiteMenuItem[] {
     return [...context.providers]
+        .filter(({ platforms }) => supportsProviderPlatform(platforms))
         .map(({ metadata, bundleId }) => ({
             id: metadata.id,
             bundleId,
@@ -283,6 +293,10 @@ export function listProviderMenuItems(
                         : undefined,
                     defaultKey: shortcut.defaultKey,
                     action: shortcut.action,
+                    target: shortcut.target,
+                    modifierVariants: shortcut.modifierVariants
+                        ? [...shortcut.modifierVariants]
+                        : undefined,
                 }),
             ),
             supportedLocales: metadata.locale?.supportedLocales ?? [],

@@ -20,7 +20,7 @@ const script = buildSync({
   import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
   import {App} from './src/Renderer/View/Menu/App';
   import {GraphicsModeControl} from './src/Renderer/View/Preference/GraphicsModeControl';
-  import {getRendererMessages} from './src/Main/Functional/Localization/RendererMessages';
+  import {getApplicationMessages} from './src/Main/Functional/Localization/AppCatalog';
   import {installKawaikaraMock,STORY_MESSAGES} from './stories/Mocks/KawaikaraMock';
   const api=installKawaikaraMock(); window.labels=STORY_MESSAGES; window.graphicsUpdates=[];
   const updatePreferences=api.preferences.update;
@@ -36,7 +36,7 @@ const script = buildSync({
   const root=createRoot(document.getElementById('root'));
   flushSync(()=>root.render(<App/>));
   window.renderControl=(locale,width)=>flushSync(()=>root.render(<div style={{width,padding:16}}>
-    <GraphicsModeControl disabled={false} value="capture" onChange={()=>{}} messages={getRendererMessages(locale,'en-US').app}/>
+    <GraphicsModeControl disabled={false} value="capture" onChange={()=>{}} messages={getApplicationMessages(locale,'en-US').app}/>
   </div>));
 `,
     },
@@ -87,12 +87,12 @@ app.whenReady()
         };
         await win.loadFile(fixture);
         await waitFor('document.querySelector(".menu-panel")');
-        await evaluate('clickLabel(labels.app.openPreferences)');
+        await evaluate('clickLabel(labels.app.common.openPreferences)');
         await waitFor(
             'document.querySelectorAll(".preference-tab-list [role=tab]").length >= 7',
         );
 
-        await evaluate('clickLabel(labels.app.general)');
+        await evaluate('clickLabel(labels.app.general.general)');
         const selectedMode = () =>
             evaluate(
                 '[...document.querySelectorAll(".graphics-mode-control [role=radio]")].findIndex(button => button.getAttribute("aria-checked") === "true")',
@@ -105,7 +105,7 @@ app.whenReady()
         );
         await waitFor('document.querySelector("#graphics-restart-title")');
         await evaluate(
-            'clickLabel(labels.app.cancel, document.querySelector("#graphics-restart-title").closest("[role=dialog]"))',
+            'clickLabel(labels.app.common.cancel, document.querySelector("#graphics-restart-title").closest("[role=dialog]"))',
         );
         await waitFor('!document.querySelector("#graphics-restart-title")');
         assert.equal(await selectedMode(), originalMode);
@@ -117,7 +117,7 @@ app.whenReady()
             );
             await waitFor('document.querySelector("#graphics-restart-title")');
             await evaluate(
-                'clickLabel(labels.app.applyAndRestart, document.querySelector("#graphics-restart-title").closest("[role=dialog]"))',
+                'clickLabel(labels.app.general.applyAndRestart, document.querySelector("#graphics-restart-title").closest("[role=dialog]"))',
             );
             await waitFor('!document.querySelector("#graphics-restart-title")');
             assert.equal(await selectedMode(), index);

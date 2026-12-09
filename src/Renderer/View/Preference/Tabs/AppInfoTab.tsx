@@ -66,7 +66,7 @@ export function AppInfoTab({
         <Stack gap="lg">
             <div className="app-info-links">
                 <DeveloperLinks
-                    messages={messages}
+                    messages={messages.about}
                     youtubeStatus={developerYouTubeStatus}
                     onOpen={onOpenLink}
                 />
@@ -92,7 +92,7 @@ export function AppInfoTab({
                                     {appInfo.name}
                                 </Head>
                                 <Text size="xs" tone="muted">
-                                    {messages.appDescription}
+                                    {messages.about.appDescription}
                                 </Text>
                             </Stack>
                         </Flex>
@@ -106,8 +106,10 @@ export function AppInfoTab({
                                 controlClassName="app-info-auto-update-control"
                                 controlSize="sm"
                                 disabled={saving}
-                                label={messages.automaticUpdates}
-                                title={messages.automaticUpdatesDescription}
+                                label={messages.updates.automaticUpdates}
+                                title={
+                                    messages.updates.automaticUpdatesDescription
+                                }
                                 onCheckedChange={(automaticUpdates) =>
                                     onUpdate({
                                         automaticUpdates,
@@ -119,7 +121,7 @@ export function AppInfoTab({
                                     metadata={appInfo.metadata}
                                     messages={logViewerMessages}
                                     locale={locale ?? 'en'}
-                                    label={messages.appInfoDetails}
+                                    label={messages.about.appInfoDetails}
                                 />
                             )}
                         </Flex>
@@ -127,7 +129,7 @@ export function AppInfoTab({
                     <div className="app-release-panel">
                         <div className="app-release-row">
                             <Text size="xs" tone="muted">
-                                {messages.channel}
+                                {messages.about.channel}
                             </Text>
                             <div className="app-release-value">
                                 <Text
@@ -142,7 +144,7 @@ export function AppInfoTab({
                         </div>
                         <div className="app-release-row">
                             <Text size="xs" tone="muted">
-                                {messages.version}
+                                {messages.about.version}
                             </Text>
                             <Flex
                                 className="app-release-value"
@@ -159,7 +161,7 @@ export function AppInfoTab({
                                     size="sm"
                                     variant="secondary"
                                     onClick={() => void onCheckForUpdates()}>
-                                    {messages.checkForUpdates}
+                                    {messages.updates.checkForUpdates}
                                 </Button>
                             </Flex>
                         </div>
@@ -174,20 +176,20 @@ export function AppInfoTab({
                                     : 'muted'
                             }>
                             {checkingUpdates
-                                ? messages.checkingForUpdates
+                                ? messages.updates.checkingForUpdates
                                 : updateStatus}
                         </Text>
                     ) : null}
                     <InfoRow
-                        label={messages.siteApi}
+                        label={messages.bundle.siteApi}
                         value={`v${String(appInfo.siteApiVersion)}`}
                     />
                     <InfoRow
-                        label={messages.runtime}
+                        label={messages.about.runtime}
                         value={`Electron ${appInfo.electronVersion} · Chrome ${appInfo.chromeVersion}`}
                     />
                     <InfoRow
-                        label={messages.platform}
+                        label={messages.about.platform}
                         value={`${appInfo.platform} · ${appInfo.arch}`}
                     />
                     <Flex
@@ -196,9 +198,11 @@ export function AppInfoTab({
                         justify="between"
                         gap="md">
                         <Stack gap="xs">
-                            <Text size="sm">{messages.diagnosticLogs}</Text>
+                            <Text size="sm">
+                                {messages.logging.diagnosticLogs}
+                            </Text>
                             <Text size="xs" tone="muted">
-                                {messages.diagnosticLogsDescription}
+                                {messages.logging.diagnosticLogsDescription}
                             </Text>
                         </Stack>
                         <Flex
@@ -211,13 +215,13 @@ export function AppInfoTab({
                                 size="sm"
                                 variant="secondary"
                                 onClick={onOpenLogViewer}>
-                                {messages.logViewer}
+                                {messages.logging.logViewer}
                             </Button>
                             <Button
                                 size="sm"
                                 variant="secondary"
                                 onClick={() => void onOpenLogDirectory()}>
-                                {messages.openLogDirectory}
+                                {messages.logging.openLogDirectory}
                             </Button>
                         </Flex>
                     </Flex>
@@ -233,9 +237,9 @@ export function getChannelLabel(
     channel: ReleaseChannel,
 ): string {
     return {
-        stable: messages.stableChannel,
-        staging: messages.stagingChannel,
-        nightly: messages.nightlyChannel,
+        stable: messages.about.stableChannel,
+        staging: messages.about.stagingChannel,
+        nightly: messages.about.nightlyChannel,
     }[channel];
 }
 
@@ -245,10 +249,11 @@ export function getUpdateStatusMessage(
     result?: ApplicationUpdateCheckResult,
 ): string | undefined {
     if (!result) return undefined;
-    if (result.status === 'up-to-date') return messages.latestVersion;
-    if (result.status === 'unsupported') return messages.updateUnavailable;
-    if (result.status === 'error') return messages.updateCheckFailed;
-    return messages.updateAvailable.replace(
+    if (result.status === 'up-to-date') return messages.common.latestVersion;
+    if (result.status === 'unsupported')
+        return messages.updates.updateUnavailable;
+    if (result.status === 'error') return messages.updates.updateCheckFailed;
+    return messages.updates.updateAvailable.replace(
         '{version}',
         result.latestVersion ?? '',
     );

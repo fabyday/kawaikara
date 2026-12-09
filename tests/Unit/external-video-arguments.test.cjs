@@ -32,16 +32,16 @@ function load(file, mocks = {}, platform = process.platform) {
 }
 const parser = load('src/Main/Functional/External/ExternalOpen.ts');
 
-test('OS video arguments accept spaces, Unicode and encoded file URLs, not executable/options/deep-linked files', () => {
+test('OS video arguments accept spaces, Unicode and encoded file URLs, not options or deep-linked files', () => {
     const filename = path.resolve('videos', '한글 sample.MP4');
     for (const value of [filename, pathToFileURL(filename).href]) {
         assert.equal(
-            parser.parseExternalVideoFile(value).localVideoPath,
+            parser.parseExternalFile(value).localFilePath,
             filename,
         );
         assert.equal(
             parser.parseExternalOpenArguments(['app.exe', value])[0]
-                .localVideoPath,
+                .localFilePath,
             filename,
         );
     }
@@ -49,13 +49,14 @@ test('OS video arguments accept spaces, Unicode and encoded file URLs, not execu
         'movie.mp4',
         '--file=movie.mp4',
         'https://example.com/movie.mp4',
-        path.resolve('app.exe'),
         '\\\\?\\C:\\movie.mp4',
         '\\\\.\\C:\\movie.mp4',
         'file:%broken',
     ]) {
-        assert.equal(parser.parseExternalVideoFile(value), undefined, value);
+        assert.equal(parser.parseExternalFile(value), undefined, value);
     }
+    assert.equal(parser.parseExternalOpenArguments(['electron', path.resolve('app.js'), filename], true)[0].localFilePath, filename);
+    assert.equal(parser.parseExternalFile(path.resolve('document.pdf')).localFilePath, path.resolve('document.pdf'));
     assert.equal(
         parser.parseExternalOpenArguments([filename]).length,
         0,

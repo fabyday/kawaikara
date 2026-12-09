@@ -23,10 +23,12 @@ export function installEditableFocusReporter(
             ipcRenderer.send(IPC_CHANNELS.overlay.editingChanged, editing);
         }
         if (!preservePageTabNavigation) return;
+        const active = getDeepActiveElement();
         const navigating =
             !navigationReleased &&
             document.hasFocus() &&
-            isPageNavigationControl(getDeepActiveElement());
+            isPageNavigationControl(active) &&
+            (editing || !isFocusedMediaControl(active));
         if (navigating === lastTabNavigation) return;
         lastTabNavigation = navigating;
         ipcRenderer.send(IPC_CHANNELS.overlay.tabNavigationChanged, navigating);
@@ -146,4 +148,67 @@ function isPageNavigationControl(element: Element | null): boolean {
         'menuitemradio',
         'slider',
     ].includes(element.getAttribute('role') ?? '');
+}
+
+/**
+ * Recognizes focused media and controls over a visible media box without site selectors.
+ * @param element - Deep focused element, including controls inside an open shadow root.
+ * @returns Whether a non-editable control should yield Tab to the application shortcut.
+ * @remarks Forms and dialogs keep their own traversal even when drawn over a player.
+ * Only focus reports perform this bounded media query; no timer or page-wide observer runs.
+ */
+function isFocusedMediaControl(element: Element | null): boolean {
+    if (!(element instanceof HTMLElement)) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    // Check every containing shadow boundary before deciding: a dialog outside a
+    // shadow root must still protect the controls hosted inside that root.
+    const roots: (Document | ShadowRoot)[] = [];
+    let current: Element = element;
+    for (;;) {
+        if (
+            current.closest(
+                'form, dialog, [role="dialog"], [role="alertdialog"]',
+            )
+        )
+            return false;
+        const root = current.getRootNode();
+        if (root instanceof Document) {
+            roots.push(root);
+            break;
+        }
+        if (!(root instanceof ShadowRoot)) return false;
+        roots.push(root);
+        current = root.host;
+    }
+    for (const root of roots) {
+        for (const media of Array.from(
+            root.querySelectorAll('video, audio[controls]'),
+        )) {
+            const box = media.getBoundingClientRect();
+            if (
+                box.width <= 0 ||
+                box.height <= 0 ||
+                box.right <= 0 ||
+                box.bottom <= 0 ||
+                box.left >= window.innerWidth ||
+                box.top >= window.innerHeight
+            )
+                continue;
+            const style = getComputedStyle(media);
+            if (style.visibility !== 'visible' || style.opacity === '0')
+                continue;
+            if (element === media) return true;
+            if (
+                x >= box.left &&
+                x <= box.right &&
+                y >= box.top &&
+                y <= box.bottom
+            )
+                return true;
+        }
+    }
+    return false;
 }

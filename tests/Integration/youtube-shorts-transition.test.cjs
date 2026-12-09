@@ -256,3 +256,30 @@ test('real PiP page transforms preserve the Short and restore temporary scroll s
     assert.equal(s.top, s.expected); assert.equal(s.moves, 0);
     assert.equal(await p.evaluate(() => document.querySelector('#shorts-container').style.scrollSnapType), 'y mandatory');
 });
+
+test('public Site API coordinates the real host PiP layout and releases its bridge on exit',async t=>{
+    const p=await fixture(t);
+    const sdk=require('@kawaikara/site-api');
+    const host=load('src/Main/Inject/UnifiedPictureInPicturePage.ts');
+    await p.evaluate(sdk.serializePageInjectionWithApi((_options,api)=>{
+        window.pageApi=api;window.transitions=[];
+        window.stopPageApi=api.pictureInPicture.onTransition(change=>window.transitions.push(change.phase));
+    },{}));
+    assert.equal(await p.evaluate(()=>pageApi.pictureInPicture.getVideo()),undefined);
+    const result=await p.evaluate(host.createEnterUnifiedPictureInPictureScript({
+        labels:{play:'Play',pause:'Pause',returnToApp:'Return'},contentOverlaySelectors:[],playbackButtonSize:32,
+        playbackMessage:'play',restoreMessage:'restore',videoSizeMessage:'size:',
+    }));
+    assert.equal(result.status,'entered');
+    assert.equal(await p.evaluate(()=>pageApi.pictureInPicture.getVideo()===current()),true);
+    await p.evaluate(()=>pageApi.pictureInPicture.releaseLayoutForNavigation());
+    assert.equal(await p.evaluate(()=>window.__kawaikaraUnifiedPictureInPicture.layoutReleased),true);
+    await p.evaluate(()=>pageApi.pictureInPicture.restoreLayoutAfterNavigation());
+    assert.equal(await p.evaluate(()=>window.__kawaikaraUnifiedPictureInPicture.layoutReleased),false);
+    await p.evaluate(controls.createExitUnifiedPictureInPictureScript());
+    assert.equal(await p.evaluate(()=>pageApi.pictureInPicture.getVideo()),undefined);
+    await p.evaluate(()=>stopPageApi());
+    const previous=await p.evaluate(()=>transitions.length);
+    await finish(p);
+    assert.equal(await p.evaluate(()=>transitions.length),previous);
+});

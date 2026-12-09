@@ -75,9 +75,11 @@ export function resolveProviderLocaleDescriptors(
         key: string,
     ): ProviderLocalizedText => {
         const inferred =
-            explicit !== undefined
-                ? explicit
-                : readProviderLocaleText(localization, key);
+            typeof explicit === 'string' && /^%([^%]+)%$/.test(explicit)
+                ? readProviderLocaleText(localization, explicit.slice(1, -1))
+                : explicit !== undefined
+                  ? explicit
+                  : readProviderLocaleText(localization, key);
         if (inferred === undefined) {
             throw new Error(
                 `Provider ${providerId} must declare a title or locale message ${key}.`,
@@ -90,9 +92,9 @@ export function resolveProviderLocaleDescriptors(
         explicit: ProviderLocalizedText | undefined,
         key: string,
     ): ProviderLocalizedText | undefined =>
-        explicit !== undefined
-            ? explicit
-            : readProviderLocaleText(localization, key);
+        explicit === undefined
+            ? readProviderLocaleText(localization, key)
+            : requiredText(explicit, key);
 
     return {
         ...metadata,
@@ -152,6 +154,29 @@ export function resolveProviderLocaleDescriptors(
                               setting.description,
                               `settings.${setting.key}.description`,
                           ),
+                          ...(setting.type === 'number'
+                              ? {
+                                    unit: optionalText(
+                                        setting.unit,
+                                        `settings.${setting.key}.unit`,
+                                    ),
+                                }
+                              : {}),
+                          ...(setting.type === 'select'
+                              ? {
+                                    options: setting.options.map((option) => ({
+                                        ...option,
+                                        label: requiredText(
+                                            option.label,
+                                            `settings.${setting.key}.${option.value}.label`,
+                                        ),
+                                        description: optionalText(
+                                            option.description,
+                                            `settings.${setting.key}.${option.value}.description`,
+                                        ),
+                                    })),
+                                }
+                              : {}),
                           ...(setting.type === 'item-list'
                               ? {
                                     emptyText: optionalText(

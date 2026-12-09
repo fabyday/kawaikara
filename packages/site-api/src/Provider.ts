@@ -1,4 +1,8 @@
 import type {
+    ProviderRuntime,
+    ProviderRuntimeContext,
+} from './ProviderRuntime';
+import type {
     ExternalAppIntegration,
     ExternalApps,
     ExternalAppResult,
@@ -29,6 +33,8 @@ import type {
 export type SitePermission =
     | 'navigation'
     | 'internal-view'
+    | 'node-modules'
+    | 'native-modules'
     | 'plugin-view'
     | 'script-injection'
     | 'cookies'
@@ -44,8 +50,6 @@ export interface SiteMenuDescriptor {
     readonly order?: number;
     /** The icon value. */
     readonly icon?: string;
-    /** @deprecated Use panels with an internal PluginView descriptor. */
-    readonly panel?: string;
     /** Panels displayed in the shared PluginView area while this Provider is selected. */
     readonly panels?: readonly PluginViewPanelDescriptor[];
 }
@@ -53,10 +57,10 @@ export interface SiteMenuDescriptor {
 /** Defines the plugin view panel content type. */
 export type PluginViewPanelContent =
     | {
-          /** An application-owned Renderer panel. Third-party Bundles cannot add view ids. */
-          readonly kind: 'internal';
-          /** The view ID value. */
-          readonly viewId: string;
+          /** Provider-owned HTML loaded in an isolated menu frame with a scoped Site API client. */
+          readonly kind: 'document';
+          /** HTML path relative to this Provider directory; absolute URLs and traversal are rejected. */
+          readonly url: string;
       }
     | {
           /** A sandboxed document with no Kawaikara IPC or parent-origin access. */
@@ -87,6 +91,10 @@ export interface SiteShortcutDescriptor {
 
 /** Describes the site action shortcut descriptor contract. */
 export interface SiteActionShortcutDescriptor {
+    /** Provider code or its local renderer handles this action. */
+    readonly target?: 'provider' | 'renderer';
+    /** Extra modifiers the renderer may interpret as precision variants. */
+    readonly modifierVariants?: readonly ('control' | 'alt')[];
     /** Globally unique preference id, conventionally provider:<provider-id>:<action>. */
     readonly id: string;
     /** The title value. */
@@ -116,6 +124,13 @@ export interface ProviderSettingListItem {
 
 /** Describes the provider setting descriptor base contract. */
 interface ProviderSettingDescriptorBase {
+    /** Enables the control only when another setting has this effective value. */
+    readonly enabledWhen?: {
+        /** Key in the same Provider settings record. */
+        readonly key: string;
+        /** Required scalar value. */
+        readonly equals: boolean | number | string;
+    };
     /** The key value. */
     readonly key: string;
     /** The title value. */
@@ -149,6 +164,8 @@ export interface ProviderSelectSettingDescriptor
     extends ProviderSettingDescriptorBase {
     /** Single-choice control rendered by the App. */
     readonly type: 'select';
+    /** Optional radio cards retain a descriptive choice layout. */
+    readonly presentation?: 'select' | 'radio';
     /** Value used when persisted data is absent or invalid. */
     readonly defaultValue: string;
     /** Stable values and Bundle-localized display names. */
@@ -157,13 +174,35 @@ export interface ProviderSelectSettingDescriptor
         readonly value: string;
         /** Localized display name. */
         readonly label: ProviderLocalizedText;
+        /** Help text shown alongside a radio choice. */
+        readonly description?: ProviderLocalizedText;
     }[];
     /** Optional compatibility behavior for document patches. */
     readonly reloadOnChange?: boolean;
 }
 
+/** Bounded number control rendered and stored by Kawaikara. */
+export interface ProviderNumberSettingDescriptor
+    extends ProviderSettingDescriptorBase {
+    /** Numeric input discriminant. */
+    readonly type: 'number';
+    /** Value used before the user saves a setting. */
+    readonly defaultValue: number;
+    /** Inclusive lower bound. */
+    readonly min: number;
+    /** Inclusive upper bound. */
+    readonly max: number;
+    /** Positive increment for the input. */
+    readonly step?: number;
+    /** Localized unit displayed after the number. */
+    readonly unit?: ProviderLocalizedText;
+    /** Whether changing the value recreates the Provider. */
+    readonly reloadOnChange?: boolean;
+}
+
 /** Supported Provider and Plugin preference controls. */
 export type ProviderSettingDescriptor =
+    | ProviderNumberSettingDescriptor
     | ProviderBooleanSettingDescriptor
     | ProviderSelectSettingDescriptor
     | ProviderItemListSettingDescriptor;
@@ -337,6 +376,12 @@ export type ProviderDecoratorMetadata = Partial<
             readonly title?: ProviderLocalizedText;
             /** The settings value. */
             readonly settings: readonly (
+                | (Omit<ProviderNumberSettingDescriptor, 'title'> & {
+                      /** Localized number label. */ readonly title?: ProviderLocalizedText;
+                  })
+                | (Omit<ProviderSelectSettingDescriptor, 'title'> & {
+                      /** Localized choice label. */ readonly title?: ProviderLocalizedText;
+                  })
                 | (Omit<ProviderBooleanSettingDescriptor, 'title'> & {
                       /** The title value. */
                       readonly title?: ProviderLocalizedText;
@@ -382,9 +427,13 @@ export type ProviderSettingValue =
 export type ProviderSettings = Readonly<Record<string, ProviderSettingValue>>;
 
 /**
- * Owns one active site integration. Kawaikara supplies its context, applies
- * initial settings, calls load(), and calls unload() when retiring the instance.
- * Override policies rather than manipulating Electron windows.
+ * Base lifecycle and policies for every Provider, independent of its loading strategy.
+ * Implement load() to open a bundle-local document or orchestrate custom navigation
+ * through SiteContext. Concrete subclasses need a public SiteContext constructor.
+ * Kawaikara applies initial settings before load() and calls unload() on retirement;
+ * the inherited unload() disposes subscriptions. This class does not navigate or
+ * register page lifecycle hooks automatically. AbstractUrlProvider adds that
+ * convenience, with the same permission checks and host-owned capabilities.
  */
 export abstract class AbstractProvider {
     /** The subscriptions value. */
@@ -418,6 +467,18 @@ export abstract class AbstractProvider {
     }
 
     /**
+     * Handles a message from this Provider's own local renderer.
+     * Kawaikara validates the sender and bounds the serialized message before dispatch.
+     * Unknown operations should reject; do not interpret method names as code or paths.
+     */
+    async onViewRequest(
+        _method: string,
+        _args: readonly unknown[],
+    ): Promise<unknown> {
+        throw new Error('Unsupported Provider operation.');
+    }
+
+    /**
      * Receive this Provider's namespaced settings before load and whenever the
      * user saves a change. Providers should treat missing keys as defaults.
      */
@@ -443,10 +504,12 @@ export abstract class AbstractProvider {
     }
 
     /**
-     * Selects Tab ownership for the current URL. Controls preserves native control traversal;
-     * menu gives Kawaikara's menu shortcut priority over non-editable player controls.
-     * Text editing and explicit Escape release remain App-owned safety rules.
-     * Called synchronously on input: keep this pure and inexpensive. Older bundles default to controls.
+     * Selects Tab ownership for the current URL. Controls preserves ordinary page traversal;
+     * the App still releases non-editable controls over visible media to its menu shortcut.
+     * Menu gives that shortcut priority over all non-editable controls on the route,
+     * including player controls outside the media box. Text editing and explicit Escape
+     * release remain App-owned rules. Called synchronously on input: keep this pure and
+     * inexpensive. Older bundles default to controls.
      */
     getTabNavigationPolicy(_url: string): 'controls' | 'menu' {
         return 'controls';
@@ -515,9 +578,15 @@ export abstract class AbstractProvider {
     }
 }
 
-/** Standard URL-backed Provider lifecycle with application-owned page hooks. */
+/** Convenience Provider for a declared starting URL and repeatable page hooks.
+ * Supply url instead of implementing load(): the inherited implementation awaits
+ * beforeLoad(), registers page lifecycle listeners, then calls viewer.loadURL().
+ * With a permitted page pipeline, afterLoad() may run several times per navigation.
+ * Use AbstractProvider when the Provider should own that orchestration, including
+ * local documents that do not need page hooks. Both classes use the same scoped
+ * SiteContext; this subclass grants no additional permissions or native access. */
 export abstract class AbstractUrlProvider extends AbstractProvider {
-    /** The URL value. */
+    /** Starting address passed to viewer.loadURL(); manifest permissions still apply. */
     protected abstract readonly url: string;
 
     /** Creates an instance of AbstractUrlProvider. */
@@ -593,6 +662,15 @@ export type ProviderConstructor = {
     new (context: SiteContext): AbstractProvider;
     /** App integrations owned by this Provider; IDs must also appear in its manifest. */
     readonly externalAppIntegrations?: readonly ExternalAppIntegration[];
+    /**
+     * Creates optional services once per installed registration, independently of viewer load().
+     * @param context - Revocable, owner-scoped capabilities supplied by Kawaikara.
+     * @returns Domain operations and optional native lifecycle; errors reach the requesting surface.
+     */
+    readonly createRuntime?: (
+        context: ProviderRuntimeContext,
+    ) => ProviderRuntime | Promise<ProviderRuntime>;
+
     /**
      * Handles a declared download action without constructing a viewer instance.
      * @param url - HTTPS source validated against this Provider's declared hosts.

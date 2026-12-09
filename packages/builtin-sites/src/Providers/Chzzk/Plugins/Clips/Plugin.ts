@@ -1,5 +1,6 @@
 import {
     AbstractPlugin,
+    ShortcutKey,
     plugin,
     defineProviderLocale,
     readShortFormVideoAutoAdvance,
@@ -78,7 +79,7 @@ export default class ChzzkClipsPlugin extends AbstractPlugin {
             // and the visible carousel controls. A trusted key press is the final
             // site-native fallback; synthetic KeyboardEvents are ignored.
             this.requirePage().sendKeyPress(
-                command === 'next' ? 'ArrowDown' : 'ArrowUp',
+                command === 'next' ? ShortcutKey.Down : ShortcutKey.Up,
             );
         }
     }

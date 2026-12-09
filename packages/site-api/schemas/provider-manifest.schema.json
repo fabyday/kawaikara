@@ -15,21 +15,47 @@
     "descriptors"
   ],
   "properties": {
-    "$schema": { "type": "string" },
-    "schemaVersion": { "const": 1 },
-    "id": { "$ref": "definitions.schema.json#/definitions/id" },
-    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
-    "version": { "$ref": "definitions.schema.json#/definitions/semver" },
-    "apiVersion": { "const": 1 },
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "definitions.schema.json#/definitions/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "version": {
+      "$ref": "definitions.schema.json#/definitions/semver"
+    },
+    "apiVersion": {
+      "const": 1
+    },
     "main": {
       "allOf": [
-        { "$ref": "definitions.schema.json#/definitions/safeRelativePath" },
-        { "pattern": "\\.(?:cjs|js)$" }
+        {
+          "$ref": "definitions.schema.json#/definitions/safeRelativePath"
+        },
+        {
+          "pattern": "\\.(?:cjs|js)$"
+        }
       ]
     },
-    "permissions": { "$ref": "definitions.schema.json#/definitions/permissions" },
-    "plugins": { "$ref": "definitions.schema.json#/definitions/safeRelativePaths" },
+    "permissions": {
+      "$ref": "definitions.schema.json#/definitions/permissions"
+    },
+    "plugins": {
+      "$ref": "definitions.schema.json#/definitions/safeRelativePaths"
+    },
     "descriptors": {
       "$ref": "#/definitions/descriptors"
     }
@@ -38,35 +64,68 @@
     "descriptors": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["menu"],
+      "required": [
+        "menu"
+      ],
       "properties": {
-        "address": { "$ref": "#/definitions/address" },
-        "browserIdentity": { "$ref": "#/definitions/browserIdentity" },
-        "isolation": { "$ref": "#/definitions/isolation" },
-        "locale": { "$ref": "#/definitions/locale" },
-        "menu": { "$ref": "#/definitions/menu" },
-        "pictureInPicture": { "$ref": "#/definitions/pictureInPicture" },
-        "shortcut": { "$ref": "#/definitions/shortcut" },
-        "shortFormVideo": { "$ref": "#/definitions/shortFormVideo" }
+        "address": {
+          "$ref": "#/definitions/address"
+        },
+        "browserIdentity": {
+          "$ref": "#/definitions/browserIdentity"
+        },
+        "isolation": {
+          "$ref": "#/definitions/isolation"
+        },
+        "locale": {
+          "$ref": "#/definitions/locale"
+        },
+        "menu": {
+          "$ref": "#/definitions/menu"
+        },
+        "pictureInPicture": {
+          "$ref": "#/definitions/pictureInPicture"
+        },
+        "shortcut": {
+          "$ref": "#/definitions/shortcut"
+        },
+        "shortFormVideo": {
+          "$ref": "#/definitions/shortFormVideo"
+        }
       }
     },
     "address": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["hosts"],
+      "required": [
+        "hosts"
+      ],
       "properties": {
         "hosts": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "definitions.schema.json#/definitions/nonEmptyString" }
+          "items": {
+            "$ref": "definitions.schema.json#/definitions/nonEmptyString"
+          }
         }
       }
     },
     "browserIdentity": {
       "type": "object",
       "additionalProperties": false,
-      "anyOf": [{ "required": ["userAgent"] }, { "required": ["requestHeaderOverrides"] }],
+      "anyOf": [
+        {
+          "required": [
+            "userAgent"
+          ]
+        },
+        {
+          "required": [
+            "requestHeaderOverrides"
+          ]
+        }
+      ],
       "properties": {
         "userAgent": {
           "description": "Use a complete UA on every OS, or chromium to strip application tokens from the runtime UA.",
@@ -78,8 +137,13 @@
           "description": "Literal header values keyed by HTTP header name, applied after the Provider request hook.",
           "type": "object",
           "minProperties": 1,
-          "propertyNames": { "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" },
-          "additionalProperties": { "type": "string", "pattern": "^[\\t\\x20-\\x7e\\x80-\\xff]*$" }
+          "propertyNames": {
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[\\t\\x20-\\x7e\\x80-\\xff]*$"
+          }
         },
         "requestHosts": {
           "$ref": "definitions.schema.json#/definitions/stringArray"
@@ -96,8 +160,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "defaultBrowserProfile": { "$ref": "definitions.schema.json#/definitions/id" },
-        "drm": { "type": "boolean" }
+        "defaultBrowserProfile": {
+          "$ref": "definitions.schema.json#/definitions/id"
+        },
+        "drm": {
+          "type": "boolean"
+        }
       }
     },
     "locale": {
@@ -106,61 +174,102 @@
       "properties": {
         "resource": {
           "allOf": [
-            { "$ref": "definitions.schema.json#/definitions/safeRelativePath" },
-            { "pattern": "\\.json$" }
+            {
+              "$ref": "definitions.schema.json#/definitions/safeRelativePath"
+            },
+            {
+              "pattern": "\\.json$"
+            }
           ],
           "description": "Provider-relative locale resource containing locale -> message key -> text."
         },
-        "supportedLocales": { "$ref": "definitions.schema.json#/definitions/stringArray" },
-        "defaultLocale": { "$ref": "definitions.schema.json#/definitions/nonEmptyString" }
+        "supportedLocales": {
+          "$ref": "definitions.schema.json#/definitions/stringArray"
+        },
+        "defaultLocale": {
+          "$ref": "definitions.schema.json#/definitions/nonEmptyString"
+        }
       }
     },
     "menu": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["category"],
+      "required": [
+        "category"
+      ],
       "properties": {
-        "category": { "$ref": "definitions.schema.json#/definitions/nonEmptyString" },
-        "order": { "type": "number" },
-        "icon": { "type": "string", "minLength": 1 },
-        "panel": {
-          "description": "Deprecated. Use panels.",
+        "category": {
+          "$ref": "definitions.schema.json#/definitions/nonEmptyString"
+        },
+        "order": {
+          "type": "number"
+        },
+        "icon": {
           "type": "string",
-          "minLength": 1,
-          "deprecated": true
+          "minLength": 1
         },
         "panels": {
           "type": "array",
-          "items": { "$ref": "#/definitions/panel" }
+          "items": {
+            "$ref": "#/definitions/panel"
+          }
         }
       }
     },
     "panel": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "content"],
+      "required": [
+        "id",
+        "content"
+      ],
       "properties": {
-        "id": { "$ref": "definitions.schema.json#/definitions/id" },
-        "title": { "$ref": "definitions.schema.json#/definitions/localizedText" },
-        "order": { "type": "number" },
+        "id": {
+          "$ref": "definitions.schema.json#/definitions/id"
+        },
+        "title": {
+          "$ref": "definitions.schema.json#/definitions/localizedText"
+        },
+        "order": {
+          "type": "number"
+        },
         "content": {
           "oneOf": [
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "viewId"],
+              "required": [
+                "kind",
+                "url"
+              ],
               "properties": {
-                "kind": { "const": "internal" },
-                "viewId": { "$ref": "definitions.schema.json#/definitions/id" }
+                "kind": {
+                  "const": "document"
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?/)[^\\\\\\u0000?#:]+\\.html?$",
+                  "description": "Provider-relative HTML entry; the host validates canonical filesystem containment."
+                }
               }
             },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "html"],
+              "required": [
+                "kind",
+                "html"
+              ],
               "properties": {
-                "kind": { "const": "html" },
-                "html": { "type": "string", "minLength": 1 }
+                "kind": {
+                  "const": "html"
+                },
+                "html": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             }
           ]
@@ -171,26 +280,47 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": { "type": "boolean" }
+        "enabled": {
+          "type": "boolean"
+        }
       }
     },
     "shortcut": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "defaultKey": { "type": "string", "minLength": 1 },
+        "defaultKey": {
+          "type": "string",
+          "minLength": 1
+        },
         "actions": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "defaultKey", "action"],
+            "required": [
+              "id",
+              "defaultKey",
+              "action"
+            ],
             "properties": {
-              "id": { "$ref": "definitions.schema.json#/definitions/id" },
-              "title": { "$ref": "definitions.schema.json#/definitions/localizedText" },
-              "description": { "$ref": "definitions.schema.json#/definitions/localizedText" },
-              "defaultKey": { "type": "string", "minLength": 1 },
-              "action": { "type": "string", "minLength": 1 }
+              "id": {
+                "$ref": "definitions.schema.json#/definitions/id"
+              },
+              "title": {
+                "$ref": "definitions.schema.json#/definitions/localizedText"
+              },
+              "description": {
+                "$ref": "definitions.schema.json#/definitions/localizedText"
+              },
+              "defaultKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         }
@@ -200,23 +330,38 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "previous": { "type": "boolean" },
-        "next": { "type": "boolean" },
+        "previous": {
+          "type": "boolean"
+        },
+        "next": {
+          "type": "boolean"
+        },
         "autoAdvance": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["settingKey", "defaultValue"],
+          "required": [
+            "settingKey",
+            "defaultValue"
+          ],
           "properties": {
-            "settingKey": { "$ref": "definitions.schema.json#/definitions/id" },
-            "defaultValue": { "type": "boolean" }
+            "settingKey": {
+              "$ref": "definitions.schema.json#/definitions/id"
+            },
+            "defaultValue": {
+              "type": "boolean"
+            }
           }
         },
         "publisherBan": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["settingKey"],
+          "required": [
+            "settingKey"
+          ],
           "properties": {
-            "settingKey": { "$ref": "definitions.schema.json#/definitions/id" }
+            "settingKey": {
+              "$ref": "definitions.schema.json#/definitions/id"
+            }
           }
         }
       }

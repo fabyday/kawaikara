@@ -13,7 +13,7 @@ function fixture(whenReady, updateProfile) {
             app: { getPath: (name) => `/fixture/${name}` },
             components: { WIDEVINE_CDM_ID: 'fixture-widevine', whenReady },
         },
-        '@kawaikara/builtin-sites': {},
+        '../Bundle/BundledPackages': { loadBundledPackages() { throw new Error('Not reached in startup-order tests'); } },
         'node:fs/promises': { rm: async () => {} },
         '../../Platform/Presentation': {
             restoreApplicationPresentation: async () =>

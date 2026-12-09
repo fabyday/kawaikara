@@ -3,7 +3,7 @@ import type { ProviderManager } from '../../Manager/ProviderManager';
 import { ShortcutManager } from '../../Manager/ShortcutManager';
 import { createProviderShortcutBindings } from '../Bundle/Provider/ProviderShortcuts';
 import { createShortFormShortcutBindings } from '../Bundle/Provider/ShortFormShortcuts';
-import { matchesVideoShortcutInput } from '../Video/VideoShortcutInput';
+import { matchesRendererShortcut } from './RendererShortcuts';
 import type { ViewerRuntime } from '../Viewer/ViewerRuntime';
 import { createViewerShortcutBindings } from '../Viewer/ViewerShortcuts';
 
@@ -52,8 +52,12 @@ export function createApplicationShortcuts(
             )
                 return true;
             if (
-                sites.isCurrentSite('kawaikara.video') &&
-                matchesVideoShortcutInput(input, preferences.get().shortcuts)
+                matchesRendererShortcut(
+                    input,
+                    sites.listMenuItems().find((site) => site.isCurrent)
+                        ?.actionShortcuts ?? [],
+                    preferences.get().shortcuts,
+                )
             )
                 return false;
             return undefined;

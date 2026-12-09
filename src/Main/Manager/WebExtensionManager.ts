@@ -38,7 +38,7 @@ export class WebExtensionManager {
     constructor(
         statePath: string,
         sites: ProviderManager,
-        viewerRuntime: Pick<ViewerRuntime, 'video' | 'viewer'>,
+        viewerRuntime: Pick<ViewerRuntime, 'localView' | 'viewer'>,
         getLocale: () => AppLocale = () => 'system',
     ) {
         this.bridge = new WebExtensionBridge({

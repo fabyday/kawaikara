@@ -1,35 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { PluginViewPanelInfo, AppMessages } from '../../../Common/IPC';
 import type {
-    PluginViewPanelInfo,
-    AppMessages,
-    VideoLibraryMessages,
-} from '../../../Common/IPC';
-import type { ProviderLocalizedText } from '@kawaikara/site-api';
-import { VideoLibraryMenuPanel } from './VideoLibraryMenuPanel';
+    ProviderLocalizedText,
+    ProviderPanelContext,
+} from '@kawaikara/site-api';
+import { ProviderDocumentPanel } from './ProviderDocumentPanel';
 
-/** Describes the plugin view host props contract. */
+/** Host layout inputs; document content and behavior remain owned by the Provider. */
 interface PluginViewHostProps {
-    /** Copy resolved in Main. */
+    /** Installed Provider selected in the menu. */
+    readonly providerId: string;
+    /** Shared application labels. */
     readonly messages: AppMessages;
-    /** The locale value. */
+    /** Effective locale supplied to each document mount. */
     readonly locale: string;
-    /** The panels value. */
+    /** Current application theme preference. */
+    readonly theme: ProviderPanelContext['theme'];
+    /** Declared panel metadata from the host catalog. */
     readonly panels: readonly PluginViewPanelInfo[];
-    /** The refresh key value. */
+    /** Changes when the menu is reopened. */
     readonly refreshKey: number;
-    /** The video library labels value. */
-    readonly videoLibraryLabels: VideoLibraryMessages;
-    /** Callback used to handle on error. */
+    /** Reports document failures in the app-owned error surface. */
     readonly onError: (message: string) => void;
 }
 
-/** Performs the plugin view host operation. */
+/** Provides tab selection and available space without importing any Provider renderer. */
 export function PluginViewHost({
+    providerId,
     messages,
     locale,
+    theme,
     panels,
     refreshKey,
-    videoLibraryLabels,
     onError,
 }: PluginViewHostProps) {
     const orderedPanels = useMemo(
@@ -43,7 +45,6 @@ export function PluginViewHost({
     const [selectedPanelId, setSelectedPanelId] = useState(
         orderedPanels[0]?.id,
     );
-
     useEffect(() => {
         setSelectedPanelId((current) =>
             current && orderedPanels.some(({ id }) => id === current)
@@ -51,24 +52,23 @@ export function PluginViewHost({
                 : orderedPanels[0]?.id,
         );
     }, [orderedPanels]);
-
-    const selectedPanel =
+    const selected =
         orderedPanels.find(({ id }) => id === selectedPanelId) ??
         orderedPanels[0];
-    if (!selectedPanel) return null;
-
+    if (!selected) return null;
+    const title = resolveLocalizedText(selected.title, locale);
     return (
         <section className="plugin-view-host">
             {orderedPanels.length > 1 ? (
                 <div
-                    aria-label={messages.pluginPanels}
+                    aria-label={messages.navigation.pluginPanels}
                     className="plugin-view-tabs"
                     role="tablist">
                     {orderedPanels.map((panel) => (
                         <button
-                            aria-selected={panel.id === selectedPanel.id}
+                            aria-selected={panel.id === selected.id}
                             className={
-                                panel.id === selectedPanel.id
+                                panel.id === selected.id
                                     ? 'is-active'
                                     : undefined
                             }
@@ -82,68 +82,32 @@ export function PluginViewHost({
                 </div>
             ) : null}
             <div className="plugin-view-content" role="tabpanel">
-                <PluginViewPanel
-                    unsupportedLabel={messages.unknownPanel}
-                    key={selectedPanel.id}
-                    labels={videoLibraryLabels}
-                    panel={selectedPanel}
-                    refreshKey={refreshKey}
-                    title={resolveLocalizedText(selectedPanel.title, locale)}
-                    onError={onError}
-                />
+                {selected.content.kind === 'document' ? (
+                    <ProviderDocumentPanel
+                        key={selected.id}
+                        providerId={providerId}
+                        panelId={selected.id}
+                        title={title}
+                        locale={locale}
+                        theme={theme}
+                        refreshKey={refreshKey}
+                        onError={onError}
+                    />
+                ) : (
+                    <iframe
+                        key={selected.id}
+                        className="plugin-view-frame"
+                        sandbox="allow-forms allow-scripts"
+                        srcDoc={selected.content.html}
+                        title={title}
+                    />
+                )}
             </div>
         </section>
     );
 }
 
-function PluginViewPanel({
-    unsupportedLabel,
-    labels,
-    panel,
-    refreshKey,
-    title,
-    onError,
-}: {
-    /** The labels value. */
-    readonly labels: VideoLibraryMessages;
-    /** Localized unsupported-panel message template. */
-    readonly unsupportedLabel: string;
-    /** The panel value. */
-    readonly panel: PluginViewPanelInfo;
-    /** The refresh key value. */
-    readonly refreshKey: number;
-    /** The title value. */
-    readonly title: string;
-    /** Callback used to handle on error. */
-    readonly onError: (message: string) => void;
-}) {
-    if (panel.content.kind === 'html') {
-        return (
-            <iframe
-                className="plugin-view-frame"
-                sandbox="allow-forms allow-scripts"
-                srcDoc={panel.content.html}
-                title={title}
-            />
-        );
-    }
-    if (panel.content.viewId === 'video-library') {
-        return (
-            <VideoLibraryMenuPanel
-                labels={labels}
-                refreshKey={refreshKey}
-                onError={onError}
-            />
-        );
-    }
-    return (
-        <div className="plugin-view-unsupported">
-            {unsupportedLabel.replace('{title}', () => title)}
-        </div>
-    );
-}
-
-/** Resolves the localized text. */
+/** Resolves a descriptor title with exact locale, language and English fallbacks. */
 function resolveLocalizedText(
     value: ProviderLocalizedText,
     locale: string,

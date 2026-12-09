@@ -13,7 +13,8 @@ const root = path.resolve(__dirname, '../..');
 const code = buildSync({
     stdin: {
         contents: `export { IpcManager } from './src/Main/Manager/IPCManager';
-                   export { IPC_CHANNELS } from './src/Common/IPC';`,
+                   export { IPC_CHANNELS } from './src/Common/IPC';
+                   export { PROVIDER_VIEW_CHANNELS } from './src/Common/ProviderViewChannels';`,
         resolveDir: root,
         loader: 'ts',
     },
@@ -75,13 +76,13 @@ function fixture() {
                   }
                 : require(id),
     });
-    const { IpcManager, IPC_CHANNELS: channels } = module.exports;
+    const { IpcManager, IPC_CHANNELS: channels, PROVIDER_VIEW_CHANNELS: viewChannels } = module.exports;
     const windows = {
         setEditingState: (...args) => calls.push(['editing', ...args]),
         setTabNavigationState: (...args) => calls.push(['tab-navigation', ...args]),
-        setInternalVideoPresentation: (...args) =>
+        setLocalDocumentPresentation: (...args) =>
             calls.push(['presentation', ...args]),
-        notifyVideoPlaybackRendererReady: (...args) =>
+        notifyNativeRendererReady: (...args) =>
             calls.push(['ready', ...args]),
         commandLogViewer: (...args) => calls.push(['log', ...args]),
         hideOverlay: () => calls.push(['hide']),
@@ -95,20 +96,26 @@ function fixture() {
         selectLocation: (locale) => calls.push(['location', locale]),
     };
     const sites = {
+        ensureRuntime:async()=>{},
         load: async () => {
             throw new Error('Provider failed');
         },
     };
+    const runtime = asViewerRuntime(windows);
+    runtime.viewServices.push(...[{ providerId: 'kawaikara.video', methods: {
+            librarySnapshot: { audience: 'both', run: () => { calls.push(['library']); return []; } },
+            presentationChanged: { run: ({ viewId }, state) => windows.setLocalDocumentPresentation(viewId, state) },
+            playbackRendererReady: { run: ({ viewId }) => windows.notifyNativeRendererReady(viewId) },
+        } }]);
     const manager = new IpcManager(
         {},
         sites,
-        asViewerRuntime(windows),
+        runtime,
         {
             get: () => ({ graphicsMode: 'native' }),
             update: async (patch) => patch,
         },
         social,
-        {},
         {},
         {},
         {},
@@ -123,10 +130,19 @@ function fixture() {
     const mainFrame = {
         url: pathToFileURL(path.join(root, 'dist/renderer/index.html')).href,
     };
-    const event = { sender: { id: 10, mainFrame }, senderFrame: mainFrame };
+    const event = { sender: { id: 10, mainFrame, isDestroyed: () => false }, senderFrame: mainFrame };
+    windows.overlaySurface = { webContents: event.sender };
+    const videoFrame = { url: pathToFileURL(path.join(path.dirname(require.resolve('@kawaikara/builtin-sites')), 'Providers/Video/Renderer/index.html')).href };
+    const videoEvent = { sender: { id: 11, mainFrame: videoFrame, isDestroyed: () => false }, senderFrame: videoFrame };
+    windows.localView = { webContents: videoEvent.sender };
+    windows.localDocument = path.join(path.dirname(require.resolve('@kawaikara/builtin-sites')), 'Providers/Video/Renderer/index.html');
+    windows.localProviderId = 'kawaikara.video';
     return {
         manager,
         channels,
+        viewChannels,
+        videoEvent,
+        windows,
         event,
         calls,
         handlers,
@@ -148,10 +164,10 @@ test('all feature groups connect once and fully disconnect, including clipboard 
     const unrelated = () => {};
     f.events.on(f.channels.overlay.editingChanged, unrelated);
     f.manager.initialize();
-    assert.equal(f.handlers.size, 75);
+    assert.equal(f.handlers.size, 65);
     assert.equal(f.subscriptions(), 1);
     f.manager.initialize();
-    assert.equal(f.handlers.size, 75);
+    assert.equal(f.handlers.size, 65);
     assert.equal(f.subscriptions(), 1);
     f.invoke(f.channels.application.copyText, 'copied');
     await f.invoke(f.channels.social.openLink, 'discord');
@@ -167,15 +183,15 @@ test('all feature groups connect once and fully disconnect, including clipboard 
     f.events.emit(f.channels.overlay.editingChanged, f.event, 'invalid');
     f.events.emit(f.channels.overlay.tabNavigationChanged, f.event, true);
     f.events.emit(f.channels.overlay.tabNavigationChanged, f.event, 'invalid');
-    f.events.emit(f.channels.video.presentationChanged, f.event, 'frame');
-    f.events.emit(f.channels.video.playbackRendererReady, f.event);
+    await f.handlers.get(f.viewChannels.request)(f.videoEvent, 'presentationChanged', ['frame']);
+    await f.handlers.get(f.viewChannels.request)(f.videoEvent, 'playbackRendererReady', []);
     assert.deepEqual(f.calls, [
         ['copy', 'copied'],
         ['social', 'discord'],
         ['editing', 10, true],
         ['tab-navigation', 10, true],
-        ['presentation', 10, 'frame'],
-        ['ready', 10],
+        ['presentation', 11, 'frame'],
+        ['ready', 11],
     ]);
     f.manager.dispose();
     f.manager.dispose();
@@ -185,15 +201,15 @@ test('all feature groups connect once and fully disconnect, including clipboard 
         unrelated,
     ]);
     assert.equal(
-        f.events.listenerCount(f.channels.video.presentationChanged),
+        f.events.listenerCount(f.viewChannels.event),
         0,
     );
     assert.equal(
-        f.events.listenerCount(f.channels.video.playbackRendererReady),
+        f.events.listenerCount(f.viewChannels.event),
         0,
     );
     f.manager.initialize();
-    assert.equal(f.handlers.size, 75);
+    assert.equal(f.handlers.size, 65);
     f.manager.dispose();
 });
 
@@ -201,21 +217,21 @@ test('partial registration rolls back earlier groups and leaves unrelated handle
     const f = fixture();
     const unrelated = () => {};
     f.handlers.set('unrelated-handler', unrelated);
-    f.failRegistration(f.channels.video.listDirectory);
+    f.failRegistration(f.viewChannels.request);
     assert.throws(() => f.manager.initialize(), /Registration failed/);
     assert.deepEqual([...f.handlers], [['unrelated-handler', unrelated]]);
     assert.equal(f.subscriptions(), 0);
     assert.equal(f.events.eventNames().length, 0);
     f.failRegistration(undefined);
     f.manager.initialize();
-    assert.equal(f.handlers.size, 76);
+    assert.equal(f.handlers.size, 66);
     f.manager.dispose();
 });
 
 test('one failed removal still releases every other feature and allows reinitialization', () => {
     const f = fixture();
     f.manager.initialize();
-    f.failCleanup(f.channels.video.listDirectory);
+    f.failCleanup(f.viewChannels.request);
     assert.throws(() => f.manager.dispose(), /IPC cleanup failed/);
     assert.equal(f.handlers.size, 0);
     assert.equal(f.subscriptions(), 0);
@@ -300,4 +316,37 @@ test('failed Provider navigation restores the overlay and disposal cancels a sch
     assert.equal(f.timers.size, 1);
     f.manager.dispose();
     assert.equal(f.timers.size, 0);
+});
+
+
+test('Provider operations reject foreign, stale and navigated callers and enforce audience', async () => {
+    const f = fixture();
+    f.manager.initialize();
+    const call = f.handlers.get(f.viewChannels.request);
+    const snapshot = event => call(event, 'librarySnapshot', [], event === f.event ? 'kawaikara.video' : undefined);
+    await assert.rejects(snapshot(f.event), /not authorized/);
+    await snapshot(f.videoEvent);
+    assert.deepEqual(f.calls, [['library']]);
+    const frame = f.videoEvent.senderFrame;
+    for (const event of [
+        { ...f.videoEvent, senderFrame: null },
+        { ...f.videoEvent, senderFrame: { url: frame.url } },
+        { ...f.videoEvent, sender: { ...f.videoEvent.sender } },
+        { ...f.event, sender: { ...f.event.sender } },
+    ]) await assert.rejects(snapshot(event), /not authorized/);
+    await assert.rejects(call(f.event, 'playbackRendererReady', [], 'kawaikara.video'), /not authorized/);
+    await assert.rejects(call(f.videoEvent, 'librarySnapshot', [], 'other.provider'), /not authorized/);
+    const saved = frame.url;
+    for (const url of ['https://example.com/', 'file:///tmp/other.html', 'not a URL']) {
+        frame.url = url;
+        await assert.rejects(snapshot(f.videoEvent), /not authorized/);
+    }
+    frame.url = saved;
+    f.videoEvent.sender.isDestroyed = () => true;
+    await assert.rejects(snapshot(f.videoEvent), /not authorized/);
+    f.videoEvent.sender.isDestroyed = () => false;
+    f.windows.localView = undefined;
+    await assert.rejects(snapshot(f.videoEvent), /not authorized/);
+    assert.deepEqual(f.calls, [['library']]);
+    f.manager.dispose();
 });

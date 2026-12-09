@@ -28,7 +28,7 @@ export function createDiscordActivity(
         /** Registered Discord application artwork. */
         largeImageKey: 'discord1024',
         /** Localized application name. */
-        largeImageText: labels.app.title,
+        largeImageText: labels.app.menu.title,
         /** Registered viewer artwork. */
         smallImageKey: 'discord512',
         /** Localized viewer label. */
@@ -37,13 +37,13 @@ export function createDiscordActivity(
         buttons: [
             {
                 /** Localized application label. */
-                label: labels.app.title,
+                label: labels.app.menu.title,
                 /** Project homepage. */
                 url: APPLICATION_LINKS.website,
             },
             {
                 /** Localized community label. */
-                label: labels.app.discord,
+                label: labels.app.about.discord,
                 /** Project Discord invitation. */
                 url: APPLICATION_LINKS.discord,
             },

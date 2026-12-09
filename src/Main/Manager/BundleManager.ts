@@ -25,7 +25,6 @@ import {
     createBundleInfo,
     createInspectedInfo,
     downloadBundleArchive,
-    ensureSiteApiBridge,
     extractArchive,
     findBundleRoot,
     getBundleActionCopy,
@@ -177,7 +176,6 @@ export class BundleManager {
                 );
             }
             const inspected = await inspectBundle(resolvedRoot, manifest);
-            await ensureSiteApiBridge(resolvedRoot);
             const bundle = loadBundleDefinition(inspected);
             const previousRoot = this.developmentRoots.get(bundle.id);
             if (current) await this.host.replace(bundle);
@@ -339,7 +337,6 @@ export class BundleManager {
             await rename(bundleRoot, destinationPath);
             let updateDefinition: BundleUpdateDefinition | undefined;
             try {
-                await ensureSiteApiBridge(destinationPath);
                 // Resolver modules are trusted Main code. Load them only after the
                 // install consent dialog has been accepted and the Bundle is in place.
                 updateDefinition = loadBundleUpdateDefinition(
@@ -435,7 +432,6 @@ export class BundleManager {
             }
             try {
                 await rename(bundleRoot, destinationPath);
-                await ensureSiteApiBridge(destinationPath);
                 const nextUpdateDefinition = loadBundleUpdateDefinition(
                     destinationPath,
                     manifest,
@@ -551,7 +547,6 @@ export class BundleManager {
                 return;
             }
             inspected = await inspectBundle(rootPath, manifest);
-            await ensureSiteApiBridge(rootPath);
             const bundle = loadBundleDefinition(inspected);
             this.host.install(bundle);
             this.activatedBundleIds.add(manifest.id);

@@ -23,18 +23,18 @@ export function GraphicsModeControl({
         readonly value: GraphicsMode;
     }[] = [
         {
-            label: messages.graphicsModeNative,
-            description: messages.graphicsModeNativeDescription,
+            label: messages.general.graphicsModeNative,
+            description: messages.general.graphicsModeNativeDescription,
             value: 'native',
         },
         {
-            label: messages.graphicsModeCompatible,
-            description: messages.graphicsModeCompatibleDescription,
+            label: messages.general.graphicsModeCompatible,
+            description: messages.general.graphicsModeCompatibleDescription,
             value: 'capture',
         },
         {
-            label: messages.graphicsModeSoftware,
-            description: messages.graphicsModeSoftwareDescription,
+            label: messages.general.graphicsModeSoftware,
+            description: messages.general.graphicsModeSoftwareDescription,
             value: 'software',
         },
     ];
@@ -44,13 +44,13 @@ export function GraphicsModeControl({
     return (
         <div className="graphics-mode-setting">
             <Text size="sm" weight="medium">
-                {messages.graphicsMode}
+                {messages.general.graphicsMode}
             </Text>
             <Text size="xs" tone="muted">
-                {messages.graphicsModeDescription}
+                {messages.general.graphicsModeDescription}
             </Text>
             <div
-                aria-label={messages.graphicsMode}
+                aria-label={messages.general.graphicsMode}
                 className="graphics-mode-control"
                 role="radiogroup">
                 {options.map((option) => (

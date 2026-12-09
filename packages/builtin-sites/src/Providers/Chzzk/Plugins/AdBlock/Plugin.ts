@@ -1,4 +1,4 @@
-import { AbstractPlugin, plugin } from '@kawaikara/site-api';
+import { AbstractPlugin, ShortcutKey, plugin } from '@kawaikara/site-api';
 import { builtinPluginMetadata } from '../../../../Functional/PluginMetadata';
 import {
     CHZZK_AD_RESPONSE_BLOCKER_SCRIPT,
@@ -36,7 +36,7 @@ export default class ChzzkAdBlockPlugin extends AbstractPlugin {
             return undefined;
         }, 100);
         this.context.actions.register('chzzk:clips:skip-advertisement', () =>
-            page.sendKeyPress('ArrowDown'),
+            page.sendKeyPress(ShortcutKey.Down),
         );
         this.context.capabilities.provide(CHZZK_AD_BLOCKING, {
             skipActionUrl: () =>

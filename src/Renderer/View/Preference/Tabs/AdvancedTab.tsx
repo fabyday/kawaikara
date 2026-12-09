@@ -59,7 +59,7 @@ export function AdvancedTab({
                     border: '1px solid var(--kawai-color-border, #ffffff25)',
                 }}>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.kawaiShortcut}
+                    {messages.keyboard.kawaiShortcut}
                 </Text>
                 <Stack gap="sm">
                     <Panel
@@ -69,8 +69,10 @@ export function AdvancedTab({
                         <Switch
                             checked={preferences.kawaiShortcutEnabled}
                             disabled={saving}
-                            label={messages.kawaiShortcut}
-                            description={messages.kawaiShortcutDescription}
+                            label={messages.keyboard.kawaiShortcut}
+                            description={
+                                messages.keyboard.kawaiShortcutDescription
+                            }
                             onCheckedChange={(kawaiShortcutEnabled) =>
                                 onUpdate({
                                     kawaiShortcutEnabled,
@@ -88,9 +90,12 @@ export function AdvancedTab({
                                 disabled={
                                     saving || !preferences.kawaiShortcutEnabled
                                 }
-                                label={messages.kawaiShortcutUnlimitedWait}
+                                label={
+                                    messages.keyboard.kawaiShortcutUnlimitedWait
+                                }
                                 description={
-                                    messages.kawaiShortcutUnlimitedWaitDescription
+                                    messages.keyboard
+                                        .kawaiShortcutUnlimitedWaitDescription
                                 }
                                 onCheckedChange={(kawaiShortcutUnlimitedWait) =>
                                     onUpdate({ kawaiShortcutUnlimitedWait })
@@ -102,15 +107,16 @@ export function AdvancedTab({
                                     !preferences.kawaiShortcutEnabled ||
                                     preferences.kawaiShortcutUnlimitedWait
                                 }
-                                label={messages.kawaiShortcutDelay}
+                                label={messages.keyboard.kawaiShortcutDelay}
                                 live
                                 max={MAX_KAWAI_SHORTCUT_DELAY_SECONDS}
                                 min={MIN_KAWAI_SHORTCUT_DELAY_SECONDS}
                                 step={0.1}
-                                unit={messages.seconds}
+                                unit={messages.common.seconds}
                                 value={preferences.kawaiShortcutDelaySeconds}
                                 description={
-                                    messages.kawaiShortcutDelayDescription
+                                    messages.keyboard
+                                        .kawaiShortcutDelayDescription
                                 }
                                 onValueChange={(kawaiShortcutDelaySeconds) =>
                                     onUpdate({ kawaiShortcutDelaySeconds })

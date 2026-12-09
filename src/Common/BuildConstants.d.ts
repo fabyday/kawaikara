@@ -7,6 +7,8 @@ import type { ApplicationLinkId } from './IPC';
  * They are not process.env values and must be defined by standalone test builds.
  */
 declare global {
+    /** Dependency packages discovered through their Bundle manifests at startup. */
+    const __KAWAIKARA_BUNDLED_PACKAGES__: readonly string[];
     /** External-app test transport and local fixtures; compiled out of Stable. */
     const __KAWAIKARA_EXTERNAL_APP_TESTING__: boolean;
     /** Isolated installation-test root; omitted from Stable artifacts. */

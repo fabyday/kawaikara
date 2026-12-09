@@ -1,12 +1,12 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, before } = require('node:test');
 const path = require('node:path');
 const Module = require('node:module');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { gzipSync } = require('node:zlib');
 const { buildSync } = require('esbuild');
-const { builtinBundle } = require('@kawaikara/builtin-sites');
+let builtinBundle, definition, metadata, registration, select;
 const { VIDEO_CONTENT, getPluginMetadata } = require('@kawaikara/site-api');
 
 function loadSource(relative) {
@@ -46,7 +46,7 @@ const { requiresProviderReload } = loadSource(
     'src/Main/Functional/Bundle/Provider/ProviderSettings.ts',
 );
 const { createVideoEffectsHost } = loadSource(
-    'src/Main/Functional/Video/VideoEffectsHost.ts',
+    'src/Main/Functional/Media/VideoEffectsHost.ts',
 );
 const { createScopedSiteContext } = loadSource(
     'src/Main/Functional/Bundle/Provider/ScopedSiteContext.ts',
@@ -57,17 +57,20 @@ const { mergeValidatedPreferences } = loadSource(
 const { resolveChzzkVideoContent } = loadSource(
     'packages/builtin-sites/src/Providers/Chzzk/Inject/VideoContent.ts',
 );
-const definition = builtinBundle.providers
+before(async()=>{
+[builtinBundle]=await require('../Helpers/BundledFixture.cjs').loadBundledFixture();
+definition = builtinBundle.providers
     .find((p) => p.manifest.id === 'kawaikara.chzzk')
     .plugins.find((p) => p.manifest.id === 'kawaikara.chzzk.upscaling');
-const metadata = getPluginMetadata(definition.plugin);
-const registration = {
+metadata = getPluginMetadata(definition.plugin);
+registration = {
     bundleId: 'kawaikara',
     permissions: builtinBundle.permissions,
     metadata,
     constructor: definition.plugin,
 };
-const select = metadata.settings[0];
+select = metadata.settings[0];
+});
 const provider = (settings) => ({
     id: 'fixture',
     menu: { category: 'Test' },
@@ -109,7 +112,7 @@ test('four localized choices are opt-in, persist as strings and never require re
     assert.equal(metadata.activation.defaultValue, false);
     assert.equal(metadata.activation.reloadOnChange, false);
     assert.deepEqual(
-        select.options.map((option) => option.value),
+        Array.from(select.options).map((option) => option.value),
         ['anime4k', 'websr', 'fsr1', 'realesrgan'],
     );
     for (const option of select.options)
@@ -139,11 +142,11 @@ test('restoration and denoising are localized, persisted independent live settin
     assert.equal(restore.defaultValue, 'soft');
     assert.equal(denoise.defaultValue, 'light');
     assert.deepEqual(
-        restore.options.map((o) => o.value),
+        Array.from(restore.options).map((o) => o.value),
         ['off', 'soft', 'detail', 'strong'],
     );
     assert.deepEqual(
-        denoise.options.map((o) => o.value),
+        Array.from(denoise.options).map((o) => o.value),
         ['off', 'light', 'medium'],
     );
     validateProviderDescriptors(provider(metadata.settings));
@@ -216,7 +219,7 @@ test('Plugin live switching owns one registration; disabling and retirement rele
     await runtime.sync([registration], { 'plugins.upscaling': true });
     assert.equal(effects.size, 1);
     const initial = events[0];
-    assert.deepEqual(initial.options, {
+    assert.deepEqual(structuredClone(initial.options), {
         restore: 'soft',
         denoise: 'light',
         quality: 'high',
@@ -237,7 +240,7 @@ test('Plugin live switching owns one registration; disabling and retirement rele
     assert.equal(effects.size, 1);
     assert.notEqual(events[1].factory.gzipBase64, initial.factory.gzipBase64);
     assert.deepEqual(
-        events[1].options,
+        structuredClone(events[1].options),
         { sharpness: 'normal' },
         'FSR receives only its own options',
     );
@@ -253,7 +256,7 @@ test('Plugin live switching owns one registration; disabling and retirement rele
         'upscaling.anime4k.denoise': 'off',
     });
     assert.equal(effects.size, 1);
-    assert.deepEqual(events.at(-1).options, {
+    assert.deepEqual(structuredClone(events.at(-1).options), {
         restore: 'detail',
         denoise: 'off',
         quality: 'high',
@@ -264,7 +267,7 @@ test('Plugin live switching owns one registration; disabling and retirement rele
         'upscaling.anime4k.restore': 'invalid',
         'upscaling.anime4k.denoise': 'invalid',
     });
-    assert.deepEqual(events.at(-1).options, {
+    assert.deepEqual(structuredClone(events.at(-1).options), {
         restore: 'soft',
         denoise: 'light',
         quality: 'high',
@@ -284,7 +287,7 @@ test('Plugin live switching owns one registration; disabling and retirement rele
         'upscaling.anime4k.restore': 'strong',
         'upscaling.anime4k.quality': 'balanced',
     });
-    assert.deepEqual(events.at(-1).options, {
+    assert.deepEqual(structuredClone(events.at(-1).options), {
         restore: 'strong',
         denoise: 'light',
         quality: 'balanced',

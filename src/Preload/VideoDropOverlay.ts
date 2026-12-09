@@ -1,4 +1,4 @@
-import type { VideoMessages } from '../Common/IPC';
+import type { PresentationMessages } from '../Common/Localization/Messages';
 
 const DROP_TITLE_FIELDS = {
     hidden: 'dropVideo',
@@ -13,7 +13,7 @@ export function createVideoDropOverlay() {
     let host: HTMLElement | undefined;
     let title: HTMLElement | undefined;
     let hint: HTMLElement | undefined;
-    let labels: VideoMessages | undefined;
+    let labels: PresentationMessages | undefined;
     let state: 'hidden' | 'dragging' | 'opening' | 'failed' | 'ambiguous' =
         'hidden';
 
@@ -69,7 +69,7 @@ export function createVideoDropOverlay() {
 
     return {
         /** Receives translated strings resolved exclusively by Main. */
-        setMessages(messages: VideoMessages) {
+        setMessages(messages: PresentationMessages) {
             labels = messages;
             render();
         },

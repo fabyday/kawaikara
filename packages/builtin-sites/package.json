@@ -2,18 +2,67 @@
   "name": "@kawaikara/builtin-sites",
   "version": "1.0.0",
   "private": true,
-  "main": "dist/Index.js",
-  "types": "dist/Index.d.ts",
-  "files": ["dist"],
+  "main": "dist/manifest.json",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "node ../../scripts/build-video-effects.cjs && pnpm clean && tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "pnpm check:boundaries && node scripts/build-video-effects.cjs && pnpm clean && tsc -p tsconfig.json && node scripts/copy-resources.cjs && pnpm typecheck:renderer && webpack --config webpack.config.cjs --mode production",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:renderer": "tsc -p tsconfig.renderer.json",
+    "check:boundaries": "node scripts/check-boundaries.cjs",
+    "typecheck:effects": "tsc -p tsconfig.video-effects.json",
+    "prepare:bundle": "node scripts/install-video-native.cjs"
   },
   "dependencies": {
-    "@kawaikara/site-api": "workspace:*"
+    "@kawaikara/site-api": "workspace:*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "motion": "^13.0.0",
+    "hls.js": "^1.7.0",
+    "electron-mpv-video": "0.1.1",
+    "@kawaikara/kawai-ui": "github:Kawaikara/KawaiUi#0.1.1"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@pmndrs/upscaler": "0.5.0",
+    "@webgpu/types": "0.1.71",
+    "@websr/websr": "0.0.16",
+    "anime4k-webgpu": "1.0.0",
+    "onnxruntime-web": "1.30.0",
+    "three": "0.184.0",
+    "esbuild": "^0.27.0",
+    "webpack": "^5.97.1",
+    "webpack-cli": "^6.0.1",
+    "ts-loader": "^9.5.2",
+    "css-loader": "^7.1.2",
+    "style-loader": "^4.0.0",
+    "html-webpack-plugin": "^5.6.3"
+  },
+  "kawaikara": {
+    "buildAliases": [
+      "fsr-easu",
+      "fsr-rcas",
+      "ort-bundled",
+      "realesrgan-model",
+      "ort-wasm",
+      "websr-weights"
+    ],
+    "resources": [
+      {
+        "dependency": "electron-mpv-video",
+        "directory": "native/mpv-addon/build/Release",
+        "to": "mpv",
+        "filter": [
+          "*.node",
+          "*.dll",
+          "*.dylib"
+        ]
+      }
+    ]
   }
 }

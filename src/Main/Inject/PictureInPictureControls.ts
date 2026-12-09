@@ -14,6 +14,8 @@ import {
  */
 
 interface UnifiedPictureInPicturePageState {
+    /** Unregisters the public page-world presentation bridge. */
+    readonly disposePageApi?: () => void;
     /** The backdrop value. */
     readonly backdrop: HTMLElement;
     /** Callback used to cancel a pending intrinsic video-size report. */
@@ -134,6 +136,7 @@ async function exitUnifiedPictureInPicture(): Promise<{
             state.videoMarker,
         );
     }
+    state.disposePageApi?.();
     delete pageWindow.__kawaikaraUnifiedPictureInPicture;
     await new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));

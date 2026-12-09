@@ -6,11 +6,3 @@ export function configureCaptureCompatibleGraphics(): void {
         '1',
     );
 }
-/** Whether this target ships a native video backend. */
-export function hasNativeVideoBackend(): boolean {
-    return process.arch === 'x64';
-}
-/** Whether a retained video surface needs warming before activation. */
-export function shouldPrewarmVideoSurface(): boolean {
-    return true;
-}

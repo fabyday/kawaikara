@@ -167,14 +167,14 @@ function LanguageSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.language}
+                {messages.general.language}
             </Text>
             <Select
                 disabled={saving}
-                label={messages.appLanguage}
+                label={messages.general.appLanguage}
                 options={appLocaleOptions(messages)}
                 value={preferences.appLocale}
-                description={messages.globalLanguageDescription}
+                description={messages.general.globalLanguageDescription}
                 onValueChange={(appLocale) =>
                     onUpdate({
                         appLocale: appLocale as AppLocale,
@@ -197,14 +197,14 @@ function AppearanceSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.appearance}
+                {messages.general.appearance}
             </Text>
             <Select
                 disabled={saving}
-                label={messages.appTheme}
+                label={messages.general.appTheme}
                 options={appThemeOptions(messages)}
                 value={preferences.appTheme}
-                description={messages.appThemeDescription}
+                description={messages.general.appThemeDescription}
                 onValueChange={(appTheme) =>
                     onUpdate({
                         appTheme: appTheme as AppTheme,
@@ -230,10 +230,10 @@ function DefaultSiteSettings({
         <section>
             <Select
                 disabled={saving}
-                label={messages.defaultSite}
+                label={messages.general.defaultSite}
                 options={siteOptions}
                 value={preferences.defaultSiteId}
-                description={messages.defaultSiteDescription}
+                description={messages.general.defaultSiteDescription}
                 onValueChange={(defaultSiteId) =>
                     onUpdate({
                         defaultSiteId,
@@ -255,15 +255,15 @@ function MenuOrderSettings({
         <section>
             <div className="menu-order-setting">
                 <div>
-                    <Text weight="semibold">{messages.menuOrder}</Text>
+                    <Text weight="semibold">{messages.menu.menuOrder}</Text>
                     <Text size="xs" tone="muted">
-                        {messages.menuOrderDescription}
+                        {messages.menu.menuOrderDescription}
                     </Text>
                 </div>
                 <Button
                     disabled={saving || sites.length === 0}
                     onClick={onEditMenuOrder}>
-                    {messages.editMenuOrder}
+                    {messages.menu.editMenuOrder}
                 </Button>
             </div>
         </section>
@@ -283,20 +283,23 @@ function PictureInPictureSettings({
 >) {
     return (
         <Stack gap="sm">
-            <Text weight="semibold">{messages.pictureInPictureSettings}</Text>
+            <Text weight="semibold">
+                {messages.pip.pictureInPictureSettings}
+            </Text>
             <div className="pip-preference-grid">
                 <PictureInPictureSizeControl
                     disabled={saving}
                     messages={{
-                        compact: messages.pipSizeCompact,
-                        custom: messages.pipSizeCustom,
-                        description: messages.pictureInPictureSizeDescription,
-                        height: messages.pipHeight,
-                        large: messages.pipSizeLarge,
-                        medium: messages.pipSizeMedium,
-                        pixels: messages.pixels,
-                        size: messages.pictureInPictureSize,
-                        width: messages.pipWidth,
+                        compact: messages.pip.pipSizeCompact,
+                        custom: messages.pip.pipSizeCustom,
+                        description:
+                            messages.pip.pictureInPictureSizeDescription,
+                        height: messages.pip.pipHeight,
+                        large: messages.pip.pipSizeLarge,
+                        medium: messages.pip.pipSizeMedium,
+                        pixels: messages.pip.pixels,
+                        size: messages.pip.pictureInPictureSize,
+                        width: messages.pip.pipWidth,
                     }}
                     value={preferences.pictureInPictureSize}
                     onChange={(pictureInPictureSize) =>
@@ -310,16 +313,17 @@ function PictureInPictureSettings({
                     limits={PICTURE_IN_PICTURE_PORTRAIT_SIZE_LIMITS}
                     presets={PICTURE_IN_PICTURE_PORTRAIT_SIZE_PRESETS}
                     messages={{
-                        compact: messages.pipSizeCompact,
-                        custom: messages.pipSizeCustom,
+                        compact: messages.pip.pipSizeCompact,
+                        custom: messages.pip.pipSizeCustom,
                         description:
-                            messages.pictureInPicturePortraitSizeDescription,
-                        height: messages.pipHeight,
-                        large: messages.pipSizeLarge,
-                        medium: messages.pipSizeMedium,
-                        pixels: messages.pixels,
-                        size: messages.pictureInPicturePortraitSize,
-                        width: messages.pipWidth,
+                            messages.pip
+                                .pictureInPicturePortraitSizeDescription,
+                        height: messages.pip.pipHeight,
+                        large: messages.pip.pipSizeLarge,
+                        medium: messages.pip.pipSizeMedium,
+                        pixels: messages.pip.pixels,
+                        size: messages.pip.pictureInPicturePortraitSize,
+                        width: messages.pip.pipWidth,
                     }}
                     value={preferences.pictureInPicturePortraitSize}
                     onChange={(pictureInPicturePortraitSize) =>
@@ -333,23 +337,24 @@ function PictureInPictureSettings({
                         disabled={saving}
                         displays={displays}
                         messages={{
-                            bottomLeft: messages.pipPositionBottomLeft,
-                            bottomRight: messages.pipPositionBottomRight,
-                            currentDisplay: messages.pipMonitorCurrent,
-                            display: messages.pipMonitorDisplay,
-                            lastDisplay: messages.pipMonitorLast,
-                            lastPosition: messages.pipMonitorLastPosition,
-                            monitor: messages.pictureInPictureMonitor,
+                            bottomLeft: messages.pip.pipPositionBottomLeft,
+                            bottomRight: messages.pip.pipPositionBottomRight,
+                            currentDisplay: messages.pip.pipMonitorCurrent,
+                            display: messages.pip.pipMonitorDisplay,
+                            lastDisplay: messages.pip.pipMonitorLast,
+                            lastPosition: messages.pip.pipMonitorLastPosition,
+                            monitor: messages.pip.pictureInPictureMonitor,
                             monitorDescription:
-                                messages.pictureInPictureMonitorDescription,
-                            position: messages.pictureInPicturePosition,
+                                messages.pip.pictureInPictureMonitorDescription,
+                            position: messages.pip.pictureInPicturePosition,
                             positionDescription:
-                                messages.pictureInPicturePositionDescription,
-                            primary: messages.primaryDisplay,
-                            topLeft: messages.pipPositionTopLeft,
-                            topRight: messages.pipPositionTopRight,
-                            align: messages.pipAlign,
-                            alignDescription: messages.pipAlignDescription,
+                                messages.pip
+                                    .pictureInPicturePositionDescription,
+                            primary: messages.pip.primaryDisplay,
+                            topLeft: messages.pip.pipPositionTopLeft,
+                            topRight: messages.pip.pipPositionTopRight,
+                            align: messages.pip.pipAlign,
+                            alignDescription: messages.pip.pipAlignDescription,
                         }}
                         value={preferences.pictureInPicturePlacement}
                         onChange={(pictureInPicturePlacement) =>
@@ -362,12 +367,12 @@ function PictureInPictureSettings({
                 <div className="pip-preference-placement">
                     <SubtitleScaleControl
                         disabled={saving}
-                        label={messages.pictureInPictureSubtitleSize}
+                        label={messages.pip.pictureInPictureSubtitleSize}
                         description={
-                            messages.pictureInPictureSubtitleSizeDescription
+                            messages.pip.pictureInPictureSubtitleSizeDescription
                         }
                         rangeMessage={
-                            messages.pictureInPictureSubtitleSizeRange
+                            messages.pip.pictureInPictureSubtitleSizeRange
                         }
                         value={preferences.pictureInPictureSubtitleScale}
                         onChange={(pictureInPictureSubtitleScale) =>
@@ -390,51 +395,58 @@ function LoggingSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.logLevel}
+                {messages.logging.logLevel}
             </Text>
             <Stack gap="md">
                 <DescriptiveSelect
                     disabled={saving}
-                    label={messages.logLevel}
+                    label={messages.logging.logLevel}
                     options={[
                         {
-                            label: messages.logLevelError,
-                            description: messages.logLevelErrorDescription,
+                            label: messages.logging.logLevelError,
+                            description:
+                                messages.logging.logLevelErrorDescription,
                             value: 'error',
                         },
                         {
-                            label: messages.logLevelWarn,
-                            description: messages.logLevelWarnDescription,
+                            label: messages.logging.logLevelWarn,
+                            description:
+                                messages.logging.logLevelWarnDescription,
                             value: 'warn',
                         },
                         {
-                            label: messages.logLevelInfo,
-                            description: messages.logLevelInfoDescription,
+                            label: messages.logging.logLevelInfo,
+                            description:
+                                messages.logging.logLevelInfoDescription,
                             value: 'info',
                         },
                         {
-                            label: messages.logLevelVerbose,
-                            description: messages.logLevelVerboseDescription,
+                            label: messages.logging.logLevelVerbose,
+                            description:
+                                messages.logging.logLevelVerboseDescription,
                             value: 'verbose',
                         },
                         {
-                            label: messages.logLevelDebug,
-                            description: messages.logLevelDebugDescription,
+                            label: messages.development.logLevelDebug,
+                            description:
+                                messages.development.logLevelDebugDescription,
                             value: 'debug',
                         },
                         {
-                            label: messages.logLevelAll,
-                            description: messages.logLevelAllDescription,
+                            label: messages.logging.logLevelAll,
+                            description:
+                                messages.logging.logLevelAllDescription,
                             value: 'all',
                         },
                         {
-                            label: messages.logLevelNone,
-                            description: messages.logLevelNoneDescription,
+                            label: messages.logging.logLevelNone,
+                            description:
+                                messages.logging.logLevelNoneDescription,
                             value: 'none',
                         },
                     ]}
                     value={preferences.logLevel}
-                    description={messages.logLevelDescription}
+                    description={messages.logging.logLevelDescription}
                     onValueChange={(logLevel) =>
                         onUpdate({
                             logLevel: logLevel as PreferenceState['logLevel'],
@@ -443,16 +455,16 @@ function LoggingSettings({
                 />
                 <div className="logging-source-preference">
                     <div className="logging-source-preference-copy">
-                        <strong>{messages.logSources}</strong>
-                        <small>{messages.logSourcesDescription}</small>
+                        <strong>{messages.logging.logSources}</strong>
+                        <small>{messages.logging.logSourcesDescription}</small>
                     </div>
                     <MultiSelectFilter
-                        clearAllLabel={messages.logSourcesClear}
+                        clearAllLabel={messages.logging.logSourcesClear}
                         disabled={saving}
                         label={
                             preferences.logSources === 'all'
-                                ? messages.logSourcesAll
-                                : messages.logSources
+                                ? messages.logging.logSourcesAll
+                                : messages.logging.logSources
                         }
                         options={Object.values(APPLICATION_LOG_SOURCES).map(
                             (source) => ({
@@ -469,7 +481,7 @@ function LoggingSettings({
                                     : preferences.logSources,
                             )
                         }
-                        selectAllLabel={messages.logSourcesAll}
+                        selectAllLabel={messages.logging.logSourcesAll}
                         onChange={(selected) => {
                             const allSourceIds = Object.values(
                                 APPLICATION_LOG_SOURCES,
@@ -500,14 +512,14 @@ function ViewerSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.viewer}
+                {messages.general.viewer}
             </Text>
             <Stack gap="md">
                 <Switch
                     checked={preferences.openMenuOnStartup}
                     disabled={saving}
-                    label={messages.openMenuOnStartup}
-                    description={messages.openMenuOnStartupDescription}
+                    label={messages.general.openMenuOnStartup}
+                    description={messages.general.openMenuOnStartupDescription}
                     onCheckedChange={(openMenuOnStartup) =>
                         onUpdate({
                             openMenuOnStartup,
@@ -532,7 +544,7 @@ function PerformanceSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.performance}
+                {messages.general.performance}
             </Text>
             <GraphicsModeControl
                 disabled={saving}
@@ -564,16 +576,16 @@ function ApplicationDataSettings({
     return (
         <section>
             <Text className="preference-section-title" weight="semibold">
-                {messages.dataManagement}
+                {messages.storage.dataManagement}
             </Text>
             <Stack gap="sm">
                 <div className="application-data-row">
                     <div className="application-data-copy">
                         <Text weight="semibold">
-                            {messages.applicationCacheReset}
+                            {messages.storage.applicationCacheReset}
                         </Text>
                         <Text size="xs" tone="muted">
-                            {messages.applicationCacheResetDescription}
+                            {messages.storage.applicationCacheResetDescription}
                         </Text>
                     </div>
                     <Button
@@ -586,16 +598,16 @@ function ApplicationDataSettings({
                         size="sm"
                         variant="secondary"
                         onClick={() => void onClearApplicationCache()}>
-                        {messages.applicationCacheReset}
+                        {messages.storage.applicationCacheReset}
                     </Button>
                 </div>
                 <div className="application-data-row is-danger">
                     <div className="application-data-copy">
                         <Text weight="semibold">
-                            {messages.applicationReset}
+                            {messages.storage.applicationReset}
                         </Text>
                         <Text size="xs" tone="muted">
-                            {messages.applicationResetDescription}
+                            {messages.storage.applicationResetDescription}
                         </Text>
                     </div>
                     <Button
@@ -608,7 +620,7 @@ function ApplicationDataSettings({
                         size="sm"
                         variant="danger"
                         onClick={() => void onResetApplication()}>
-                        {messages.applicationReset}
+                        {messages.storage.applicationReset}
                     </Button>
                 </div>
             </Stack>

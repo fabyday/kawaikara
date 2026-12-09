@@ -1,3 +1,5 @@
+import { ProviderRuntimes } from '../Functional/ProviderView/ProviderRuntimes';
+import { createProviderRuntimeContext } from '../Functional/ProviderView/ProviderRuntimeContext';
 import { ExternalAppCallbackServer } from '../Functional/ExternalApps/ExternalAppCallbackServer';
 import { useDevelopmentExternalApps } from '../Functional/ExternalApps/ConnectionMode';
 import type { DevelopmentConnection } from '../Functional/ExternalApps/DevelopmentConnection';
@@ -7,7 +9,6 @@ import { app } from 'electron';
 import { ExternalAppPermissions } from '../Functional/ExternalApps/ExternalAppPermissions';
 import { ExternalAppManager } from '../Manager/ExternalAppManager';
 import { createApplicationShortcuts } from '../Functional/Shortcut/ApplicationShortcuts';
-import type { StandardVideoLocation } from '../Functional/Video/VideoLibrary';
 import {
     createViewerRuntime,
     type ViewerRuntime,
@@ -25,7 +26,6 @@ import type { ShortcutManager } from '../Manager/ShortcutManager';
 import { SocialManager } from '../Manager/SocialManager';
 import { UnifiedPictureInPictureManager } from '../Manager/UnifiedPictureInPictureManager';
 import { UpdateManager } from '../Manager/UpdateManager';
-import { VideoLibraryManager } from '../Manager/VideoLibraryManager';
 import { createManagerToken, ManagerContainer } from './ManagerContainer';
 
 /** Defines the shared manager tokens constant. */
@@ -55,9 +55,7 @@ export const MANAGER_TOKENS = {
     shortcuts: createManagerToken<ShortcutManager>('ShortcutManager'),
     sites: createManagerToken<ProviderManager>('ProviderManager'),
     updates: createManagerToken<UpdateManager>('UpdateManager'),
-    videoLibrary: createManagerToken<VideoLibraryManager>(
-        'VideoLibraryManager',
-    ),
+    providerRuntimes: createManagerToken<ProviderRuntimes>('ProviderRuntimes'),
     viewerRuntime: createManagerToken<ViewerRuntime>('ViewerRuntime'),
 } as const;
 
@@ -71,10 +69,8 @@ export interface ApplicationManagerOptions {
     readonly logging: LoggingManager;
     /** The preference file path value. */
     readonly preferenceFilePath: string;
-    /** The video library file path value. */
-    readonly videoLibraryFilePath: string;
-    /** The standard video locations value. */
-    readonly standardVideoLocations: readonly StandardVideoLocation[];
+    /** Base directory for owner-scoped Provider data. */
+    readonly dataDirectory: string;
 }
 
 /** Creates the application manager container. */
@@ -96,14 +92,43 @@ export function createApplicationManagerContainer(
             () => new PreferenceManager(options.preferenceFilePath),
         )
         .registerSingleton(
-            MANAGER_TOKENS.videoLibrary,
+            MANAGER_TOKENS.providerRuntimes,
             (resolver) =>
-                new VideoLibraryManager(
-                    options.videoLibraryFilePath,
-                    options.standardVideoLocations,
-                    () =>
-                        resolver.resolve(MANAGER_TOKENS.preferences).get()
-                            .appLocale,
+                new ProviderRuntimes(
+                    (id) =>
+                        resolver
+                            .resolve(MANAGER_TOKENS.sites)
+                            .getRuntimeSource(id),
+                    (source, assertLive, assertReady) =>
+                        createProviderRuntimeContext(
+                            source,
+                            {
+                                dataDirectory: options.dataDirectory,
+                                preferences: resolver.resolve(
+                                    MANAGER_TOKENS.preferences,
+                                ),
+                                sites: resolver.resolve(MANAGER_TOKENS.sites),
+                                viewer: resolver.resolve(
+                                    MANAGER_TOKENS.viewerRuntime,
+                                ),
+                            },
+                            assertLive,
+                            assertReady,
+                        ),
+                    resolver.resolve(MANAGER_TOKENS.viewerRuntime).viewServices,
+                    async (id) => {
+                        const viewer = resolver.resolve(
+                            MANAGER_TOKENS.viewerRuntime,
+                        );
+                        if (
+                            viewer.localView.localProviderId === id &&
+                            viewer.pip.localDocumentPictureInPicture
+                        )
+                            await viewer.pip.exitPictureInPictureForTransition(
+                                false,
+                            );
+                        await viewer.localView.retireProvider(id);
+                    },
                 ),
         )
         .registerSingleton(
@@ -237,7 +262,6 @@ export function createApplicationManagerContainer(
                     resolver.resolve(MANAGER_TOKENS.social),
                     resolver.resolve(MANAGER_TOKENS.updates),
                     resolver.resolve(MANAGER_TOKENS.shortcuts),
-                    resolver.resolve(MANAGER_TOKENS.videoLibrary),
                     resolver.resolve(MANAGER_TOKENS.logging),
                     resolver.resolve(MANAGER_TOKENS.data),
                     resolver.resolve(MANAGER_TOKENS.development),

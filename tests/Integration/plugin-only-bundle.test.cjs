@@ -40,7 +40,6 @@ const {
     validateBundleManifest,
     inspectBundle,
     loadBundleDefinition,
-    ensureSiteApiBridge,
 } = loadSource('src/Main/Functional/Bundle/BundleRuntime.ts');
 
 const header = { schemaVersion: 1, version: '1.0.0', apiVersion: 1 };
@@ -327,7 +326,6 @@ test('filesystem inspection and module loading preserve a Plugin-only archive la
             plugins: ['Plugins/Badge'],
         });
         const inspected = await inspectBundle(root, manifest);
-        await ensureSiteApiBridge(root);
         const loaded = loadBundleDefinition(inspected);
         assert.deepEqual(loaded.providers, []);
         assert.equal(loaded.plugins[0].manifest.id, 'fixture.badge');

@@ -91,7 +91,7 @@ test('five monitor policies distinguish exact position, last display, current an
         assert.deepEqual(
             JSON.parse(
                 JSON.stringify(
-                    internal.resolveInternalVideoPictureInPictureBounds(
+                    internal.resolveLocalDocumentPictureInPictureBounds(
                         viewer,
                         { width: 400, height: 225 },
                         preference,

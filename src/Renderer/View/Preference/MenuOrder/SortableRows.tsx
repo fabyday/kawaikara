@@ -41,13 +41,13 @@ export function SortableCategoryRow({
             ref={sortable.setNodeRef}
             style={style}>
             <DragHandle
-                label={`${messages.dragToReorder}: ${label}`}
+                label={`${messages.menu.dragToReorder}: ${label}`}
                 sortable={sortable}
             />
             <div className="menu-order-row-copy">
                 <Text weight="semibold">{label}</Text>
                 <Text size="xs" tone="muted">
-                    {count} {messages.sites}
+                    {count} {messages.bundle.sites}
                 </Text>
             </div>
             <OrderButtons
@@ -93,7 +93,7 @@ export function SortableSiteRow({
             ref={sortable.setNodeRef}
             style={style}>
             <DragHandle
-                label={`${messages.dragToReorder}: ${site.title}`}
+                label={`${messages.menu.dragToReorder}: ${site.title}`}
                 sortable={sortable}
             />
             <Flex className="menu-order-row-copy" align="center" gap="sm">
@@ -158,7 +158,7 @@ export function OrderButtons({
     return (
         <Flex className="menu-order-actions" gap="xs">
             <Button
-                aria-label={`${messages.moveUp}: ${itemLabel}`}
+                aria-label={`${messages.menu.moveUp}: ${itemLabel}`}
                 disabled={index === 0}
                 size="icon"
                 variant="ghost"
@@ -166,7 +166,7 @@ export function OrderButtons({
                 <span aria-hidden="true">↑</span>
             </Button>
             <Button
-                aria-label={`${messages.moveDown}: ${itemLabel}`}
+                aria-label={`${messages.menu.moveDown}: ${itemLabel}`}
                 disabled={index === length - 1}
                 size="icon"
                 variant="ghost"

@@ -212,6 +212,7 @@ function createProviderRegistration(
         id: manifest.id,
         title: manifest.name,
         description: manifest.description,
+        shortcut: { ...metadata.shortcut, ...descriptors.shortcut },
         menu: {
             ...metadata.menu,
             ...descriptors.menu,
@@ -249,6 +250,8 @@ function createProviderRegistration(
     return {
         bundleId,
         constructor,
+        platforms: manifest.platforms,
+        resourceRoot: definition.resourceRoot,
         metadata: effectiveMetadata,
     };
 }

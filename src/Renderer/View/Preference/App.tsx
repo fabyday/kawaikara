@@ -155,15 +155,15 @@ export function PreferenceView({
                     gap="md">
                     <div>
                         <Head level={1} size="md">
-                            {messages.preference}
+                            {messages.general.preference}
                         </Head>
                         <Text size="xs" tone="muted">
-                            {messages.configureViewer}
+                            {messages.general.configureViewer}
                         </Text>
                     </div>
                     <Button
                         className="overlay-icon-button preference-nav-button"
-                        aria-label={messages.closePreferences}
+                        aria-label={messages.common.closePreferences}
                         size="icon"
                         variant="ghost"
                         onClick={requestBack}>
@@ -196,7 +196,7 @@ export function PreferenceView({
                             className="preference-loading"
                             size="sm"
                             tone="muted">
-                            {error ?? messages.loading}
+                            {error ?? messages.common.loading}
                         </Text>
                     )}
                 </div>
@@ -239,16 +239,16 @@ export function PreferenceView({
                             }}>
                             <div>
                                 <Text weight="semibold">
-                                    {messages.unsavedChanges}
+                                    {messages.common.unsavedChanges}
                                 </Text>
                                 <Text size="xs" tone="muted">
-                                    {messages.saveDescription}
+                                    {messages.common.saveDescription}
                                 </Text>
                             </div>
                             <Button
                                 isLoading={saving}
                                 onClick={() => void save()}>
-                                {messages.saveChanges}
+                                {messages.common.saveChanges}
                             </Button>
                         </motion.div>
                     ) : null}
@@ -305,13 +305,13 @@ export function PreferenceView({
                                 id="graphics-restart-title"
                                 level={2}
                                 size="sm">
-                                {messages.graphicsRestartTitle}
+                                {messages.general.graphicsRestartTitle}
                             </Head>
                             <Text
                                 id="graphics-restart-description"
                                 size="sm"
                                 tone="muted">
-                                {messages.graphicsRestartDescription}
+                                {messages.general.graphicsRestartDescription}
                             </Text>
                             <Flex justify="end" gap="sm">
                                 <Button
@@ -320,14 +320,14 @@ export function PreferenceView({
                                     onClick={() =>
                                         setGraphicsRestartRequest(undefined)
                                     }>
-                                    {messages.cancel}
+                                    {messages.common.cancel}
                                 </Button>
                                 <Button
                                     isLoading={saving}
                                     onClick={() =>
                                         void applyGraphicsModeChange()
                                     }>
-                                    {messages.applyAndRestart}
+                                    {messages.general.applyAndRestart}
                                 </Button>
                             </Flex>
                         </motion.div>
@@ -373,13 +373,13 @@ export function PreferenceView({
                                 id="shortcut-conflict-title"
                                 level={2}
                                 size="sm">
-                                {messages.shortcutConflict}
+                                {messages.keyboard.shortcutConflict}
                             </Head>
                             <Text
                                 id="shortcut-conflict-description"
                                 size="sm"
                                 tone="muted">
-                                {messages.shortcutConflictDescription.replace(
+                                {messages.keyboard.shortcutConflictDescription.replace(
                                     '{shortcuts}',
                                     conflictNames ?? '',
                                 )}
@@ -388,12 +388,12 @@ export function PreferenceView({
                                 <Button
                                     variant="ghost"
                                     onClick={cancelShortcutOverwrite}>
-                                    {messages.cancel}
+                                    {messages.common.cancel}
                                 </Button>
                                 <Button
                                     variant="danger"
                                     onClick={confirmShortcutOverwrite}>
-                                    {messages.overwrite}
+                                    {messages.common.overwrite}
                                 </Button>
                             </Flex>
                         </motion.div>
@@ -445,13 +445,13 @@ export function PreferenceView({
                                 id="discard-changes-title"
                                 level={2}
                                 size="sm">
-                                {messages.discardChangesTitle}
+                                {messages.common.discardChangesTitle}
                             </Head>
                             <Text
                                 id="discard-changes-description"
                                 size="sm"
                                 tone="muted">
-                                {messages.discardChangesDescription}
+                                {messages.common.discardChangesDescription}
                             </Text>
                             <Flex justify="end" gap="sm">
                                 <Button
@@ -459,10 +459,10 @@ export function PreferenceView({
                                     onClick={() =>
                                         setDiscardConfirmationOpen(false)
                                     }>
-                                    {messages.keepEditing}
+                                    {messages.common.keepEditing}
                                 </Button>
                                 <Button variant="danger" onClick={completeBack}>
-                                    {messages.discardAndLeave}
+                                    {messages.common.discardAndLeave}
                                 </Button>
                             </Flex>
                         </motion.div>

@@ -1138,7 +1138,8 @@ export class UnifiedPictureInPictureManager {
     private createEnterPageScript(): string {
         return createEnterUnifiedPictureInPictureScript({
             /** The localized PiP button labels. */
-            labels: getLocaleMessages(this.getLocale(), app.getLocale()).video,
+            labels: getLocaleMessages(this.getLocale(), app.getLocale())
+                .presentation,
             contentOverlaySelectors: this.getContentOverlaySelectors(),
             playbackButtonSize: PIP_PLAYBACK_BUTTON_SIZE,
             playbackMessage: PIP_PLAYBACK_MESSAGE,

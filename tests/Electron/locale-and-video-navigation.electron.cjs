@@ -37,12 +37,16 @@ const fixture = buildSync({
   import { createRoot } from 'react-dom/client';
   import { flushSync } from 'react-dom';
   import { KawaiProvider } from '@kawaikara/kawai-ui';
-  import { VideoBrowser } from './src/Renderer/View/Video/VideoBrowser';
+  import { createFixtureProviderClient } from './tests/Fixtures/ProviderViewClient';
+  import { VideoBrowser } from './packages/builtin-sites/src/Providers/Video/Renderer/VideoBrowser';
   import { UpdatePanel } from './src/Renderer/View/Update/UpdatePanel';
   import { normalizeReleaseNotes } from './src/Main/Functional/Update/ApplicationUpdates';
-  import { subscribeDirectoryNavigation } from './src/Preload/VideoDirectoryNavigation';
-  import en from './locales/en.json';
-  import ko from './locales/ko.json';
+  import { subscribeDirectoryNavigation } from './packages/builtin-sites/src/Providers/Video/Renderer/VideoDirectoryNavigation';
+  import appEn from './locales/en.json';
+  import appKo from './locales/ko.json';
+  import { getVideoMessages } from './packages/builtin-sites/src/Providers/Video/Shared/Messages';
+  const en = { ...appEn, ...getVideoMessages('en-US') };
+  const ko = { ...appKo, ...getVideoMessages('ko-KR') };
   const root = createRoot(document.getElementById('root'));
   window.probePlatform = 'darwin';
   window.failedFolders = new Set();
@@ -87,6 +91,7 @@ const fixture = buildSync({
       getThumbnail: async () => undefined,
     },
   };
+  window.kawaikaraProvider = createFixtureProviderClient(window.kawaikaraVideo);
   window.renderBrowser = (theme = 'dark', language = 'en', key = 'browser') => {
     const messages = language === 'ko' ? ko : en;
     flushSync(() => root.render(<KawaiProvider>
@@ -143,15 +148,16 @@ const fixture = buildSync({
     jsx: 'automatic',
     write: false,
     minify: process.argv.includes('--minified'),
-    loader: { '.png': 'dataurl' },
+    loader: { '.png': 'dataurl', '.css': 'empty' },
     define: { 'process.env.NODE_ENV': '"production"' },
 }).outputFiles[0].text;
 
 const css = [
     readFileSync(require.resolve('@kawaikara/kawai-ui/styles.css'), 'utf8'),
     readFileSync(path.join(root, 'src/Renderer/Styles/Overlay.css'), 'utf8'),
+    readFileSync(path.join(root, 'src/Renderer/Component/BackIconButton.css'), 'utf8'),
     readFileSync(path.join(root, 'src/Renderer/Styles/Update.css'), 'utf8'),
-    readFileSync(path.join(root, 'src/Renderer/Styles/Video.css'), 'utf8'),
+    readFileSync(path.join(root, 'packages/builtin-sites/src/Providers/Video/Renderer/Styles/Video.css'), 'utf8'),
 ].join('\n');
 
 async function main() {

@@ -17,18 +17,18 @@ import {
     type DevelopmentState,
     type DisplayInfo,
     type OverlayView,
-    type VideoPresentationState,
 } from '../../../Common/IPC';
+import type { LocalViewPresentation } from '@kawaikara/site-api';
 import type { SiteTransitionState } from '../../../Common/SiteTransition';
 import { getLocaleMessages } from '../Localization/Locale';
-import { getAppMessages } from '../Localization/RendererMessages';
+import { getAppMessages } from '../Localization/AppCatalog';
 import { DetachableWindowSurface } from '../Window/DetachableWindowSurface';
 import {
     bindAppSurfaceEvents,
     bindViewerWindowEvents,
 } from '../Window/ViewerWindowEvents';
 import { type WindowInputSurface } from '../Window/WindowInput';
-import type { InternalVideoPictureInPictureState } from '../Window/WindowRuntime';
+import type { LocalDocumentPictureInPictureState } from '../Window/WindowRuntime';
 import { attachWindowSurface } from '../Window/WindowSurfaceHost';
 import {
     createSiteTransitionSurfaceHtml,
@@ -54,21 +54,21 @@ export interface ViewerControllerHost {
     viewerClosePrepared: boolean;
     /** Requests syncSiteViewBounds from its owner. */
     readonly syncSiteViewBounds: () => void;
-    /** Requests syncVideoViewBounds from its owner. */
-    readonly syncVideoViewBounds: () => void;
+    /** Requests syncLocalViewBounds from its owner. */
+    readonly syncLocalViewBounds: () => void;
     /** Requests refreshExternalFullscreenState from its owner. */
     readonly refreshExternalFullscreenState: (
         reassertPresentation?: boolean,
         deferRestoration?: boolean,
     ) => void;
-    /** Reads videoView from its owner. */
-    readonly videoView: WebContentsView | undefined;
+    /** Reads localView from its owner. */
+    readonly localView: WebContentsView | undefined;
     /** Reads logViewer from its owner. */
     readonly logViewer: DetachableWindowSurface;
-    /** Requests focusInternalVideoView from its owner. */
-    readonly focusInternalVideoView: () => void;
-    /** Requests navigateVideoDirectory from its owner. */
-    readonly navigateVideoDirectory: (direction: 'back' | 'forward') => void;
+    /** Requests focusLocalDocumentView from its owner. */
+    readonly focusLocalDocumentView: () => void;
+    /** Requests navigateLocalDocument from its owner. */
+    readonly navigateLocalDocument: (direction: 'back' | 'forward') => void;
     /** Reads viewerClosePreparation from its owner. */
     viewerClosePreparation: Promise<void> | undefined;
     /** Requests prepareViewerWindowClose from its owner. */
@@ -93,18 +93,18 @@ export interface ViewerControllerHost {
     readonly siteViewAttached: boolean;
     /** Reads siteViewSiteId from its owner. */
     readonly siteViewSiteId: string | undefined;
-    /** Reads internalVideoPictureInPicture from its owner. */
-    readonly internalVideoPictureInPicture:
-        | InternalVideoPictureInPictureState
+    /** Reads localDocumentPictureInPicture from its owner. */
+    readonly localDocumentPictureInPicture:
+        | LocalDocumentPictureInPictureState
         | undefined;
     /** Requests exitPictureInPictureForTransition from its owner. */
     readonly exitPictureInPictureForTransition: (
         notify?: boolean,
     ) => Promise<void>;
-    /** Reads internalVideoPresentation from its owner. */
-    internalVideoPresentation: VideoPresentationState;
-    /** Requests setInternalVideoSiteVisibility from its owner. */
-    readonly setInternalVideoSiteVisibility: (
+    /** Reads localDocumentPresentation from its owner. */
+    localDocumentPresentation: LocalViewPresentation;
+    /** Requests setLocalDocumentSiteVisibility from its owner. */
+    readonly setLocalDocumentSiteVisibility: (
         video: WebContentsView,
         visible: boolean,
     ) => void;
@@ -123,7 +123,7 @@ export class ViewerController {
     }
 
     /** The app title value. */
-    appTitle = getAppMessages('system', app.getLocale()).title;
+    appTitle = getAppMessages('system', app.getLocale()).menu.title;
 
     /** The app locale value. */
     appLocale: AppLocale = 'system';
@@ -150,7 +150,7 @@ export class ViewerController {
     siteTransitionStartedAt = 0;
 
     /** The internal video visible value. */
-    internalVideoVisible = false;
+    localDocumentVisible = false;
 
     /** The overlay visible value. */
     overlayVisible = false;
@@ -225,13 +225,13 @@ export class ViewerController {
         const overlayWebContentsId = overlaySurface.webContents.id;
         const viewerWebContentsId = viewerWindow.webContents.id;
         this.host.syncSiteViewBounds();
-        this.host.syncVideoViewBounds();
+        this.host.syncLocalViewBounds();
         this.syncOverlayBounds();
 
         bindViewerWindowEvents(viewerWindow, {
             layout: () => {
                 this.host.syncSiteViewBounds();
-                this.host.syncVideoViewBounds();
+                this.host.syncLocalViewBounds();
                 this.syncOverlayBounds();
             },
             refreshStacking: (force) =>
@@ -242,9 +242,9 @@ export class ViewerController {
                 );
             },
             fullScreenChanged: (fullScreen) => {
-                const videoView = this.host.videoView;
-                if (videoView && !videoView.webContents.isDestroyed())
-                    videoView.webContents.send(
+                const localView = this.host.localView;
+                if (localView && !localView.webContents.isDestroyed())
+                    localView.webContents.send(
                         IPC_CHANNELS.application.fullScreenChanged,
                         fullScreen,
                     );
@@ -264,7 +264,7 @@ export class ViewerController {
                 }, 0);
             },
             navigate: (direction) =>
-                this.host.navigateVideoDirectory(direction),
+                this.host.navigateLocalDocument(direction),
             shouldDeferClose: () =>
                 !this.host.disposing && !this.host.viewerClosePrepared,
             prepareClose: () => {
@@ -318,7 +318,7 @@ export class ViewerController {
             id: String(display.id),
             label:
                 display.label.trim() ||
-                `${getLocaleMessages(this.appLocale, this.systemLocale).app.pipMonitorDisplay} ${String(index + 1)}`,
+                `${getLocaleMessages(this.appLocale, this.systemLocale).app.pip.pipMonitorDisplay} ${String(index + 1)}`,
             width: display.size.width,
             height: display.size.height,
             workArea: { ...display.workArea },
@@ -333,7 +333,7 @@ export class ViewerController {
         this.appLocale = locale;
         this.host.logViewer.notifyState();
         this.systemLocale = systemLocale;
-        this.appTitle = getAppMessages(locale, systemLocale).title;
+        this.appTitle = getAppMessages(locale, systemLocale).menu.title;
         this.host.viewerWindow?.setTitle(this.appTitle);
         this.renderSiteTransitionSurface();
     }
@@ -396,9 +396,9 @@ export class ViewerController {
             this.siteTransitionState,
             {
                 /** Locale-backed failure title. */
-                siteTransitionFailed: copy.siteTransitionFailed,
+                siteTransitionFailed: copy.menu.siteTransitionFailed,
                 /** Locale-backed retry guidance. */
-                siteTransitionRecovery: copy.siteTransitionRecovery,
+                siteTransitionRecovery: copy.menu.siteTransitionRecovery,
             },
             this.appLocale === 'system' ? this.systemLocale : this.appLocale,
             this.appTheme,
@@ -432,7 +432,7 @@ export class ViewerController {
             !this.host.siteViewAttached
         )
             return;
-        if (this.internalVideoVisible || contents.isDestroyed()) return;
+        if (this.localDocumentVisible || contents.isDestroyed()) return;
         if (transition?.phase === 'failed') return;
         if (
             transition?.phase === 'loading' &&
@@ -458,7 +458,7 @@ export class ViewerController {
     /** Determines whether the app full screen condition applies. */
     isAppFullScreen(): boolean {
         return (
-            !this.host.internalVideoPictureInPicture &&
+            !this.host.localDocumentPictureInPicture &&
             this.host.requireViewerWindow().isFullScreen()
         );
     }
@@ -598,7 +598,7 @@ export class ViewerController {
         }
         viewer.show();
         this.host.syncSiteViewBounds();
-        this.host.syncVideoViewBounds();
+        this.host.syncLocalViewBounds();
         activateApplication();
         viewer.moveTop();
         viewer.focus();
@@ -612,11 +612,11 @@ export class ViewerController {
             const viewer = this.host.viewerWindow;
             if (!viewer || viewer.isDestroyed() || !viewer.isVisible()) return;
             this.host.syncSiteViewBounds();
-            this.host.syncVideoViewBounds();
+            this.host.syncLocalViewBounds();
             viewer.webContents.invalidate();
 
-            if (this.internalVideoVisible) {
-                const video = this.host.videoView;
+            if (this.localDocumentVisible) {
+                const video = this.host.localView;
                 if (
                     video &&
                     !video.webContents.isDestroyed() &&
@@ -701,7 +701,7 @@ export class ViewerController {
 
     /** Returns the active viewer web contents. */
     getActiveViewerWebContents(): WebContents | undefined {
-        if (this.internalVideoVisible) return this.host.videoView?.webContents;
+        if (this.localDocumentVisible) return this.host.localView?.webContents;
         return this.host.siteView?.webContents;
     }
 
@@ -730,16 +730,16 @@ export class ViewerController {
     /** Suspends the outgoing content before a Provider activates a site surface. */
     async prepareForSiteActivation(): Promise<void> {
         await this.host.exitPictureInPictureForTransition();
-        if (this.internalVideoVisible) {
-            this.internalVideoVisible = false;
-            this.host.internalVideoPresentation = {
+        if (this.localDocumentVisible) {
+            this.localDocumentVisible = false;
+            this.host.localDocumentPresentation = {
                 ready: false,
                 width: 0,
                 height: 0,
             };
-            const video = this.host.videoView;
+            const video = this.host.localView;
             if (video && !video.webContents.isDestroyed()) {
-                this.host.setInternalVideoSiteVisibility(video, false);
+                this.host.setLocalDocumentSiteVisibility(video, false);
             }
         }
     }

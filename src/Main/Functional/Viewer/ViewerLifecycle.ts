@@ -7,7 +7,7 @@ import type {
 import { BrowserWindow, session, WebContentsView, type Input } from 'electron';
 import { completeCleanup } from '../App/Cleanup';
 import { DetachableWindowSurface } from '../Window/DetachableWindowSurface';
-import type { InternalVideoPictureInPictureState } from '../Window/WindowRuntime';
+import type { LocalDocumentPictureInPictureState } from '../Window/WindowRuntime';
 import { detachWindowSurface } from '../Window/WindowSurfaceHost';
 import type { LoggingManager } from '../../Manager/LoggingManager';
 import { UnifiedPictureInPictureManager } from '../../Manager/UnifiedPictureInPictureManager';
@@ -19,8 +19,8 @@ export interface ViewerLifecycleHost {
     readonly logViewer: DetachableWindowSurface;
     /** Requests stopExternalFullscreenMonitoring from its owner. */
     readonly stopExternalFullscreenMonitoring: () => void;
-    /** Requests stopVideoInitialization from its owner. */
-    readonly stopVideoInitialization: () => void;
+    /** Requests stopNativeInitialization from its owner. */
+    readonly stopNativeInitialization: () => void;
     /** Requests exitPictureInPictureForTransition from its owner. */
     readonly exitPictureInPictureForTransition: (
         notify?: boolean,
@@ -57,26 +57,26 @@ export interface ViewerLifecycleHost {
     shortcutHandler: ((input: Input, editing: boolean) => boolean) | undefined;
     /** Requests destroySiteView from its owner. */
     readonly destroySiteView: () => void;
-    /** Requests disposeVideoPlayback from its owner. */
-    readonly disposeVideoPlayback: () => Promise<void>;
+    /** Requests disposeNativeRuntime from its owner. */
+    readonly disposeNativeRuntime: () => Promise<void>;
     /** Reads viewerWindow from its owner. */
     readonly viewerWindow: BrowserWindow | undefined;
     /** Reads siteView from its owner. */
     readonly siteView: WebContentsView | undefined;
-    /** Reads videoView from its owner. */
-    videoView: WebContentsView | undefined;
-    /** Requests releaseVideoForUpdate from its owner. */
-    readonly releaseVideoForUpdate: () => Promise<void>;
-    /** Requests recoverVideoAfterFailedUpdate from its owner. */
-    readonly recoverVideoAfterFailedUpdate: () => Promise<void>;
-    /** Reads internalVideoPictureInPicture from its owner. */
-    readonly internalVideoPictureInPicture:
-        | InternalVideoPictureInPictureState
+    /** Reads localView from its owner. */
+    localView: WebContentsView | undefined;
+    /** Requests releaseLocalViewForUpdate from its owner. */
+    readonly releaseLocalViewForUpdate: () => Promise<void>;
+    /** Requests recoverLocalViewAfterFailedUpdate from its owner. */
+    readonly recoverLocalViewAfterFailedUpdate: () => Promise<void>;
+    /** Reads localDocumentPictureInPicture from its owner. */
+    readonly localDocumentPictureInPicture:
+        | LocalDocumentPictureInPictureState
         | undefined;
-    /** Requests clearInternalVideoPictureInPictureReassertions from its owner. */
-    readonly clearInternalVideoPictureInPictureReassertions: () => void;
-    /** Requests clearInternalVideoPictureInPicturePointerMonitor from its owner. */
-    readonly clearInternalVideoPictureInPicturePointerMonitor: () => void;
+    /** Requests clearLocalDocumentPictureInPictureReassertions from its owner. */
+    readonly clearLocalDocumentPictureInPictureReassertions: () => void;
+    /** Requests clearLocalDocumentPictureInPicturePointerMonitor from its owner. */
+    readonly clearLocalDocumentPictureInPicturePointerMonitor: () => void;
     /** Requests clearOverlayRevealTimer from its owner. */
     readonly clearOverlayRevealTimer: () => void;
     /** Reads editingWebContentsIds from its owner. */
@@ -121,7 +121,7 @@ export class ViewerLifecycle {
             () => this.host.recordAppWindowPosition(),
             () => this.host.logViewer.dispose(),
             () => this.host.stopExternalFullscreenMonitoring(),
-            () => this.host.stopVideoInitialization(),
+            () => this.host.stopNativeInitialization(),
             () => this.host.exitPictureInPictureForTransition(false),
             () => this.host.cancelExternalLogin(),
             () => this.host.closeSitePopups(),
@@ -140,7 +140,7 @@ export class ViewerLifecycle {
                 this.host.shortcutHandler = undefined;
             },
             () => this.host.destroySiteView(),
-            () => this.host.disposeVideoPlayback(),
+            () => this.host.disposeNativeRuntime(),
             () => {
                 const viewer = this.host.viewerWindow;
                 if (viewer && !viewer.isDestroyed()) viewer.destroy();
@@ -149,7 +149,7 @@ export class ViewerLifecycle {
         return this.disposal;
     }
 
-    /** Flushes Chromium data and releases MPV without destroying interactive app managers. */
+    /** Flushes Chromium data and releases native module resources without destroying interactive app managers. */
     async prepareForUpdateInstallation(): Promise<void> {
         this.preparingUpdate = true;
         await this.host.exitPictureInPictureForTransition(false);
@@ -164,10 +164,10 @@ export class ViewerLifecycle {
             sessions.add(this.host.siteView.webContents.session);
         }
         if (
-            this.host.videoView &&
-            !this.host.videoView.webContents.isDestroyed()
+            this.host.localView &&
+            !this.host.localView.webContents.isDestroyed()
         ) {
-            sessions.add(this.host.videoView.webContents.session);
+            sessions.add(this.host.localView.webContents.session);
         }
         await Promise.all(
             [...sessions].map(async (current) => {
@@ -175,7 +175,7 @@ export class ViewerLifecycle {
                 await current.cookies.flushStore();
             }),
         );
-        await this.host.releaseVideoForUpdate();
+        await this.host.releaseLocalViewForUpdate();
         // Native installer quit must not be cancelled by the ordinary asynchronous
         // title-bar close path. Reset this gate when installer startup fails.
         this.viewerClosePrepared = true;
@@ -185,7 +185,7 @@ export class ViewerLifecycle {
     async recoverAfterFailedUpdate(): Promise<void> {
         this.viewerClosePrepared = false;
         this.preparingUpdate = false;
-        await this.host.recoverVideoAfterFailedUpdate();
+        await this.host.recoverLocalViewAfterFailedUpdate();
     }
 
     /** Prepares the viewer window close. */
@@ -197,18 +197,18 @@ export class ViewerLifecycle {
             // platform. Close both PiP modes first so their native windows cannot
             // keep the macOS process alive after the viewer disappears.
             await this.host.exitPictureInPictureForTransition(false);
-            // Detach libmpv before closing the Video WebContents.
-            await this.host.releaseVideoForUpdate();
+            // Release native module resources before closing the local document.
+            await this.host.releaseLocalViewForUpdate();
         } catch (error) {
             this.logger.error(
-                'Failed to detach MPV before closing the Video view.',
+                'Failed to detach native services before closing the local document.',
                 error,
             );
             await this.host
-                .disposeVideoPlayback()
+                .disposeNativeRuntime()
                 .catch((disposeError: unknown) => {
                     this.logger.error(
-                        'Failed to dispose MPV after detach failed.',
+                        'Failed to dispose native services after detach failed.',
                         disposeError,
                     );
                 });
@@ -224,32 +224,32 @@ export class ViewerLifecycle {
         overlaySurface: WebContentsView,
     ): void {
         this.host.logViewer.dispose();
-        this.host.internalVideoPictureInPicture?.disposeDrag?.();
-        this.host.clearInternalVideoPictureInPictureReassertions();
-        this.host.clearInternalVideoPictureInPicturePointerMonitor();
+        this.host.localDocumentPictureInPicture?.disposeDrag?.();
+        this.host.clearLocalDocumentPictureInPictureReassertions();
+        this.host.clearLocalDocumentPictureInPicturePointerMonitor();
         this.host.clearOverlayRevealTimer();
         this.host.stopExternalFullscreenMonitoring();
-        this.host.stopVideoInitialization();
+        this.host.stopNativeInitialization();
         this.host.pictureInPicture.handleViewerClosed();
         // All viewer-owned editing state expires with the native window. Its
         // webContents accessor may already throw after Electron emits `closed`.
         this.host.editingWebContentsIds.clear();
         this.host.destroySiteView();
         if (
-            this.host.videoView &&
-            !this.host.videoView.webContents.isDestroyed()
+            this.host.localView &&
+            !this.host.localView.webContents.isDestroyed()
         ) {
             // `closed` has already destroyed the native container; the retained
             // video renderer can still be alive during application shutdown.
             if (!viewerWindow.isDestroyed())
-                detachWindowSurface(viewerWindow, this.host.videoView);
-            this.host.videoView.webContents.close();
+                detachWindowSurface(viewerWindow, this.host.localView);
+            this.host.localView.webContents.close();
         }
         if (!overlaySurface.webContents.isDestroyed()) {
             overlaySurface.webContents.close();
         }
         this.host.releaseNativeWindow();
-        this.host.videoView = undefined;
+        this.host.localView = undefined;
         this.host.overlaySurface = undefined;
         this.host.overlayVisible = false;
         this.viewerClosePrepared = false;

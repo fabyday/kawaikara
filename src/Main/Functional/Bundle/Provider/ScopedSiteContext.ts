@@ -48,10 +48,10 @@ export function createScopedSiteContext(
                     requireActive();
                     await source.viewer.loadURL(url);
                 },
-                /** Switches app-owned surfaces only while this Provider is current. */
-                loadInternalView: async (id) => {
+                /** A retired Provider cannot send events into its successor's document. */
+                postMessage: (name, ...args) => {
                     requireActive();
-                    await source.viewer.loadInternalView(id);
+                    return source.viewer.postMessage(name, ...args);
                 },
             },
             /** Closing a retired context must not cancel the next Provider's login. */

@@ -111,7 +111,7 @@ test('new auto-advance default avoids built-in provider navigation shortcuts; cu
 
 test('an empty data root activates the packaged built-in bundle without copying its code there', async () => {
     const Module = require('node:module');
-    const { builtinBundle } = require('@kawaikara/builtin-sites');
+    const [builtinBundle] = await require('../Helpers/BundledFixture.cjs').loadBundledFixture();
     const filename = path.resolve(
         __dirname,
         '../../src/Main/Manager/BundleManager.ts',

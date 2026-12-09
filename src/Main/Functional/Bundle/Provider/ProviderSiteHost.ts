@@ -1,3 +1,5 @@
+import { validateProviderMessage } from '../../ProviderView/ProviderMessage';
+import { resolveProviderDocument } from '../../ProviderView/ProviderDocument';
 import {
     isProviderActionIdentifier,
     hasHttpsScheme,
@@ -36,7 +38,6 @@ import {
     type AppTheme,
     type DevToolsMode,
     type SiteNavigationState,
-    type VideoOpenRequest,
 } from '../../../../Common/IPC';
 import { createSitePagePipeline } from './SitePagePipeline';
 import {
@@ -45,7 +46,7 @@ import {
     type SiteRuntimeProfile,
 } from './SiteRuntime';
 import { getExternalLoginViewData } from '../../Localization/Locale';
-import { createVideoEffectsHost } from '../../Video/VideoEffectsHost';
+import { createVideoEffectsHost } from '../../Media/VideoEffectsHost';
 import { DetachableWindowSurface } from '../../Window/DetachableWindowSurface';
 import { bindSiteSurfaceEvents } from '../../Window/SiteSurfaceEvents';
 import { type WindowInputSurface } from '../../Window/WindowInput';
@@ -75,8 +76,8 @@ export interface ProviderSiteHostHost {
     readonly pictureInPicture: UnifiedPictureInPictureManager;
     /** Requests requireActiveViewerWebContents from its owner. */
     readonly requireActiveViewerWebContents: () => WebContents;
-    /** Reads internalVideoVisible from its owner. */
-    readonly internalVideoVisible: boolean;
+    /** Reads localDocumentVisible from its owner. */
+    readonly localDocumentVisible: boolean;
     /** Requests assertViewerRequestsAccepted from its owner. */
     readonly assertViewerRequestsAccepted: () => void;
     /** Requests requireViewerWindow from its owner. */
@@ -128,10 +129,18 @@ export interface ProviderSiteHostHost {
     readonly devToolsMode: DevToolsMode;
     /** Reads detachedDevToolsBounds from its owner. */
     detachedDevToolsBounds: Electron.Rectangle | undefined;
-    /** Reads currentVideoOpenRequest from its owner. */
-    currentVideoOpenRequest: VideoOpenRequest | null;
-    /** Requests presentInternalVideo from its owner. */
-    readonly presentInternalVideo: () => Promise<void>;
+    /** Requests presentLocalDocument from its owner. */
+    /** Delivers a validated message only to the matching local document owner. */
+    readonly sendLocalViewMessage: (
+        providerId: string,
+        name: string,
+        args: unknown[],
+    ) => boolean;
+    /** Presents a host-validated document for its Provider owner. */
+    readonly presentLocalDocument: (
+        document: string,
+        providerId: string,
+    ) => Promise<void>;
     /** Reads appLocale from its owner. */
     readonly appLocale: AppLocale;
     /** Reads systemLocale from its owner. */
@@ -293,7 +302,7 @@ export class ProviderSiteHost {
         const { siteSession, webContents } =
             await this.activateSiteView(runtime);
         this.requireCurrentSiteContext(webContents);
-        const viewer = this.createSiteViewer(webContents, permissions);
+        const viewer = this.createSiteViewer(webContents, permissions, runtime);
         this.siteBrowserIdentity = undefined;
         const logger: SiteLogger = {
             debug: (message, ...args) => this.logger.debug(message, ...args),
@@ -359,6 +368,10 @@ export class ProviderSiteHost {
             logger,
             openExternal: (url) => {
                 this.requireCurrentSiteContext(webContents);
+                if (!/^https?:\/\//i.test(url))
+                    throw new Error(
+                        'Only HTTP(S) or Provider-relative HTML URLs are allowed.',
+                    );
                 if (!permissions.has('navigation')) {
                     throw new Error(
                         'Opening an external URL requires navigation permission.',
@@ -399,7 +412,7 @@ export class ProviderSiteHost {
 
     /** Determines whether a history offset remains inside the active site. */
     canNavigateHistory(offset: -1 | 1): boolean {
-        if (this.host.internalVideoVisible) return false;
+        if (this.host.localDocumentVisible) return false;
         const contents = this.siteView?.webContents;
         if (!contents || contents.isDestroyed()) return false;
         const navigation = contents.navigationHistory;
@@ -735,6 +748,7 @@ export class ProviderSiteHost {
     createSiteViewer(
         webContents: WebContents,
         permissions: ReadonlySet<string>,
+        runtime?: SiteRuntimeProfile,
     ): SiteViewer {
         /** Returns the web contents. */
         const getWebContents = () => {
@@ -743,6 +757,24 @@ export class ProviderSiteHost {
         };
         return {
             loadURL: async (url) => {
+                if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+                    if (!permissions.has('internal-view') || !runtime)
+                        throw new Error(
+                            'This Provider does not have local-view access.',
+                        );
+                    const document = await resolveProviderDocument(
+                        runtime.resourceRoot,
+                        url,
+                    );
+                    const contents = getWebContents();
+                    await this.prepareViewerTransition(contents);
+                    getWebContents();
+                    await this.host.presentLocalDocument(
+                        document,
+                        runtime.siteId,
+                    );
+                    return;
+                }
                 if (!permissions.has('navigation')) {
                     throw new Error(
                         'This Provider does not have the navigation permission.',
@@ -751,7 +783,6 @@ export class ProviderSiteHost {
                 const contents = getWebContents();
                 await this.prepareViewerTransition(contents);
                 getWebContents();
-                this.host.currentVideoOpenRequest = null;
                 await loadURLWithNavigationRecovery(contents, url);
                 getWebContents();
                 this.host.revealActiveSiteView(contents, 'load-complete');
@@ -759,19 +790,18 @@ export class ProviderSiteHost {
                 // keeps the previous Provider's document in this shared WebContents.
                 contents.navigationHistory.clear();
             },
-            loadInternalView: async (viewId) => {
-                if (!permissions.has('internal-view')) {
-                    throw new Error(
-                        'This Provider does not have the internal-view permission.',
-                    );
-                }
-                if (viewId !== 'video') {
-                    throw new Error(`Unknown internal view: ${viewId}`);
-                }
-                const contents = getWebContents();
-                await this.prepareViewerTransition(contents);
+            postMessage: (name, ...args) => {
                 getWebContents();
-                await this.host.presentInternalVideo();
+                if (!permissions.has('internal-view') || !runtime)
+                    throw new Error('Local-view permission is required.');
+                if (!/^[a-zA-Z][a-zA-Z0-9.:-]{0,159}$/.test(name))
+                    throw new TypeError('Invalid Provider event name.');
+                validateProviderMessage(args);
+                return this.host.sendLocalViewMessage(
+                    runtime.siteId,
+                    name,
+                    args,
+                );
             },
         };
     }

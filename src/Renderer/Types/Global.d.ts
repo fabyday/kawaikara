@@ -1,4 +1,5 @@
-import type { KawaikaraRendererApi, KawaikaraVideoApi } from '../../Common/IPC';
+import type { KawaikaraRendererApi } from '../../Common/IPC';
+import type { ProviderViewClient } from '@kawaikara/site-api';
 
 /** Groups the global declarations. */
 declare global {
@@ -7,7 +8,7 @@ declare global {
         /** The Kawaikara value. */
         kawaikara: KawaikaraRendererApi;
         /** The Kawaikara video value. */
-        kawaikaraVideo: KawaikaraVideoApi;
+        kawaikaraProvider: ProviderViewClient;
     }
 }
 

@@ -66,7 +66,7 @@ export function ProviderItemListSetting({
                           <Stack gap="xs">
                               <Text weight="semibold">{title}</Text>
                               <Text size="xs" tone="muted">
-                                  {messages.bundleListCount.replace(
+                                  {messages.bundle.bundleListCount.replace(
                                       '{count}',
                                       String(items.length),
                                   )}
@@ -79,7 +79,7 @@ export function ProviderItemListSetting({
                                   setSelectedIds([]);
                                   setDialogOpen(false);
                               }}>
-                              {messages.done}
+                              {messages.common.done}
                           </Button>
                       </Flex>
                       <Flex
@@ -98,15 +98,15 @@ export function ProviderItemListSetting({
                                   )
                               }>
                               {selectedIds.length === items.length
-                                  ? messages.clearSelection
-                                  : messages.selectAll}
+                                  ? messages.common.clearSelection
+                                  : messages.common.selectAll}
                           </Button>
                           <Button
                               disabled={disabled || selectedIds.length === 0}
                               size="sm"
                               variant="secondary"
                               onClick={() => removeIds(selected)}>
-                              {messages.removeSelected.replace(
+                              {messages.common.removeSelected.replace(
                                   '{count}',
                                   String(selectedIds.length),
                               )}
@@ -141,7 +141,7 @@ export function ProviderItemListSetting({
                                           onClick={() =>
                                               removeIds(new Set([item.id]))
                                           }>
-                                          {messages.remove}
+                                          {messages.common.remove}
                                       </Button>
                                   ) : null}
                               </div>
@@ -175,7 +175,7 @@ export function ProviderItemListSetting({
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => removeIds(new Set([item.id]))}>
-                                {messages.remove}
+                                {messages.common.remove}
                             </Button>
                         </div>
                     ))}
@@ -184,7 +184,7 @@ export function ProviderItemListSetting({
                             className="bundle-item-list-more"
                             type="button"
                             onClick={() => setDialogOpen(true)}>
-                            <span>{messages.showMore}</span>
+                            <span>{messages.common.showMore}</span>
                             <span
                                 aria-hidden="true"
                                 className="bundle-more-chevron">

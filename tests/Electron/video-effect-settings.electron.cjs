@@ -5,13 +5,15 @@ const { mkdtempSync } = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { buildSync } = require('esbuild');
-const { builtinBundle } = require('@kawaikara/builtin-sites');
+
 const { getPluginMetadata } = require('@kawaikara/site-api');
 const root = path.resolve(__dirname, '../..');
 app.setPath(
     'userData',
     mkdtempSync(path.join(getTestTempRoot(), 'kawaikara-effect-settings-')),
 );
+async function main(){
+const [builtinBundle] = await require('../Helpers/BundledFixture.cjs').loadBundledFixture();
 const plugin = builtinBundle.providers
     .find((p) => p.manifest.id === 'kawaikara.chzzk')
     .plugins.find((p) => p.manifest.id.endsWith('.upscaling'));
@@ -42,6 +44,7 @@ const browser = buildSync({
     write: false,
     format: 'iife',
     platform: 'browser',
+    loader: {'.css':'empty'},
     target: 'chrome134',
     alias: {
         react: path.dirname(require.resolve('react/package.json')),
@@ -52,7 +55,7 @@ const timeout = setTimeout(() => {
     console.error('Settings test timed out');
     app.exit(1);
 }, 30000);
-app.whenReady()
+return app.whenReady()
     .then(async () => {
         const win = new BrowserWindow({
             show: false,
@@ -112,3 +115,6 @@ app.whenReady()
         clearTimeout(timeout);
         app.exit(1);
     });
+
+}
+main().catch(error=>{console.error(error);app.exit(1);});

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, before } = require('node:test');
 const { readFileSync } = require('node:fs');
 const { mkdtemp, rm } = require('node:fs/promises');
 const os = require('node:os');
@@ -32,7 +32,8 @@ const { ExternalAppPermissions, validateExternalAppDescriptor } = load(
     'src/Main/Functional/ExternalApps/ExternalAppPermissions.ts',
 );
 const { ProviderManager } = load('src/Main/Manager/ProviderManager.ts');
-const { builtinBundle } = require('@kawaikara/builtin-sites');
+let builtinBundle;
+before(async()=>{[builtinBundle]=await require('../Helpers/BundledFixture.cjs').loadBundledFixture();});
 const source = 'https://www.youtube.com/watch?v=fixture';
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 async function prompt(permissions) {

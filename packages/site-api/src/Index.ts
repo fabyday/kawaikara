@@ -63,6 +63,8 @@ export {
     type PluginManifest,
     type ProviderDefinition,
     type ProviderManifest,
+    type ProviderPlatforms,
+    type ProviderPlatform,
     type ProviderManifestDescriptors,
 } from './Plugin';
 export {
@@ -165,3 +167,37 @@ export type {
     ProviderDownloadContext,
     ProviderDownloadResult,
 } from './Provider';
+
+export type { ProviderViewClient } from './ProviderViewRegistration';
+
+export type {
+    ProviderViewCall,
+    ProviderViewMethod,
+    ProviderViewRegistration,
+} from './ProviderViewRegistration';
+
+export {
+    ShortcutKey,
+    ShortcutModifier,
+    matchKeyboardShortcut,
+    registerViewShortcuts,
+    type ShortcutInput,
+    type ShortcutMatch,
+    type ViewShortcut,
+    type ViewShortcutAction,
+} from './Input';
+
+export type {
+    NativeSurfaceService,
+    ProviderNativeContext,
+    ProviderNativeRuntime,
+    ProviderNativeDeclaration,
+} from './NativeRuntime';
+
+export type { LocalViewPresentation, ProviderLocalViewHost } from './LocalView';
+
+export { connectProviderPanel, type ProviderPanelClient, type ProviderPanelContext } from './PanelClient';
+
+export type { ProviderRuntime, ProviderRuntimeContext } from './ProviderRuntime';
+
+export * from './SitePageApi';

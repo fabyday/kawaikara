@@ -183,13 +183,13 @@ export function AppWindowSettings({
                                 <NumberInput
                                     containerClassName="pip-dimension-field"
                                     disabled={saving}
-                                    label={messages.pipWidth}
+                                    label={messages.pip.pipWidth}
                                     layout="inline"
                                     live
                                     min={APP_WINDOW_SIZE_LIMITS.minWidth}
                                     max={maxWidth}
                                     step={1}
-                                    unit={messages.pixels}
+                                    unit={messages.pip.pixels}
                                     value={value.width}
                                     onValueChange={(width) =>
                                         onUpdate({
@@ -203,13 +203,13 @@ export function AppWindowSettings({
                                 <NumberInput
                                     containerClassName="pip-dimension-field"
                                     disabled={saving}
-                                    label={messages.pipHeight}
+                                    label={messages.pip.pipHeight}
                                     layout="inline"
                                     live
                                     min={APP_WINDOW_SIZE_LIMITS.minHeight}
                                     max={maxHeight}
                                     step={1}
-                                    unit={messages.pixels}
+                                    unit={messages.pip.pixels}
                                     value={value.height}
                                     onValueChange={(height) =>
                                         onUpdate({

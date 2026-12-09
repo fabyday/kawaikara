@@ -100,7 +100,9 @@ export function useMenuWindowActions({
             setPipFailureKey((current) => current + 1);
         } catch (reason) {
             setError(
-                reason instanceof Error ? reason.message : messages.pipFailed,
+                reason instanceof Error
+                    ? reason.message
+                    : messages.pip.pipFailed,
             );
             setPipFailureKey((current) => current + 1);
         } finally {

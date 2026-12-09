@@ -51,10 +51,6 @@ export function configureGraphics(
         ? 'software'
         : readStartupGraphicsMode(preferenceFilePath);
 
-    // Electron GPU policy is process-wide. Native mpv decoding remains
-    // independent and may still use VideoToolbox or D3D11 in software mode.
-    process.env.MPV_HWDEC ??= 'auto-safe';
-
     if (graphicsMode === 'software') {
         app.disableHardwareAcceleration();
         applicationLog.info(
@@ -71,9 +67,6 @@ export function configureGraphics(
         applicationLog.info(`Electron graphics mode: ${graphicsMode}.`);
     }
 
-    applicationLog.info(
-        `libmpv hardware decoding mode: ${process.env.MPV_HWDEC}.`,
-    );
 }
 
 /** Registers the protocol client. */

@@ -48,7 +48,7 @@ export function useBundleActions({
             if (result.status === 'cancelled') return;
             setBundles(await window.kawaikara.bundles.list());
             setBundleNotice(
-                messages.bundleInstallSuccess.replace(
+                messages.bundle.bundleInstallSuccess.replace(
                     '{name}',
                     result.bundle.name,
                 ),
@@ -74,7 +74,7 @@ export function useBundleActions({
             if (result.status === 'cancelled') return;
             setBundles(await window.kawaikara.bundles.list());
             setBundleNotice(
-                messages.bundleUpdateSuccess.replace(
+                messages.bundle.bundleUpdateSuccess.replace(
                     '{name}',
                     result.bundle.name,
                 ),
@@ -100,7 +100,10 @@ export function useBundleActions({
             if (result.status === 'cancelled') return;
             setBundles(await window.kawaikara.bundles.list());
             setBundleNotice(
-                messages.bundleRemoveSuccess.replace('{name}', bundle.name),
+                messages.bundle.bundleRemoveSuccess.replace(
+                    '{name}',
+                    bundle.name,
+                ),
             );
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : String(reason));

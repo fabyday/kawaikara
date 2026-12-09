@@ -304,7 +304,7 @@ test('application composition preserves Video renderer precedence and dynamic Pi
     const sites = {
         ...short.sites,
         isCurrentSite: (id) => video && id === 'kawaikara.video',
-        listMenuItems: () => [],
+        listMenuItems: () => video ? [{ id: 'custom.local-provider', isCurrent: true, defaultShortcut: '', actionShortcuts: load('packages/builtin-sites/src/Providers/Video/Shared/VideoControls.ts').VIDEO_SHORTCUTS }] : [],
         load: async () => {},
     };
     const manager = createApplicationShortcuts(
@@ -334,7 +334,7 @@ test('application composition preserves Video renderer precedence and dynamic Pi
     manager.refreshGlobalShortcut();
     assert.equal(f.registrations.size, 1);
     video = true;
-    const { VIDEO_SHORTCUTS } = load('src/Common/VideoControls.ts');
+    const { VIDEO_SHORTCUTS } = load('packages/builtin-sites/src/Providers/Video/Shared/VideoControls.ts');
     const videoKey = VIDEO_SHORTCUTS[0];
     short.state.preferences.shortcuts = {
         [videoKey.id]: 'Control+X',
@@ -361,4 +361,51 @@ test('generic dispatcher has no knowledge of Provider, media or preference featu
         /banCurrent/,
     ])
         assert.doesNotMatch(source, pattern);
+});
+
+
+test('every built-in Provider selection shortcut routes through the shared dispatcher', async () => {
+    const directory = path.resolve(__dirname, '../../packages/builtin-sites/src');
+    const bundle = JSON.parse(readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
+    const items = bundle.providers
+        .map(providerPath => JSON.parse(readFileSync(path.join(directory, providerPath, 'manifest.json'), 'utf8')))
+        .map(manifest => ({
+            id: manifest.id,
+            isCurrent: false,
+            defaultShortcut: manifest.descriptors.shortcut.defaultKey,
+            actionShortcuts: [],
+        }));
+    assert.ok(items.length >= 18, 'audit covers the complete built-in catalog');
+    const selected = [];
+    let hides = 0;
+    const { createProviderShortcutBindings } = load('src/Main/Functional/Bundle/Provider/ProviderShortcuts.ts');
+    const { manager, state } = fixture();
+    state.bindings = createProviderShortcutBindings({
+        listMenuItems: () => items,
+        isCurrentSite: () => false,
+        load: async id => { selected.push(id); },
+        handleAction: async () => { throw new Error('Unexpected Provider action'); },
+    }, () => hides++).selection;
+    for (const item of items) {
+        const parts = item.defaultShortcut.split('+');
+        const key = parts.pop();
+        assert.ok(key);
+        const event = input({
+            key: key.toLowerCase(),
+            code: /^[0-9]$/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`,
+            control: parts.includes('Control'),
+            alt: parts.includes('Alt'),
+            shift: parts.includes('Shift'),
+            meta: parts.includes('Meta'),
+        });
+        const previous = selected.length;
+        assert.equal(manager.handleInput(event), true, item.id);
+        await flush();
+        assert.deepEqual(selected.slice(previous), [item.id], item.defaultShortcut);
+        state.overrides = { [`site:${item.id}`]: '' };
+        assert.equal(manager.handleInput(event), false, `disabled: ${item.id}`);
+        state.overrides = {};
+    }
+    assert.equal(hides, items.length);
+    manager.dispose();
 });

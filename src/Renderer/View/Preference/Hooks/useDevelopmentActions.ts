@@ -108,7 +108,9 @@ export function useDevelopmentActions({
             const configuration =
                 await window.kawaikara.development.getVsCodeConfiguration();
             await window.kawaikara.application.copyText(configuration);
-            setDevelopmentNotice(messages.vsCodeConfigurationCopied);
+            setDevelopmentNotice(
+                messages.development.vsCodeConfigurationCopied,
+            );
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : String(reason));
         } finally {

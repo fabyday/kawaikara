@@ -1,11 +1,11 @@
 import type { AppTheme } from '../../Common/IPC';
 import type { SiteTransitionState } from '../../Common/SiteTransition';
-import type { AppMessages } from '../Functional/Localization/RendererMessages';
+import type { AppMessages } from '../../Common/Localization/Messages';
 import { serializePageInjectionWithOptions } from './Serialize';
 
 /** Failure copy needed by the lightweight app-owned viewer backing page. */
 export type SiteTransitionMessages = Pick<
-    AppMessages,
+    AppMessages['menu'],
     'siteTransitionFailed' | 'siteTransitionRecovery'
 >;
 

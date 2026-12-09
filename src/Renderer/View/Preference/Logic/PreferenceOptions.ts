@@ -4,19 +4,19 @@ import type { AppMessages, PreferenceState } from '../../../../Common/IPC';
 export function appLocaleOptions(messages: AppMessages) {
     return [
         {
-            label: messages.system,
+            label: messages.general.system,
             value: 'system',
         },
         {
-            label: messages.korean,
+            label: messages.general.korean,
             value: 'ko-KR',
         },
         {
-            label: messages.english,
+            label: messages.general.english,
             value: 'en-US',
         },
         {
-            label: messages.japanese,
+            label: messages.general.japanese,
             value: 'ja-JP',
         },
     ];
@@ -26,11 +26,11 @@ export function appLocaleOptions(messages: AppMessages) {
 export function appThemeOptions(messages: AppMessages) {
     return [
         {
-            label: messages.darkTheme,
+            label: messages.general.darkTheme,
             value: 'dark',
         },
         {
-            label: messages.lightTheme,
+            label: messages.general.lightTheme,
             value: 'light',
         },
     ];
@@ -40,23 +40,23 @@ export function appThemeOptions(messages: AppMessages) {
 export function devToolsModeOptions(messages: AppMessages) {
     return [
         {
-            label: messages.devToolsPlacementDetach,
+            label: messages.development.devToolsPlacementDetach,
             value: 'detach',
         },
         {
-            label: messages.devToolsPlacementUndocked,
+            label: messages.development.devToolsPlacementUndocked,
             value: 'undocked',
         },
         {
-            label: messages.devToolsPlacementRight,
+            label: messages.development.devToolsPlacementRight,
             value: 'right',
         },
         {
-            label: messages.devToolsPlacementBottom,
+            label: messages.development.devToolsPlacementBottom,
             value: 'bottom',
         },
         {
-            label: messages.devToolsPlacementLeft,
+            label: messages.development.devToolsPlacementLeft,
             value: 'left',
         },
     ];

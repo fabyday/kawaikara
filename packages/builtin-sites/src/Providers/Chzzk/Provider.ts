@@ -69,6 +69,11 @@ export class ChzzkProvider extends AbstractUrlProvider {
     return webAuthenticationPolicy(url, 'popup');
   }
 
+  /** Keeps player buttons from taking the menu key; editors retain host-managed traversal. */
+  getTabNavigationPolicy(url: string): 'controls' | 'menu' {
+    return this.allowPictureInPicture(url) ? 'menu' : 'controls';
+  }
+
   /** Performs the allow picture in picture operation. */
   allowPictureInPicture(value: string): boolean {
     const match = /^https:\/\/chzzk\.naver\.com(\/[^?#]*)?(?:[?#]|$)/i.exec(

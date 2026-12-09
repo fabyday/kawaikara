@@ -1,6 +1,6 @@
 const { asViewerRuntime } = require('../Helpers/ViewerRuntime.cjs');
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, before } = require('node:test');
 const path = require('node:path');
 const Module = require('node:module');
 const { buildSync } = require('esbuild');
@@ -31,8 +31,10 @@ function load(relative, mocks = {}) {
 }
 const { IPC_CHANNELS: channels } = load('src/Common/IPC.ts');
 const { DragDropManager } = load('src/Main/Manager/DragDropManager.ts');
+const { createVideoViewServices } = load('packages/builtin-sites/src/Providers/Video/Runtime/ViewServices.ts');
 const { ProviderManager } = load('src/Main/Manager/ProviderManager.ts');
-const { builtinBundle } = require('@kawaikara/builtin-sites');
+let builtinBundle;
+before(async()=>{[builtinBundle]=await require('../Helpers/BundledFixture.cjs').loadBundledFixture();});
 const handlers = new Map();
 const { IpcManager } = load('src/Main/Manager/IPCManager.ts', {
     electron: {
@@ -45,6 +47,9 @@ function managerFixture({
     present = true,
     queue = async () => true,
 } = {}) {
+    const mainFrame = { url: 'https://www.youtube.com/' };
+    const sender = { id: 3, mainFrame, isDestroyed: () => false };
+    const event = { sender, senderFrame: mainFrame };
     const events = [];
     const dragDrop = new DragDropManager();
     dragDrop.registerProvider({
@@ -57,17 +62,17 @@ function managerFixture({
             action: 'open-local-video',
         },
     });
-    const manager = new IpcManager(
-        {},
-        {
+    const sites = {
+            ensureRuntime:async()=>{},
             dragDrop,
             getActiveProviderId: () => (current ? 'kawaikara.video' : 'other'),
             isCurrentSite: () => current,
             async load(id) {
                 events.push(`load:${id}`);
             },
-        },
-        asViewerRuntime({
+        };
+    const runtime = asViewerRuntime({
+            siteView: { webContents: sender },
             queueDroppedVideoFiles: queue,
             hideOverlay() {
                 events.push('hide');
@@ -80,33 +85,24 @@ function managerFixture({
                 kind: 'local',
                 path: 'clip.mp4',
             }),
-        }),
-        {},
-        {},
-        {},
-        {},
-        {
-            async recordVideo() {
-                events.push('record');
-            },
-        },
-        {},
-        {},
-        { subscribe: () => () => {} },
-    );
+        });
+    const services = [createVideoViewServices({ viewerRuntime: { ...runtime, video: runtime.localView }, sites,
+        videoLibrary: { async recordVideo() { events.push('record'); } }, preferences: {} })];
+    runtime.viewServices.push(...services);
+    const manager = new IpcManager({}, sites, runtime, {}, {}, {}, {}, {}, {}, { subscribe: () => () => {} });
     manager.initialize();
-    return { events, drop: handlers.get(channels.dragDrop.openFiles) };
+    return { events, event, drop: handlers.get(channels.dragDrop.openFiles) };
 }
 
 test('drop reuses active Video without retiring the Provider or native player', async () => {
-    const { events, drop } = managerFixture();
-    assert.equal((await drop({}, [__filename])).status, 'opened');
+    const { events, event, drop } = managerFixture();
+    assert.equal((await drop(event, [__filename])).status, 'opened');
     assert.deepEqual(events, ['hide', 'present', 'record']);
 });
 test('drop switches to Video only when necessary', async () => {
     for (const options of [{ current: false }, { present: false }]) {
-        const { events, drop } = managerFixture(options);
-        assert.equal((await drop({}, [__filename])).status, 'opened');
+        const { events, event, drop } = managerFixture(options);
+        assert.equal((await drop(event, [__filename])).status, 'opened');
         assert.equal(
             events.filter((value) => value === 'load:kawaikara.video').length,
             1,
@@ -116,7 +112,7 @@ test('drop switches to Video only when necessary', async () => {
 test('invalid and overlapping drops do not navigate or mutate the active source', async () => {
     const invalid = managerFixture({ queue: async () => false });
     assert.equal(
-        (await invalid.drop({}, ['not-video.txt'])).status,
+        (await invalid.drop(invalid.event, ['not-video.txt'])).status,
         'unsupported',
     );
     assert.deepEqual(invalid.events, []);
@@ -131,8 +127,8 @@ test('invalid and overlapping drops do not navigate or mutate the active source'
                 entered();
             }),
     });
-    const first = pending.drop({}, [__filename]);
-    assert.equal((await pending.drop({}, [__filename])).status, 'busy');
+    const first = pending.drop(pending.event, [__filename]);
+    assert.equal((await pending.drop(pending.event, [__filename])).status, 'busy');
     await queueEntered;
     release(true);
     assert.equal((await first).status, 'opened');
@@ -149,8 +145,8 @@ test('failed drop releases the gate so the next file can open', async () => {
             return true;
         },
     });
-    await assert.rejects(fixture.drop({}, [__filename]), /fixture/);
-    assert.equal((await fixture.drop({}, [__filename])).status, 'opened');
+    await assert.rejects(fixture.drop(fixture.event, [__filename]), /fixture/);
+    assert.equal((await fixture.drop(fixture.event, [__filename])).status, 'opened');
 });
 
 function preloadFixture(t, open) {
@@ -464,4 +460,12 @@ test('preload gives conflict feedback instead of pretending a file was opened', 
     }));
     await fixture.fire('drop').result;
     assert.equal(fixture.states.at(-1), 'ambiguous');
+});
+
+
+test('drop rejects foreign renderers and subframes before file dispatch', () => {
+    const { events, event, drop } = managerFixture();
+    assert.throws(() => drop({ ...event, sender: { ...event.sender } }, [__filename]), /not authorized/);
+    assert.throws(() => drop({ ...event, senderFrame: { url: event.senderFrame.url } }, [__filename]), /not authorized/);
+    assert.deepEqual(events, []);
 });

@@ -3,17 +3,8 @@ const applicationIdentities = require('./config/application-identities.json');
 
 const RELEASE_CHANNELS = ['stable', 'staging', 'nightly'];
 
-const mpvResourceDirectory =
-  'node_modules/electron-mpv-video/native/mpv-addon/build/Release';
-const mpvExtraResources = existsSync(mpvResourceDirectory)
-  ? [
-      {
-        from: mpvResourceDirectory,
-        to: 'mpv',
-        filter: ['*.node', '*.dll', '*.dylib'],
-      },
-    ]
-  : [];
+const { bundledResources } = require('./scripts/lib/bundled-packages.cjs');
+const providerExtraResources = bundledResources(__dirname);
 const macOSWindowSpacesAddon =
   'dist/native/kawaikara_macos_window_spaces.node';
 const macOSWindowSpacesExtraResources =
@@ -101,7 +92,7 @@ module.exports = {
   ],
   files: ['dist/**/*', '!dist/native/**/*'],
   extraResources: [
-    ...mpvExtraResources,
+    ...providerExtraResources,
     ...macOSWindowSpacesExtraResources,
     ...windowsForegroundExtraResources,
   ],

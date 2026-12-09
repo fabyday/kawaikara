@@ -77,7 +77,10 @@ function requireSettingType(
     providerId: string,
     key: string,
     expected: 'boolean' | 'item-list',
-    settingTypes: ReadonlyMap<string, 'boolean' | 'item-list' | 'select'>,
+    settingTypes: ReadonlyMap<
+        string,
+        'boolean' | 'item-list' | 'select' | 'number'
+    >,
 ): void {
     if (settingTypes.get(key) !== expected) {
         throw new Error(
@@ -337,6 +340,24 @@ function validateActionShortcuts(metadata: ProviderMetadata): void {
                 `Provider ${metadata.id} has an invalid action shortcut.`,
             );
         }
+        if (
+            shortcut.target !== undefined &&
+            !['provider', 'renderer'].includes(shortcut.target)
+        )
+            throw new Error(
+                `Provider ${metadata.id} has an invalid shortcut target.`,
+            );
+        if (
+            shortcut.modifierVariants !== undefined &&
+            (!Array.isArray(shortcut.modifierVariants) ||
+                shortcut.modifierVariants.length > 2 ||
+                shortcut.modifierVariants.some(
+                    (value) => !['control', 'alt'].includes(value),
+                ))
+        )
+            throw new Error(
+                `Provider ${metadata.id} has invalid shortcut modifiers.`,
+            );
         requireDescriptorId(shortcut.id, `${metadata.id} action shortcut`);
         if (localShortcutIds.has(shortcut.id)) {
             throw new Error(

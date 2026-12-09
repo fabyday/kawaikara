@@ -1,3 +1,5 @@
+import { RadioGroup, RadioButton } from '@kawaikara/kawai-ui';
+import { NumberInput } from '../NumberInput';
 import { Button, Flex, Select, Stack, Switch, Text } from '@kawaikara/kawai-ui';
 import { useEffect, useState, type MouseEvent } from 'react';
 import type {
@@ -88,7 +90,7 @@ export function BundlesTab({
             <Stack className="bundle-detail" gap="lg">
                 <Flex align="center" gap="sm">
                     <BackIconButton
-                        label={messages.backToBundles}
+                        label={messages.bundle.backToBundles}
                         onClick={() => setSelectedBundleId(undefined)}
                     />
                     <div className="bundle-heading-copy">
@@ -109,7 +111,7 @@ export function BundlesTab({
                         <Text
                             className="preference-section-title"
                             weight="semibold">
-                            {messages.permissions}
+                            {messages.bundle.permissions}
                         </Text>
                         <div className="bundle-permission-list">
                             {selectedBundle.permissions.map((permission) => (
@@ -141,22 +143,22 @@ export function BundlesTab({
                         <Text
                             className="preference-section-title"
                             weight="semibold">
-                            {messages.bundleManagement}
+                            {messages.bundle.bundleManagement}
                         </Text>
                         <Text size="xs" tone="muted">
-                            {messages.bundlesDescription}
+                            {messages.bundle.bundlesDescription}
                         </Text>
                     </div>
                     <Button
                         isLoading={installing}
                         variant="secondary"
                         onClick={() => void onInstall()}>
-                        {messages.addBundle}
+                        {messages.bundle.addBundle}
                     </Button>
                 </Flex>
                 <div className="bundle-trust-warning">
                     <Text size="xs" tone="danger">
-                        {messages.bundleTrustWarning}
+                        {messages.bundle.bundleTrustWarning}
                     </Text>
                 </div>
                 {notice ? (
@@ -168,7 +170,7 @@ export function BundlesTab({
 
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.installedBundles}
+                    {messages.bundle.installedBundles}
                 </Text>
                 {bundles.length ? (
                     <Stack gap="sm">
@@ -186,7 +188,7 @@ export function BundlesTab({
                     </Stack>
                 ) : (
                     <Text size="sm" tone="muted">
-                        {messages.noBundles}
+                        {messages.bundle.noBundles}
                     </Text>
                 )}
             </section>
@@ -212,6 +214,23 @@ function ProviderSettingControl({
     const description = setting.description
         ? resolveProviderText(setting.description, preferences.appLocale)
         : undefined;
+    const condition = setting.enabledWhen;
+    const conditionDescriptor =
+        condition &&
+        provider.settings
+            .flatMap((category) => category.settings)
+            .find((item) => item.key === condition.key);
+    const conditionDefault =
+        conditionDescriptor && 'defaultValue' in conditionDescriptor
+            ? conditionDescriptor.defaultValue
+            : undefined;
+    const disabled =
+        saving ||
+        Boolean(
+            condition &&
+                (preferences.providerSettings[provider.id]?.[condition.key] ??
+                    conditionDefault) !== condition.equals,
+        );
     if (setting.type === 'boolean') {
         return (
             <Switch
@@ -222,7 +241,7 @@ function ProviderSettingControl({
                     setting.defaultValue,
                 )}
                 description={description}
-                disabled={saving}
+                disabled={disabled}
                 label={title}
                 onCheckedChange={(value) =>
                     onUpdateProviderSetting(
@@ -237,12 +256,85 @@ function ProviderSettingControl({
         );
     }
     const value = preferences.providerSettings[provider.id]?.[setting.key];
+    if (setting.type === 'number')
+        return (
+            <NumberInput
+                disabled={disabled}
+                label={title}
+                description={description}
+                min={setting.min}
+                max={setting.max}
+                step={setting.step ?? 1}
+                unit={
+                    setting.unit
+                        ? resolveProviderText(
+                              setting.unit,
+                              preferences.appLocale,
+                          )
+                        : undefined
+                }
+                value={
+                    typeof value === 'number' && Number.isFinite(value)
+                        ? Math.max(setting.min, Math.min(setting.max, value))
+                        : setting.defaultValue
+                }
+                onValueChange={(next) =>
+                    onUpdateProviderSetting(
+                        preferences,
+                        provider.id,
+                        setting.key,
+                        next,
+                        onUpdate,
+                    )
+                }
+            />
+        );
     if (setting.type === 'select') {
+        if (setting.presentation === 'radio')
+            return (
+                <RadioGroup
+                    disabled={disabled}
+                    label={title}
+                    value={
+                        typeof value === 'string' &&
+                        setting.options.some((option) => option.value === value)
+                            ? value
+                            : setting.defaultValue
+                    }
+                    onValueChange={(next) =>
+                        onUpdateProviderSetting(
+                            preferences,
+                            provider.id,
+                            setting.key,
+                            next,
+                            onUpdate,
+                        )
+                    }>
+                    {setting.options.map((option) => (
+                        <RadioButton
+                            key={option.value}
+                            value={option.value}
+                            label={resolveProviderText(
+                                option.label,
+                                preferences.appLocale,
+                            )}
+                            description={
+                                option.description
+                                    ? resolveProviderText(
+                                          option.description,
+                                          preferences.appLocale,
+                                      )
+                                    : undefined
+                            }
+                        />
+                    ))}
+                </RadioGroup>
+            );
         return (
             <Select
                 label={title}
                 description={description}
-                disabled={saving}
+                disabled={disabled}
                 options={setting.options.map((option) => ({
                     value: option.value,
                     label: resolveProviderText(
@@ -272,14 +364,14 @@ function ProviderSettingControl({
     return (
         <ProviderItemListSetting
             description={description}
-            disabled={saving}
+            disabled={disabled}
             emptyText={
                 setting.emptyText
                     ? resolveProviderText(
                           setting.emptyText,
                           preferences.appLocale,
                       )
-                    : messages.empty
+                    : messages.common.empty
             }
             items={items}
             messages={messages}
@@ -303,11 +395,11 @@ export function getBundleStatusLabel(
     messages: AppMessages,
     bundle: BundleInfo,
 ): string {
-    if (bundle.status === 'active') return messages.bundleActive;
+    if (bundle.status === 'active') return messages.bundle.bundleActive;
     if (bundle.status === 'restart-required') {
-        return messages.bundleRestartRequired;
+        return messages.bundle.bundleRestartRequired;
     }
-    return messages.bundleFailed;
+    return messages.bundle.bundleFailed;
 }
 
 /** Formats the bundle descriptors. */
@@ -317,12 +409,16 @@ export function formatBundleDescriptors(
 ): string {
     const descriptors: string[] = [];
     if (bundle.providerCount) {
-        descriptors.push(`${String(bundle.providerCount)} ${messages.sites}`);
+        descriptors.push(
+            `${String(bundle.providerCount)} ${messages.bundle.sites}`,
+        );
     }
     if (bundle.pluginCount) {
-        descriptors.push(`${String(bundle.pluginCount)} ${messages.plugins}`);
+        descriptors.push(
+            `${String(bundle.pluginCount)} ${messages.bundle.plugins}`,
+        );
     }
-    return descriptors.join(' · ') || messages.emptyBundle;
+    return descriptors.join(' · ') || messages.bundle.emptyBundle;
 }
 
 /** A provider-owned settings category with its editable controls. */
@@ -349,7 +445,7 @@ function ProviderSettingCategory({
             </Text>
             {pluginState?.state === 'failed' ? (
                 <Text role="alert" size="xs">
-                    {messages.bundleFailed}: {pluginState.error}
+                    {messages.bundle.bundleFailed}: {pluginState.error}
                 </Text>
             ) : null}
             {category.description ? (
@@ -394,6 +490,11 @@ function ProviderSettingsSection({
                 <Text className="preference-section-title" weight="semibold">
                     {provider.title}
                 </Text>
+                {provider.platformSupported === false ? (
+                    <Text size="xs" tone="muted">
+                        {messages.common.providerPlatformUnsupported}
+                    </Text>
+                ) : null}
                 {provider.description ? (
                     <Text size="xs" tone="muted">
                         {provider.description}
@@ -451,7 +552,7 @@ function InstalledBundleCard({
                         <span
                             className={`bundle-source-badge is-${bundle.source}`}>
                             {
-                                messages[
+                                messages.bundle[
                                     BUNDLE_SOURCE_LABELS.get(bundle.source) ??
                                         'userBundle'
                                 ]
@@ -481,7 +582,7 @@ function InstalledBundleCard({
             {bundle.permissions.length ? (
                 <div
                     className="bundle-permission-list"
-                    aria-label={messages.permissions}>
+                    aria-label={messages.bundle.permissions}>
                     {bundle.permissions.map((permission) => (
                         <span key={permission}>{permission}</span>
                     ))}
@@ -502,14 +603,14 @@ function InstalledBundleCard({
                         title={
                             bundle.updatable
                                 ? undefined
-                                : messages.bundleUpdateUnavailable
+                                : messages.bundle.bundleUpdateUnavailable
                         }
                         variant="secondary"
                         onClick={(event: MouseEvent<HTMLButtonElement>) => {
                             event.stopPropagation();
                             void onUpdateBundle(bundle);
                         }}>
-                        {messages.bundleUpdate}
+                        {messages.bundle.bundleUpdate}
                     </Button>
                     {bundle.source === 'user' ? (
                         <Button
@@ -520,7 +621,7 @@ function InstalledBundleCard({
                                 event.stopPropagation();
                                 void onRemoveBundle(bundle);
                             }}>
-                            {messages.remove}
+                            {messages.common.remove}
                         </Button>
                     ) : null}
                 </Flex>

@@ -29,7 +29,7 @@ export function installDragDropTarget(): void {
         void ipcRenderer
             .invoke(IPC_CHANNELS.application.messages)
             .then((messages: RendererMessages) =>
-                overlay.setMessages(messages.video),
+                overlay.setMessages(messages.presentation),
             )
             .catch((reason: unknown) =>
                 console.warn('[video] Drop labels unavailable.', reason),

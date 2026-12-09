@@ -14,7 +14,14 @@ export function requiresProviderReload(
             const valid = (value: unknown) =>
                 setting.type === 'boolean'
                     ? typeof value === 'boolean'
-                    : setting.options.some((option) => option.value === value);
+                    : setting.type === 'number'
+                      ? typeof value === 'number' &&
+                        Number.isFinite(value) &&
+                        value >= setting.min &&
+                        value <= setting.max
+                      : setting.options.some(
+                            (option) => option.value === value,
+                        );
             const before = valid(previous[setting.key])
                 ? previous[setting.key]
                 : setting.defaultValue;

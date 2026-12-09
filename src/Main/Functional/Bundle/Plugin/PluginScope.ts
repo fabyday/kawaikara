@@ -190,14 +190,18 @@ export class PluginScope {
             viewer: {
                 loadURL: (url) =>
                     this.run(() => {
-                        requirePermission('navigation');
+                        requirePermission(
+                            /^[a-z][a-z0-9+.-]*:/i.test(url)
+                                ? 'navigation'
+                                : 'internal-view',
+                        );
                         return source.viewer.loadURL(url);
                     }),
-                loadInternalView: (id) =>
-                    this.run(() => {
-                        requirePermission('internal-view');
-                        return source.viewer.loadInternalView(id);
-                    }),
+                postMessage: (name, ...args) => {
+                    this.assertActive();
+                    requirePermission('internal-view');
+                    return source.viewer.postMessage(name, ...args);
+                },
             },
             browser: source.browser
                 ? {
@@ -339,6 +343,19 @@ export class PluginScope {
                                     ? this.values[setting.key]
                                     : setting.defaultValue,
                             ];
+                        case 'number': {
+                            const value = this.values[setting.key];
+                            return [
+                                setting.key,
+                                typeof value === 'number' &&
+                                Number.isFinite(value)
+                                    ? Math.max(
+                                          setting.min,
+                                          Math.min(setting.max, value),
+                                      )
+                                    : setting.defaultValue,
+                            ];
+                        }
                         case 'select':
                             return [
                                 setting.key,

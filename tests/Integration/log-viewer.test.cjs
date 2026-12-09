@@ -43,7 +43,7 @@ const windowState = () => {
             setVisible: (value) => calls.push(['visible', value]),
         },
         siteView: { webContents: content('site') },
-        videoView: { webContents: content('video'), getVisible: () => true },
+        localView: { webContents: content('video'), getVisible: () => true },
         viewerWindow: { focus: () => {} },
         logViewer: {
             focusEmbedded: () => true,
@@ -71,7 +71,7 @@ test('log close focuses only the underlying visible layer without reopening anyt
     windows.focusUnderlyingLogViewer();
     windows.overlayVisible = false;
     windows.focusUnderlyingLogViewer();
-    windows.internalVideoVisible = true;
+    windows.localDocumentVisible = true;
     windows.focusUnderlyingLogViewer();
     assert.deepEqual(calls, ['overlay', 'site', 'video']);
     assert.equal(windows.overlayVisible, false);
@@ -80,8 +80,8 @@ test('log close focuses only the underlying visible layer without reopening anyt
 test('delayed Video focus cannot take input from the returned log viewer', () => {
     const { windows, calls } = windowState();
     windows.overlayVisible = false;
-    windows.internalVideoVisible = true;
-    windows.focusInternalVideoView();
+    windows.localDocumentVisible = true;
+    windows.focusLocalDocumentView();
     assert.deepEqual(calls, []);
 });
 

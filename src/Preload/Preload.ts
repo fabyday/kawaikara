@@ -1,3 +1,4 @@
+import { PROVIDER_VIEW_CHANNELS } from '../Common/ProviderViewChannels';
 import { contextBridge, ipcRenderer } from 'electron';
 import {
     IPC_CHANNELS,
@@ -35,10 +36,6 @@ import {
     type BundleRuntimeInfo,
     type SiteMenuItem,
     type RendererMessages,
-    type VideoDirectoryEntry,
-    type VideoDirectoryListing,
-    type VideoLibrarySnapshot,
-    type VideoPathOpenResult,
 } from '../Common/IPC';
 import { installDragDropTarget } from './DragDrop';
 import { installEditableFocusReporter } from './EditableFocus';
@@ -336,45 +333,10 @@ const api: KawaikaraRendererApi = {
         openAddress: (value) =>
             ipcRenderer.invoke(IPC_CHANNELS.sites.openAddress, value),
     },
-    videoLibrary: {
-        getSnapshot: () =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.librarySnapshot,
-            ) as Promise<VideoLibrarySnapshot>,
-        listDirectory: (directory) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.listDirectory,
-                directory,
-            ) as Promise<VideoDirectoryListing>,
-        openPath: (targetPath) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.openPath,
-                targetPath,
-            ) as Promise<VideoPathOpenResult>,
-        searchDirectory: (directory, query) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.searchDirectory,
-                directory,
-                query,
-            ) as Promise<VideoDirectoryEntry[]>,
-        setFolderPinned: (directory, pinned) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.pinFolder,
-                directory,
-                pinned,
-            ) as Promise<VideoLibrarySnapshot>,
-        removeFolder: (directory) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.removeFolder,
-                directory,
-            ) as Promise<VideoLibrarySnapshot>,
-        openItem: (targetPath) =>
-            ipcRenderer.invoke(IPC_CHANNELS.video.openLibraryItem, targetPath),
-        getThumbnail: (targetPath) =>
-            ipcRenderer.invoke(
-                IPC_CHANNELS.video.thumbnail,
-                targetPath,
-            ) as Promise<string | undefined>,
+    providerPanels: {
+        open: (providerId, panelId) => ipcRenderer.invoke(PROVIDER_VIEW_CHANNELS.panelOpen, providerId, panelId),
+        request: (token, method, args) => ipcRenderer.invoke(PROVIDER_VIEW_CHANNELS.panelRequest, token, method, args),
+        close: (token) => ipcRenderer.invoke(PROVIDER_VIEW_CHANNELS.panelClose, token),
     },
     /** Provider-owned action dispatch from the trusted setup overlay. */
     providerActions: {

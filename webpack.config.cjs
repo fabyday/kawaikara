@@ -51,7 +51,8 @@ module.exports = (_environment, arguments_) => {
       filename: 'main.js',
       clean: true,
     },
-    externals: {
+    externals: [
+      {
       electron: 'commonjs2 electron',
       patchright: 'commonjs2 patchright',
       'discord-rpc': 'commonjs2 discord-rpc',
@@ -59,7 +60,8 @@ module.exports = (_environment, arguments_) => {
       'electron-updater': 'commonjs2 electron-updater',
       esbuild: 'commonjs2 esbuild',
       'extract-zip': 'commonjs2 extract-zip',
-    },
+      },
+    ],
     plugins: [buildDefinitions],
   },
   {
@@ -70,6 +72,8 @@ module.exports = (_environment, arguments_) => {
     entry: {
       preload: path.join(root, 'src/Preload/Preload.ts'),
       viewer: path.join(root, 'src/Preload/ViewerPreload.ts'),
+      provider: path.join(root, 'src/Preload/ProviderPreload.ts'),
+      'native-provider': path.join(root, 'src/Preload/NativeProviderPreload.ts'),
     },
     output: {
       path: path.join(root, 'dist/preload'),
@@ -87,7 +91,6 @@ module.exports = (_environment, arguments_) => {
     entry: {
       overlay: path.join(root, 'src/Renderer/View/Overlay/Index.tsx'),
       'log-viewer': path.join(root, 'src/Renderer/View/LogViewer/Index.tsx'),
-      video: path.join(root, 'src/Renderer/View/Video/Index.tsx'),
       'external-login': path.join(
         root,
         'src/Renderer/View/ExternalLogin/Index.tsx',
@@ -134,11 +137,6 @@ module.exports = (_environment, arguments_) => {
         template: path.join(root, 'src/Renderer/View/Overlay/Index.html'),
         filename: 'index.html',
         chunks: ['overlay'],
-      }),
-      new HtmlWebpackPlugin({
-        template: path.join(root, 'src/Renderer/View/Video/Index.html'),
-        filename: 'video.html',
-        chunks: ['video'],
       }),
       new HtmlWebpackPlugin({
         template: path.join(

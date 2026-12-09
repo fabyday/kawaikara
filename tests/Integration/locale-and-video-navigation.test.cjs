@@ -44,28 +44,33 @@ const { getClearAllProfilesConfirmationCopy: copy } = loadSource(
     'src/Main/Functional/Localization/Locale.ts',
 );
 const { VideoDirectoryHistory } = loadSource(
-    'src/Common/VideoDirectoryHistory.ts',
+    'packages/builtin-sites/src/Providers/Video/Shared/VideoDirectoryHistory.ts',
 );
-const { createMpvViewHost } = loadSource(
-    'src/Main/Functional/Video/MpvViewHost.ts',
+const { createNativeRuntimeContext, approvedNativeDeclaration } = loadSource(
+    'src/Main/Functional/ProviderView/NativeRuntimeHost.ts',
+    { electron: { app: { isPackaged:false, isHardwareAccelerationEnabled:()=>true } } },
 );
-
-test('unmodified mpv window API receives the Video view lifecycle', () => {
+test('native module attachment is owner-scoped and preserves the retained surface lifecycle', async () => {
     const contents = new EventEmitter();
     contents.id = 77;
-    let destroyed = false,
-        closed = 0;
+    let destroyed = false, closed = 0, nativeHost;
     contents.isDestroyed = () => destroyed;
-    const host = createMpvViewHost({ webContents: contents });
-    assert.equal(host.webContents, contents);
-    assert.equal(host.isDestroyed(), false);
-    host.once('closed', () => {
-        closed++;
+    const context = createNativeRuntimeContext({modules:['fixture']}, {getView:()=>({webContents:contents})}, {});
+    assert.throws(()=>context.attachService(99, {}), /not owned/);
+    const release = context.attachService(77, {
+        attachWindow(host) { nativeHost = host; host.once('closed', ()=>closed++); },
+        async detachWindow(host) { assert.equal(host,nativeHost); },
     });
+    assert.equal(nativeHost.webContents, contents);
+    assert.equal(nativeHost.isDestroyed(), false);
     destroyed = true;
     contents.emit('destroyed');
-    assert.equal(host.isDestroyed(), true);
+    assert.equal(nativeHost.isDestroyed(), true);
     assert.equal(closed, 1);
+    await release(); await release();
+    assert.equal(contents.listenerCount('destroyed'),0);
+    assert.throws(()=>approvedNativeDeclaration({native:{modules:['fixture']},permissions:['internal-view']}),/grants/);
+    assert.throws(()=>context.resolveAsset('other','a','a'),/not declared/);
 });
 
 test('all-profile dialog copy is provided entirely by the three locale JSON files', () => {
@@ -226,31 +231,33 @@ test('native Video commands are guarded against other sites, overlays, PiP, and 
         'electron-mpv-video': {},
     });
     const manager = Object.create(WindowManager.prototype);
+    manager.localDocument = path.join(root, 'packages/builtin-sites/dist/Providers/Video/Renderer/index.html');
+    manager.getViewService = () => ({permissions:['internal-view','native-modules'],native:{modules:['fixture']}});
     const sent = [];
-    manager.videoView = {
+    manager.localView = {
         webContents: {
             isDestroyed: () => false,
             send: (...args) => sent.push(args),
         },
     };
-    manager.internalVideoVisible = true;
-    manager.navigateVideoDirectory('back');
-    manager.navigateVideoDirectory('forward');
+    manager.localDocumentVisible = true;
+    manager.navigateLocalDocument('back');
+    manager.navigateLocalDocument('forward');
     assert.deepEqual(
-        sent.map((args) => args[1]),
+        sent.map((args) => args[2]),
         ['back', 'forward'],
     );
-    manager.internalVideoVisible = false;
-    manager.navigateVideoDirectory('back');
-    manager.internalVideoVisible = true;
+    manager.localDocumentVisible = false;
+    manager.navigateLocalDocument('back');
+    manager.localDocumentVisible = true;
     manager.overlayVisible = true;
-    manager.navigateVideoDirectory('back');
+    manager.navigateLocalDocument('back');
     manager.overlayVisible = false;
-    manager.internalVideoPictureInPicture = {};
-    manager.navigateVideoDirectory('back');
-    manager.internalVideoPictureInPicture = undefined;
-    manager.videoView.webContents.isDestroyed = () => true;
-    manager.navigateVideoDirectory('back');
+    manager.localDocumentPictureInPicture = {};
+    manager.navigateLocalDocument('back');
+    manager.localDocumentPictureInPicture = undefined;
+    manager.localView.webContents.isDestroyed = () => true;
+    manager.navigateLocalDocument('back');
     assert.equal(sent.length, 2);
 });
 
@@ -264,6 +271,7 @@ test('Video renderer uses a view inside the existing native window', async () =>
             this.webContents.isDestroyed = () => false;
             this.webContents.loadFile = () => Promise.resolve();
             this.webContents.close = () => {};
+            this.webContents.setWindowOpenHandler = (handler) => { this.openWindow = handler; };
         }
         setBackgroundColor(value) {
             this.background = value;
@@ -280,6 +288,8 @@ test('Video renderer uses a view inside the existing native window', async () =>
         'electron-mpv-video': {},
     });
     const manager = Object.create(WindowManager.prototype);
+    manager.localDocument = path.join(root, 'packages/builtin-sites/dist/Providers/Video/Renderer/index.html');
+    manager.getViewService = () => ({permissions:['internal-view','native-modules'],native:{modules:['fixture']}});
     const children = [];
     manager.viewerWindow = {
         isDestroyed: () => false,
@@ -287,28 +297,12 @@ test('Video renderer uses a view inside the existing native window', async () =>
         contentView: { addChildView: (view) => children.push(view) },
     };
     manager.logging = { attachRenderer() {} };
-    const { VideoPlaybackRuntime } = loadSource(
-        'src/Main/Functional/Video/VideoPlaybackRuntime.ts',
-        {
-            electron: { app: { isPackaged: false } },
-            'electron-mpv-video': {
-                createMpvMain: () => ({
-                    attachWindow: (host) => {
-                        attached = host;
-                    },
-                }),
-            },
-        },
-    );
-    manager.videoPlayback = new VideoPlaybackRuntime(
-        { getView: () => manager.videoView },
-        {},
-    );
-    manager.videoPlayback.getCapabilities = () => ({
-        nativeBackendAvailable: false,
-    });
+    manager.nativeRuntime = {
+        attach: (id) => { assert.equal(id, manager.localView.webContents.id); attached = manager.localView; },
+        getCapabilities:()=>({}), watch(){}, forget(){}, detach:async()=>{},
+    };
     manager.editingWebContentsIds = new Set();
-    const video = await manager.ensureVideoView();
+    const video = await manager.ensureLocalView();
     assert.equal(
         children.length,
         1,
@@ -322,14 +316,20 @@ test('Video renderer uses a view inside the existing native window', async () =>
     );
     assert.deepEqual(video.bounds, { x: 0, y: 0, width: 960, height: 540 });
     assert.equal(video.visible, false);
+    assert.deepEqual(video.openWindow({ url: 'https://example.com/' }), { action: 'deny' });
+    for (const eventName of ['will-navigate', 'will-frame-navigate']) {
+        let prevented = false;
+        video.webContents.emit(eventName, { preventDefault() { prevented = true; } });
+        assert.equal(prevented, true, eventName);
+    }
     assert.equal(
         options.webPreferences.preload.endsWith(
-            path.join('preload', 'viewer.js'),
+            path.join('preload', 'provider.js'),
         ),
         true,
     );
     assert.equal(
-        await manager.ensureVideoView(),
+        await manager.ensureLocalView(),
         video,
         'the renderer survives site changes',
     );

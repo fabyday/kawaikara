@@ -69,6 +69,11 @@ export class YouTubeProvider extends AbstractUrlProvider {
     return 'external';
   }
 
+  /** Playback controls yield Tab to the App menu; search and comments retain editing traversal. */
+  getTabNavigationPolicy(url: string): 'controls' | 'menu' {
+    return this.allowPictureInPicture(url) ? 'menu' : 'controls';
+  }
+
   /** Performs the allow picture in picture operation. */
   allowPictureInPicture(value: string): boolean {
     const match =

@@ -75,7 +75,9 @@ export function MenuAddressBar({
     addressHelp,
     chooseAddressSuggestion,
 }: MenuAddressBarProps) {
-    const addressStatus = addressCopied ? messages.addressCopied : addressHelp;
+    const addressStatus = addressCopied
+        ? messages.navigation.addressCopied
+        : addressHelp;
     return (
         <section className="menu-address-section">
             <form
@@ -99,7 +101,7 @@ export function MenuAddressBar({
                     aria-expanded={addressSuggestionsVisible}
                     aria-invalid={addressError}
                     disabled={addressLoading}
-                    placeholder={messages.addressPlaceholder}
+                    placeholder={messages.navigation.addressPlaceholder}
                     ref={addressInputRef}
                     role="combobox"
                     spellCheck={false}
@@ -173,21 +175,23 @@ export function MenuAddressBar({
                 />
                 <p
                     className={`menu-address-help${addressError ? ' is-error' : ''}`}>
-                    {addressError ? messages.unsupportedAddress : addressStatus}
+                    {addressError
+                        ? messages.navigation.unsupportedAddress
+                        : addressStatus}
                 </p>
                 <button
-                    aria-label={messages.addressGo}
+                    aria-label={messages.navigation.addressGo}
                     className="menu-address-go"
                     disabled={addressLoading || !address.trim()}
-                    title={messages.addressGo}
+                    title={messages.navigation.addressGo}
                     type="submit">
                     <RightArrowIcon className="menu-address-action-icon" />
                 </button>
                 <button
-                    aria-label={messages.copyAddress}
+                    aria-label={messages.navigation.copyAddress}
                     className={`menu-address-copy${addressCopied ? ' is-copied' : ''}`}
                     disabled={!address.trim()}
-                    title={messages.copyAddress}
+                    title={messages.navigation.copyAddress}
                     type="button"
                     onClick={() => void copyAddress()}>
                     {addressCopied ? <CheckIcon /> : <CopyIcon />}
@@ -222,17 +226,17 @@ function AddressHistoryButtons({
     return (
         <div className="menu-address-navigation">
             <button
-                aria-label={messages.goBack}
+                aria-label={messages.menu.goBack}
                 disabled={navigationLoading || !navigationState.canGoBack}
-                title={messages.goBack}
+                title={messages.menu.goBack}
                 type="button"
                 onClick={() => void navigateAddressHistory('back')}>
                 <span aria-hidden="true">←</span>
             </button>
             <button
-                aria-label={messages.goForward}
+                aria-label={messages.menu.goForward}
                 disabled={navigationLoading || !navigationState.canGoForward}
-                title={messages.goForward}
+                title={messages.menu.goForward}
                 type="button"
                 onClick={() => void navigateAddressHistory('forward')}>
                 <span aria-hidden="true">→</span>
@@ -300,7 +304,7 @@ function AddressSuggestions({
 >) {
     return (
         <div
-            aria-label={messages.addressPlaceholder}
+            aria-label={messages.navigation.addressPlaceholder}
             className="menu-address-suggestions"
             id="kawaikara-address-suggestions"
             role="listbox">

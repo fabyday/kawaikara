@@ -360,7 +360,7 @@ export function normalizeVideoDimension(value: unknown): number {
 }
 
 /** Resolves the internal video picture in picture bounds. */
-export function resolveInternalVideoPictureInPictureBounds(
+export function resolveLocalDocumentPictureInPictureBounds(
     previousBounds: Rectangle,
     preferred: {
         /** The width value. */
@@ -381,7 +381,7 @@ export function resolveInternalVideoPictureInPictureBounds(
 }
 
 /** Performs the capture internal video picture in picture placement operation. */
-export function captureInternalVideoPictureInPicturePlacement(
+export function captureLocalDocumentPictureInPicturePlacement(
     viewer: BrowserWindow,
 ): PictureInPictureLastPlacement | undefined {
     return capturePictureInPicturePlacement(viewer);

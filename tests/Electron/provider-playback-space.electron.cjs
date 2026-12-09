@@ -105,7 +105,7 @@ async function run() {
             toggleOverlay: () => menus++,
             overlayVisible: false,
             closeMenuOnEscape: true,
-            internalVideoVisible: false,
+            localDocumentVisible: false,
         },
         { getLogger: () => ({ warn: assert.fail }) },
     );

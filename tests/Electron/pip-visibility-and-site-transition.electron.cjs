@@ -341,14 +341,15 @@ async function main() {
     view.webContents.close();
     manager.siteView = undefined;
 
-    stage = 'real VideoView React state and CSS sticky hover';
+    stage = 'real LocalView React state and CSS sticky hover';
     const fixture = buildSync({
         stdin: {
             loader: 'jsx',
             resolveDir: root,
             contents: `
     import { createRoot } from 'react-dom/client';
-    import { VideoView } from './src/Renderer/View/Video/App';
+    import { createFixtureProviderClient } from './tests/Fixtures/ProviderViewClient';
+  import { LocalView } from './packages/builtin-sites/src/Providers/Video/Renderer/App';
     import en from './locales/en.json';
     window.errors=[];window.addEventListener('error',event=>window.errors.push(event.message));
     window.addEventListener('unhandledrejection',event=>window.errors.push(String(event.reason)));
@@ -367,13 +368,15 @@ async function main() {
         videoOverlayHideSeconds:0.1,videoSeekSeconds:10,videoVolume:0}),setVideoVolume:async value=>value},
       presentation:{update(){}},videoLibrary:{getSnapshot:async()=>({locations:[],favoriteFolders:[],recentFolders:[],recentVideos:[]})}
     };
-    window.renderVideo=()=>createRoot(document.getElementById('root')).render(<VideoView/>);
+    window.kawaikaraProvider=createFixtureProviderClient(window.kawaikaraVideo);
+    window.renderVideo=()=>createRoot(document.getElementById('root')).render(<LocalView/>);
   `,
         },
         bundle: true,
         write: false,
         platform: 'browser',
         format: 'iife',
+        loader: { '.css': 'empty' },
         minify,
         jsx: 'automatic',
         define: { 'process.env.NODE_ENV': '"production"' },
@@ -384,7 +387,7 @@ async function main() {
         fixturePath,
         '<!doctype html><style>' +
             readFileSync(
-                path.join(root, 'src/Renderer/Styles/Video.css'),
+                path.join(root, 'packages/builtin-sites/src/Providers/Video/Renderer/Styles/Video.css'),
                 'utf8',
             ) +
             '</style><div id="root"></div><script src="./fixture.js"></script>',
@@ -524,7 +527,7 @@ async function main() {
     );
     const entered = await remote.webContents.executeJavaScript(
         createEnterUnifiedPictureInPictureScript({
-            labels: require(path.join(root, 'locales/ja.json')).video,
+            labels: require(path.join(root, 'locales/ja.json')).presentation,
             contentOverlaySelectors: [],
             playbackButtonSize: 44,
             playbackMessage: 'probe-play',
@@ -533,7 +536,7 @@ async function main() {
         }),
     );
     assert.equal(entered.status, 'entered');
-    const pipLabels = require(path.join(root, 'locales/ja.json')).video;
+    const pipLabels = require(path.join(root, 'locales/ja.json')).presentation;
     assert.equal(
         await evaluate(
             remote.webContents,

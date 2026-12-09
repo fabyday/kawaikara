@@ -12,6 +12,7 @@ export class ApplicationLifecycleManager {
     /** The pending external open requests value. */
     private readonly pendingExternalOpenRequests = parseExternalOpenArguments(
         process.argv,
+        Boolean(process.defaultApp),
     );
     /** The external open chain value. */
     private externalOpenChain = Promise.resolve();
@@ -47,7 +48,10 @@ export class ApplicationLifecycleManager {
         }
 
         app.on('second-instance', (_event, argv) => {
-            for (const request of parseExternalOpenArguments(argv)) {
+            for (const request of parseExternalOpenArguments(
+                argv,
+                Boolean(process.defaultApp),
+            )) {
                 this.dispatchExternalOpenRequest(request);
             }
         });

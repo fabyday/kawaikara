@@ -242,7 +242,7 @@ test('credentials reconnect after restart on the retained port', async (t) => {
 
 test('overlapping Providers each retain their own authorization and dispatch identity', async (t) => {
     const f = await fixture(t);
-    f.setProviders([...initial, { ...initial[0], id: 'another.video' }]);
+    f.setProviders([...initial, { ...initial[0], id: 'another.localView' }]);
     await f.pair();
     const revision = (await f.call('catalog')).data.revision;
     assert.equal(
@@ -268,7 +268,7 @@ test('overlapping Providers each retain their own authorization and dispatch ide
         (
             await f.call('invoke', {
                 ...invocation,
-                providerId: 'another.video',
+                providerId: 'another.localView',
                 requestId: 'overlap-request-5678',
             })
         ).status,

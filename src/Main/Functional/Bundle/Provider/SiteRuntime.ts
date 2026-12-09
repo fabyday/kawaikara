@@ -12,6 +12,7 @@ import {
     type ProviderConstructor,
     type ProviderLocalizedText,
     type ProviderMetadata,
+    type ProviderPlatforms,
     type SiteContext,
     type SitePermission,
 } from '@kawaikara/site-api';
@@ -19,6 +20,10 @@ import type { BrowserProfileInfo } from '../../../../Common/IPC';
 
 /** Describes the registered provider contract. */
 export interface RegisteredProvider {
+    /** Canonical package directory provided by the Bundle loader. */
+    readonly resourceRoot?: string;
+    /** Author-declared operating-system support. */
+    readonly platforms?: ProviderPlatforms;
     /** The bundle ID value. */
     readonly bundleId: string;
     /** The function Object() { [native code] } value. */
@@ -55,6 +60,8 @@ export interface RegisteredRuntimePlugin {
 
 /** Describes the site runtime profile contract. */
 export interface SiteRuntimeProfile {
+    /** Resource directory of the selected Provider. */
+    readonly resourceRoot?: string;
     /** The ID value. */
     readonly id: string;
     /** The name value. */

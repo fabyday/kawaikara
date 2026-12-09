@@ -27,7 +27,7 @@ buildSync({
 let messageRequests = 0;
 ipcMain.handle('kawaikara:application:messages', () => {
     messageRequests++;
-    return { video: require('../../locales/ko.json').video };
+    return { presentation: require('../../locales/ko.json').presentation };
 });
 const watchdog = setTimeout(() => {
     console.error('Video drop DOM probe timed out');

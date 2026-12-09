@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { APP_SHORTCUTS } from '../../../../Common/AppShortcuts';
 import { SHORT_FORM_VIDEO_SHORTCUTS } from '../../../../Common/ShortFormVideo';
-import { VIDEO_SHORTCUTS } from '../../../../Common/VideoControls';
 import {
     createOrderedSiteGroups,
     getDefaultMenuCategoryShortcut,
@@ -28,15 +27,6 @@ export function useShortcutItems({
     const appShortcutItems = useMemo<ShortcutItem[]>(
         () =>
             APP_SHORTCUTS.map((shortcut) => ({
-                ...shortcut,
-                title: messages.shortcutNames[shortcut.id],
-            })),
-        [messages],
-    );
-
-    const videoShortcutItems = useMemo<ShortcutItem[]>(
-        () =>
-            VIDEO_SHORTCUTS.map((shortcut) => ({
                 ...shortcut,
                 title: messages.shortcutNames[shortcut.id],
             })),
@@ -88,11 +78,11 @@ export function useShortcutItems({
             createOrderedSiteGroups(sites, draftPreferences).map(
                 ([category], index) => ({
                     id: getMenuCategoryShortcutId(category),
-                    title: messages.categoryPosition.replace(
+                    title: messages.keyboard.categoryPosition.replace(
                         '{number}',
                         String(index + 1),
                     ),
-                    description: `${messages.currentCategory}: ${messages.categoryLabels[category] ?? category}`,
+                    description: `${messages.keyboard.currentCategory}: ${messages.categoryLabels[category] ?? category}`,
                     defaultKey: getDefaultMenuCategoryShortcut(index),
                 }),
             ),
@@ -102,7 +92,6 @@ export function useShortcutItems({
     const allShortcutItems = useMemo(
         () => [
             ...appShortcutItems,
-            ...videoShortcutItems,
             ...shortFormVideoShortcutItems,
             ...providerShortcutItems,
             ...categoryShortcutItems,
@@ -114,7 +103,6 @@ export function useShortcutItems({
             providerShortcutItems,
             siteShortcutItems,
             shortFormVideoShortcutItems,
-            videoShortcutItems,
         ],
     );
 
@@ -136,7 +124,6 @@ export function useShortcutItems({
 
     return {
         appShortcutItems,
-        videoShortcutItems,
         shortFormVideoShortcutItems,
         siteShortcutItems,
         providerShortcutItems,

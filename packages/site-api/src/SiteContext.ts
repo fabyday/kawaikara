@@ -151,17 +151,14 @@ export interface SiteBrowser {
 /** Describes the site viewer contract. */
 export interface SiteViewer {
     /**
-     * Navigate the Provider viewer to a URL using the host navigation service.
-     * Requires navigation permission. Resolves after the host load operation; a
+     * Navigate to an HTTP(S) URL or a Provider-relative HTML document using the host navigation service.
+     * Remote URLs require navigation permission; local HTML requires internal-view. Resolves after the host load operation; a
      * rejected navigation must be handled by the caller. This does not guarantee that
      * asynchronous site content or a player is ready.
      */
     loadURL(url: string): Promise<void>;
-    /**
-     * Open an App-owned internal view by its registered id. Requires internal-view
-     * permission; this is not a filesystem path or an arbitrary remote URL.
-     */
-    loadInternalView(viewId: string): Promise<void>;
+    /** Sends a bounded event to this activation's local document, returning false before it is mounted. */
+    postMessage(name: string, ...args: unknown[]): boolean;
 }
 
 /** Defines the site page phase type. */

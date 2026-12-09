@@ -96,7 +96,7 @@ export function MenuRail({
             <AutoHideScrollArea
                 className="site-list"
                 forceScrollbarVisible={shortcutTargetCategory !== undefined}
-                label={messages.availableSites}>
+                label={messages.navigation.availableSites}>
                 <Stack gap="md">
                     {groups.map(([category, items], categoryIndex) => {
                         const shortcut =
@@ -124,7 +124,7 @@ export function MenuRail({
             </AutoHideScrollArea>
 
             <Text className="menu-hint" size="xs" tone="muted">
-                {messages.menuHint}
+                {messages.navigation.menuHint}
             </Text>
         </Panel>
     );
@@ -163,10 +163,10 @@ function MenuRailHeader({
             gap="sm">
             <div>
                 <Head level={1} size="md">
-                    {messages.title}
+                    {messages.menu.title}
                 </Head>
                 <Text size="xs" tone="muted">
-                    {messages.chooseSite}
+                    {messages.navigation.chooseSite}
                 </Text>
             </div>
             <Flex className="menu-rail-actions" align="center" gap="xs">
@@ -175,19 +175,19 @@ function MenuRailHeader({
                         active={pipMode !== undefined}
                         failureKey={pipFailureKey}
                         isLoading={pipLoading}
-                        label={messages.pictureInPicture}
-                        shortLabel={messages.pipShort}
+                        label={messages.pip.pictureInPicture}
+                        shortLabel={messages.pip.pipShort}
                         onPress={() => void togglePictureInPicture()}
                     />
                 ) : null}
                 <Button
-                    aria-label={messages.alwaysOnTop}
+                    aria-label={messages.general.alwaysOnTop}
                     aria-pressed={preferences?.alwaysOnTop ?? false}
                     className={`overlay-icon-button always-on-top-button${
                         preferences?.alwaysOnTop ? ' is-active' : ''
                     }`}
                     size="icon"
-                    title={messages.alwaysOnTop}
+                    title={messages.general.alwaysOnTop}
                     variant="ghost"
                     onClick={() => void toggleAlwaysOnTop()}>
                     <AlwaysOnTopIcon />
@@ -197,7 +197,7 @@ function MenuRailHeader({
                 </Button>
                 <Button
                     className="overlay-icon-button"
-                    aria-label={messages.openPreferences}
+                    aria-label={messages.common.openPreferences}
                     size="icon"
                     variant="ghost"
                     onClick={() => setOverlayView('preference')}>
@@ -205,7 +205,7 @@ function MenuRailHeader({
                 </Button>
                 <Button
                     className="overlay-icon-button overlay-close-button"
-                    aria-label={messages.closeMenu}
+                    aria-label={messages.menu.closeMenu}
                     size="icon"
                     variant="ghost"
                     onClick={closeOverlay}>

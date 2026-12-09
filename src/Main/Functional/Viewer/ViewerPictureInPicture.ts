@@ -1,14 +1,12 @@
+import { PROVIDER_VIEW_CHANNELS } from '../../../Common/ProviderViewChannels';
 import {
     BrowserWindow,
     screen,
     WebContentsView,
     type WebContents,
 } from 'electron';
-import {
-    IPC_CHANNELS,
-    type AppLocale,
-    type VideoPresentationState,
-} from '../../../Common/IPC';
+import { IPC_CHANNELS, type AppLocale } from '../../../Common/IPC';
+import type { LocalViewPresentation } from '@kawaikara/site-api';
 import {
     DEFAULT_PICTURE_IN_PICTURE_PLACEMENT,
     DEFAULT_PICTURE_IN_PICTURE_PORTRAIT_SIZE,
@@ -28,11 +26,11 @@ import {
 import { transferWebContentsView } from '../Window/WebContentsViewTransfer';
 import { bindVideoPictureInPictureEvents } from '../Window/WindowLifecycleEvents';
 import {
-    captureInternalVideoPictureInPicturePlacement,
-    resolveInternalVideoPictureInPictureBounds,
+    captureLocalDocumentPictureInPicturePlacement,
+    resolveLocalDocumentPictureInPictureBounds,
 } from '../Window/WindowOperations';
 import type {
-    InternalVideoPictureInPictureState,
+    LocalDocumentPictureInPictureState,
     PictureInPictureManagerFactory,
 } from '../Window/WindowRuntime';
 import {
@@ -66,22 +64,22 @@ export interface ViewerPictureInPictureHost {
     readonly setPresentationSuppressed: (value: boolean) => void;
     /** Requests assertViewerRequestsAccepted from its owner. */
     readonly assertViewerRequestsAccepted: () => void;
-    /** Reads internalVideoVisible from its owner. */
-    readonly internalVideoVisible: boolean;
+    /** Reads localDocumentVisible from its owner. */
+    readonly localDocumentVisible: boolean;
     /** Requests requireSiteWebContents from its owner. */
     readonly requireSiteWebContents: () => WebContents;
     /** Requests prepareOverlayForPictureInPicture from its owner. */
     readonly prepareOverlayForPictureInPicture: () => boolean;
-    /** Reads internalVideoPresentation from its owner. */
-    readonly internalVideoPresentation: VideoPresentationState;
-    /** Requests requireVideoView from its owner. */
-    readonly requireVideoView: () => WebContentsView;
+    /** Reads localDocumentPresentation from its owner. */
+    readonly localDocumentPresentation: LocalViewPresentation;
+    /** Requests requireLocalView from its owner. */
+    readonly requireLocalView: () => WebContentsView;
     /** Reads systemLocale from its owner. */
     readonly systemLocale: string;
-    /** Requests syncVideoViewBounds from its owner. */
-    readonly syncVideoViewBounds: () => void;
-    /** Reads videoView from its owner. */
-    readonly videoView: WebContentsView | undefined;
+    /** Requests syncLocalViewBounds from its owner. */
+    readonly syncLocalViewBounds: () => void;
+    /** Reads localView from its owner. */
+    readonly localView: WebContentsView | undefined;
     /** Requests syncOverlayBounds from its owner. */
     readonly syncOverlayBounds: () => void;
 }
@@ -140,7 +138,7 @@ export class ViewerPictureInPicture {
     readonly pictureInPicture: UnifiedPictureInPictureManager;
 
     /** The internal video picture in picture value. */
-    internalVideoPictureInPicture?: InternalVideoPictureInPictureState;
+    localDocumentPictureInPicture?: LocalDocumentPictureInPictureState;
 
     /** The picture in picture placement value. */
     pictureInPicturePlacement = DEFAULT_PICTURE_IN_PICTURE_PLACEMENT;
@@ -169,19 +167,19 @@ export class ViewerPictureInPicture {
     restoringPictureInPicture = false;
 
     /** The internal video picture in picture reassert timers value. */
-    readonly internalVideoPictureInPictureReassertTimers = new Set<
+    readonly localDocumentPictureInPictureReassertTimers = new Set<
         ReturnType<typeof setTimeout>
     >();
 
     /** Shared app-level native visibility policy for the internal Video PiP. */
-    internalVideoPictureInPictureVisibility?: PictureInPictureVisibilityTracker;
+    localDocumentPictureInPictureVisibility?: PictureInPictureVisibilityTracker;
 
     /** Sets the picture in picture state handler. */
     setPictureInPictureStateHandler(handler: (active: boolean) => void): void {
         this.pictureInPictureStateHandler = handler;
         handler(
             this.pictureInPicture.isActive() ||
-                this.internalVideoPictureInPicture !== undefined,
+                this.localDocumentPictureInPicture !== undefined,
         );
     }
 
@@ -193,7 +191,7 @@ export class ViewerPictureInPicture {
     /** Determines whether the any picture in picture active condition applies. */
     isAnyPictureInPictureActive(): boolean {
         return Boolean(
-            this.internalVideoPictureInPicture ||
+            this.localDocumentPictureInPicture ||
                 this.pictureInPicture.isActive(),
         );
     }
@@ -249,8 +247,8 @@ export class ViewerPictureInPicture {
     async togglePictureInPicture() {
         return this.runPictureInPictureTransition(async () => {
             this.host.assertViewerRequestsAccepted();
-            if (this.host.internalVideoVisible) {
-                return this.toggleInternalVideoPictureInPicture();
+            if (this.host.localDocumentVisible) {
+                return this.toggleLocalDocumentPictureInPicture();
             }
             if (!this.canEnterPictureInPicture()) {
                 return {
@@ -268,8 +266,8 @@ export class ViewerPictureInPicture {
     async toggleGamePictureInPicture() {
         return this.runPictureInPictureTransition(async () => {
             this.host.assertViewerRequestsAccepted();
-            if (this.host.internalVideoVisible) {
-                return this.toggleInternalVideoPictureInPicture();
+            if (this.host.localDocumentVisible) {
+                return this.toggleLocalDocumentPictureInPicture();
             }
             if (!this.canEnterPictureInPicture()) {
                 return {
@@ -285,7 +283,7 @@ export class ViewerPictureInPicture {
 
     /** Determines whether the enter picture in picture condition applies. */
     canEnterPictureInPicture(): boolean {
-        if (this.internalVideoPictureInPicture) return true;
+        if (this.localDocumentPictureInPicture) return true;
         if (this.pictureInPicture.isActive()) return true;
         const webContents = this.host.requireSiteWebContents();
         return this.pictureInPictureGuard?.(webContents.getURL()) ?? true;
@@ -331,8 +329,8 @@ export class ViewerPictureInPicture {
             this.restoringPictureInPicture = true;
             try {
                 const restoreInternalViewer =
-                    this.internalVideoPictureInPicture !== undefined;
-                await this.exitInternalVideoPictureInPicture();
+                    this.localDocumentPictureInPicture !== undefined;
+                await this.exitLocalDocumentPictureInPicture();
                 await this.pictureInPicture.exitAllModes();
                 const viewer = this.host.viewerWindow;
                 if (restoreInternalViewer && viewer && !viewer.isDestroyed()) {
@@ -351,9 +349,9 @@ export class ViewerPictureInPicture {
     }
 
     /** Toggles the internal video picture in picture. */
-    async toggleInternalVideoPictureInPicture() {
-        if (this.internalVideoPictureInPicture) {
-            await this.exitInternalVideoPictureInPicture();
+    async toggleLocalDocumentPictureInPicture() {
+        if (this.localDocumentPictureInPicture) {
+            await this.exitLocalDocumentPictureInPicture();
             this.host.focusViewer();
             this.host.restoreOverlayAfterPictureInPicture();
             return {
@@ -361,7 +359,7 @@ export class ViewerPictureInPicture {
                 mode: 'window' as const,
             };
         }
-        if (!this.host.internalVideoPresentation.ready) {
+        if (!this.host.localDocumentPresentation.ready) {
             return {
                 status: 'no-video' as const,
                 mode: 'window' as const,
@@ -375,12 +373,12 @@ export class ViewerPictureInPicture {
         }
 
         const viewer = this.host.requireViewerWindow();
-        const video = this.host.requireVideoView();
+        const video = this.host.requireLocalView();
         const aspectRatio =
-            this.host.internalVideoPresentation.width > 0 &&
-            this.host.internalVideoPresentation.height > 0
-                ? this.host.internalVideoPresentation.width /
-                  this.host.internalVideoPresentation.height
+            this.host.localDocumentPresentation.width > 0 &&
+            this.host.localDocumentPresentation.height > 0
+                ? this.host.localDocumentPresentation.width /
+                  this.host.localDocumentPresentation.height
                 : undefined;
         const portrait = typeof aspectRatio === 'number' && aspectRatio < 1;
         const preferred = resolvePictureInPictureSize(
@@ -390,7 +388,7 @@ export class ViewerPictureInPicture {
             aspectRatio,
             portrait ? 'portrait' : 'landscape',
         );
-        const bounds = resolveInternalVideoPictureInPictureBounds(
+        const bounds = resolveLocalDocumentPictureInPictureBounds(
             viewer.getBounds(),
             preferred,
             this.pictureInPicturePlacement,
@@ -421,23 +419,24 @@ export class ViewerPictureInPicture {
         );
         pip.setAspectRatio(aspectRatio ?? 0);
         bindVideoPictureInPictureEvents(pip, {
-            layout: () => this.host.syncVideoViewBounds(),
+            layout: () => this.host.syncLocalViewBounds(),
             reassert: () =>
-                this.scheduleInternalVideoPictureInPictureReassertion(),
+                this.scheduleLocalDocumentPictureInPictureReassertion(),
             shouldRestore: () =>
                 !this.host.disposing &&
-                this.internalVideoPictureInPicture?.window === pip,
+                this.localDocumentPictureInPicture?.window === pip,
             restore: () => {
                 void this.restorePictureInPicture();
             },
         });
-        this.internalVideoPictureInPicture = { window: pip };
+        this.localDocumentPictureInPicture = { window: pip };
         this.suspendViewerAlwaysOnTopForPictureInPicture();
         preparePictureInPicturePresentation();
         configurePictureInPictureWindow(pip, false);
         try {
             video.webContents.send(
-                IPC_CHANNELS.video.pictureInPictureChanged,
+                PROVIDER_VIEW_CHANNELS.event,
+                'pictureInPictureChanged',
                 true,
             );
             await transferWebContentsView({
@@ -446,17 +445,17 @@ export class ViewerPictureInPicture {
                 view: video,
             });
             viewer.hide();
-            this.startInternalVideoPictureInPicturePointerMonitor(pip);
-            this.internalVideoPictureInPicture.disposeDrag =
+            this.startLocalDocumentPictureInPicturePointerMonitor(pip);
+            this.localDocumentPictureInPicture.disposeDrag =
                 attachVideoPictureInPictureDrag(
                     pip,
                     video.webContents,
                     () => this.pictureInPicturePlacement.align === true,
                 );
             presentPictureInPicture(pip, video.webContents, true);
-            this.scheduleInternalVideoPictureInPictureReassertion();
+            this.scheduleLocalDocumentPictureInPictureReassertion();
         } catch (error) {
-            await this.exitInternalVideoPictureInPicture(false);
+            await this.exitLocalDocumentPictureInPicture(false);
             throw error;
         }
         this.notifyPictureInPictureChanged({
@@ -470,25 +469,26 @@ export class ViewerPictureInPicture {
     }
 
     /** Performs the exit internal video picture in picture operation. */
-    async exitInternalVideoPictureInPicture(notify = true): Promise<void> {
-        const state = this.internalVideoPictureInPicture;
+    async exitLocalDocumentPictureInPicture(notify = true): Promise<void> {
+        const state = this.localDocumentPictureInPicture;
         if (!state) return;
         state.disposeDrag?.();
-        this.clearInternalVideoPictureInPictureReassertions();
-        this.clearInternalVideoPictureInPicturePointerMonitor();
+        this.clearLocalDocumentPictureInPictureReassertions();
+        this.clearLocalDocumentPictureInPicturePointerMonitor();
         const viewer = this.host.viewerWindow;
-        const video = this.host.videoView;
+        const video = this.host.localView;
         const pip = state.window;
         if (!pip.isDestroyed()) {
             const placement =
-                captureInternalVideoPictureInPicturePlacement(pip);
+                captureLocalDocumentPictureInPicturePlacement(pip);
             if (placement)
                 await this.pictureInPicturePlacementRecorder?.(placement);
         }
-        this.internalVideoPictureInPicture = undefined;
+        this.localDocumentPictureInPicture = undefined;
         if (video && !video.webContents.isDestroyed()) {
             video.webContents.send(
-                IPC_CHANNELS.video.pictureInPictureChanged,
+                PROVIDER_VIEW_CHANNELS.event,
+                'pictureInPictureChanged',
                 false,
             );
         }
@@ -505,8 +505,8 @@ export class ViewerPictureInPicture {
                 targetWindow: viewer,
                 view: video,
             });
-            this.host.syncVideoViewBounds();
-            video.setVisible(this.host.internalVideoVisible);
+            this.host.syncLocalViewBounds();
+            video.setVisible(this.host.localDocumentVisible);
             this.host.syncOverlayBounds();
         }
         if (!pip.isDestroyed()) pip.destroy();
@@ -520,28 +520,28 @@ export class ViewerPictureInPicture {
     }
 
     /** Schedules the internal video picture in picture reassertion. */
-    scheduleInternalVideoPictureInPictureReassertion(): void {
-        if (!this.internalVideoPictureInPicture) {
+    scheduleLocalDocumentPictureInPictureReassertion(): void {
+        if (!this.localDocumentPictureInPicture) {
             return;
         }
-        this.clearInternalVideoPictureInPictureReassertions();
+        this.clearLocalDocumentPictureInPictureReassertions();
         for (const delay of getPictureInPictureReassertionDelays()) {
             const timer = setTimeout(() => {
-                this.internalVideoPictureInPictureReassertTimers.delete(timer);
-                const pip = this.internalVideoPictureInPicture?.window;
+                this.localDocumentPictureInPictureReassertTimers.delete(timer);
+                const pip = this.localDocumentPictureInPicture?.window;
                 if (!pip || pip.isDestroyed()) return;
                 presentPictureInPicture(pip);
             }, delay);
-            this.internalVideoPictureInPictureReassertTimers.add(timer);
+            this.localDocumentPictureInPictureReassertTimers.add(timer);
         }
     }
 
     /** Clears the internal video picture in picture reassertions. */
-    clearInternalVideoPictureInPictureReassertions(): void {
-        for (const timer of this.internalVideoPictureInPictureReassertTimers) {
+    clearLocalDocumentPictureInPictureReassertions(): void {
+        for (const timer of this.localDocumentPictureInPictureReassertTimers) {
             clearTimeout(timer);
         }
-        this.internalVideoPictureInPictureReassertTimers.clear();
+        this.localDocumentPictureInPictureReassertTimers.clear();
     }
 
     /**
@@ -549,20 +549,21 @@ export class ViewerPictureInPicture {
      * app-region drag target, so Chromium does not reliably emit DOM pointer
      * events outside the explicit no-drag controls on Windows.
      */
-    startInternalVideoPictureInPicturePointerMonitor(
+    startLocalDocumentPictureInPicturePointerMonitor(
         video: BrowserWindow,
     ): void {
-        this.clearInternalVideoPictureInPicturePointerMonitor();
-        this.internalVideoPictureInPictureVisibility =
+        this.clearLocalDocumentPictureInPicturePointerMonitor();
+        this.localDocumentPictureInPictureVisibility =
             trackPictureInPictureVisibility(
                 video,
                 () => screen.getCursorScreenPoint(),
-                () => this.internalVideoPictureInPicture?.window === video,
+                () => this.localDocumentPictureInPicture?.window === video,
                 (visible) => {
-                    const contents = this.host.videoView?.webContents;
+                    const contents = this.host.localView?.webContents;
                     if (contents && !contents.isDestroyed())
                         contents.send(
-                            IPC_CHANNELS.video.pictureInPicturePointerChanged,
+                            PROVIDER_VIEW_CHANNELS.event,
+                            'pictureInPicturePointerChanged',
                             visible,
                         );
                 },
@@ -570,9 +571,9 @@ export class ViewerPictureInPicture {
     }
 
     /** Stops native PiP cursor polling and clears the renderer hover state. */
-    clearInternalVideoPictureInPicturePointerMonitor(): void {
-        this.internalVideoPictureInPictureVisibility?.dispose();
-        this.internalVideoPictureInPictureVisibility = undefined;
+    clearLocalDocumentPictureInPicturePointerMonitor(): void {
+        this.localDocumentPictureInPictureVisibility?.dispose();
+        this.localDocumentPictureInPictureVisibility = undefined;
     }
 
     /** Notifies the picture in picture changed. */
@@ -616,7 +617,7 @@ export class ViewerPictureInPicture {
     /** Returns both content kinds to their original host before navigation or teardown. */
     exitPictureInPictureForTransition(notify = true): Promise<void> {
         return this.runPictureInPictureTransition(async () => {
-            await this.exitInternalVideoPictureInPicture(notify);
+            await this.exitLocalDocumentPictureInPicture(notify);
             await this.pictureInPicture.exitAllModes();
         });
     }

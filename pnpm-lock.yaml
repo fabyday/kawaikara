@@ -159,13 +159,79 @@ importers:
 
   packages/builtin-sites:
     dependencies:
+      '@kawaikara/kawai-ui':
+        specifier: github:Kawaikara/KawaiUi#0.1.1
+        version: https://codeload.github.com/Kawaikara/KawaiUi/tar.gz/1811ae76a834ad15a82bcd955fae86f346cdb09d(motion@13.1.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@kawaikara/site-api':
         specifier: workspace:*
         version: link:../site-api
+      electron-mpv-video:
+        specifier: 0.1.1
+        version: 0.1.1
+      hls.js:
+        specifier: ^1.7.0
+        version: 1.7.0
+      motion:
+        specifier: ^13.0.0
+        version: 13.1.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      react:
+        specifier: ^19.2.0
+        version: 19.2.3
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.2.3(react@19.2.3)
     devDependencies:
+      '@pmndrs/upscaler':
+        specifier: 0.5.0
+        version: 0.5.0(three@0.184.0)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.12.3
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.7
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.2.3(@types/react@19.2.7)
+      '@webgpu/types':
+        specifier: 0.1.71
+        version: 0.1.71
+      '@websr/websr':
+        specifier: 0.0.16
+        version: 0.0.16
+      anime4k-webgpu:
+        specifier: 1.0.0
+        version: 1.0.0(@webgpu/types@0.1.71)
+      css-loader:
+        specifier: ^7.1.2
+        version: 7.1.2(webpack@5.104.1)
+      esbuild:
+        specifier: ^0.27.0
+        version: 0.27.7
+      html-webpack-plugin:
+        specifier: ^5.6.3
+        version: 5.6.5(webpack@5.104.1)
+      onnxruntime-web:
+        specifier: 1.30.0
+        version: 1.30.0
+      style-loader:
+        specifier: ^4.0.0
+        version: 4.0.0(webpack@5.104.1)
+      three:
+        specifier: 0.184.0
+        version: 0.184.0
+      ts-loader:
+        specifier: ^9.5.2
+        version: 9.5.4(typescript@5.8.3)(webpack@5.104.1)
       typescript:
         specifier: ^5.8.3
         version: 5.8.3
+      webpack:
+        specifier: ^5.97.1
+        version: 5.104.1(esbuild@0.27.7)(webpack-cli@6.0.1)
+      webpack-cli:
+        specifier: ^6.0.1
+        version: 6.0.1(webpack@5.104.1)
 
   packages/site-api:
     devDependencies:

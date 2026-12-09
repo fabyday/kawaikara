@@ -65,7 +65,7 @@ function fixture({
                         watching: 'watching',
                         viewer: 'viewer',
                     },
-                    app: { title: 'Kawaikara', discord: 'Discord' },
+                    app: { menu: { title: 'Kawaikara' }, about: { discord: 'Discord' } },
                 };
             },
         },

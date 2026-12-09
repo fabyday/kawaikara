@@ -73,7 +73,7 @@ async function run() {
             toggleOverlay: () => menus++,
             overlayVisible: false,
             closeMenuOnEscape: true,
-            internalVideoVisible: false,
+            localDocumentVisible: false,
         },
         { getLogger: () => ({}) },
     );
@@ -227,6 +227,106 @@ async function run() {
     key('Escape');
     key('Tab');
     await until(() => menus === 6);
+    // Exercise the real CHZZK policy, including SPA route changes, not a hardcoded fixture policy.
+    const { ChzzkProvider } = require('../../packages/builtin-sites/dist/Providers/Chzzk/Provider');
+    const chzzk = new ChzzkProvider({});
+    let chzzkUrl='https://chzzk.naver.com/live/fixture';
+    viewerInput.tabNavigationPolicyResolver=()=>chzzk.getTabNavigationPolicy(chzzkUrl);
+    await click('clear');
+    await until(()=>pageTabNavigation&&!editing);
+    const menuBefore=menus;
+    key('Tab'); await until(()=>menus===menuBefore+1);
+    assert.equal(await evaluate('document.activeElement.id'),'clear');
+    await click('user'); await until(()=>editing);
+    key('Tab'); await until(async()=>await evaluate('document.activeElement.id')==='clear');
+    assert.equal(menus,menuBefore+1);
+    await until(()=>!editing);
+    chzzkUrl='https://chzzk.naver.com/';
+    key('Tab'); await until(async()=>await evaluate('document.activeElement.id')==='password');
+    assert.equal(menus,menuBefore+1);
+    for(const route of ['video/123','clips/abc']) assert.equal(chzzk.getTabNavigationPolicy('https://chzzk.naver.com/'+route),'menu');
+    assert.equal(chzzk.getTabNavigationPolicy('https://nid.naver.com/login'),'controls');
+    // YouTube must behave the same on watch, Shorts and live routes, including SPA changes.
+    const { YouTubeProvider } = require('../../packages/builtin-sites/dist/Providers/YouTube/Provider');
+    const youtube = new YouTubeProvider({});
+    let youtubeUrl = 'https://www.youtube.com/watch?v=fixture';
+    viewerInput.tabNavigationPolicyResolver = () => youtube.getTabNavigationPolicy(youtubeUrl);
+    for (const url of [youtubeUrl, 'https://www.youtube.com/shorts/fixture', 'https://www.youtube.com/live/fixture']) {
+        youtubeUrl = url;
+        await click('clear'); await until(() => pageTabNavigation && !editing);
+        const before = menus;
+        key('Tab'); await until(() => menus === before + 1);
+        assert.equal(await evaluate('document.activeElement.id'), 'clear');
+    }
+    await click('user'); await until(() => editing);
+    const beforeEditor = menus;
+    key('Tab'); await until(async () => await evaluate('document.activeElement.id') === 'clear');
+    assert.equal(menus, beforeEditor);
+    await until(() => !editing);
+    youtubeUrl = 'https://www.youtube.com/results?search_query=fixture';
+    key('Tab'); await until(async () => await evaluate('document.activeElement.id') === 'password');
+    assert.equal(menus, beforeEditor);
+    for (const url of ['https://accounts.google.com/login', 'https://www.youtube.com/', 'https://www.youtube.com/watch', 'https://youtube.com.example/watch?v=fixture'])
+        assert.equal(youtube.getTabNavigationPolicy(url), 'controls');
+
+    // No route override: other Providers use geometry only for focused media controls.
+    viewerInput.tabNavigationPolicyResolver = () => 'controls';
+    const mediaHtml = `<style>
+      body { margin:0; } #player { position:relative;width:400px;height:200px; }
+      video { width:400px;height:200px;background:black; }
+      .on-video { position:absolute;top:30px;left:20px; }
+      #volume { top:65px; } #search { top:100px; }
+      #shadow-player { position:relative;display:block;width:400px;height:200px; }
+      dialog { position:absolute;top:10px;left:0;margin:0; }
+      </style>
+      <div id="player"><video id="media" tabindex="0"></video>
+        <button id="play" class="on-video">Play</button>
+        <input id="volume" class="on-video" type="range">
+        <input id="search" class="on-video">
+        <form id="form" class="on-video" hidden><button id="form-button">Submit</button><input id="form-next"></form>
+        <dialog id="dialog"><button id="dialog-button">Confirm</button><input id="dialog-next"></dialog>
+      </div>
+      <button id="outside-button">Outside</button><input id="outside-next">
+      <div id="shadow-player"></div><script>
+      document.getElementById('shadow-player').attachShadow({mode:'open'}).innerHTML =
+        '<video style="width:400px;height:100px;background:black"></video><button id="shadow-play" style="position:absolute;top:20px;left:10px">Play</button>';
+      </script>`;
+    await window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(mediaHtml));
+    window.focus(); contents.focus();
+    for (const id of ['media', 'play', 'volume']) {
+        await evaluate(`document.getElementById('${id}').focus()`);
+        await until(() => !editing && !pageTabNavigation);
+        const before = menus;
+        key('Tab'); await until(() => menus === before + 1);
+        assert.equal(await evaluate('document.activeElement.id'), id);
+    }
+    await evaluate(`document.getElementById('search').focus()`);
+    await until(() => editing && pageTabNavigation);
+    let before = menus;
+    key('Tab'); await until(async () => await evaluate('document.activeElement.id') === 'outside-button');
+    assert.equal(menus, before);
+    await until(() => !editing && pageTabNavigation);
+    key('Tab'); await until(async () => await evaluate('document.activeElement.id') === 'outside-next');
+    assert.equal(menus, before);
+    for (const group of ['form', 'dialog']) {
+        await evaluate(group === 'form' ? `document.getElementById('form').hidden=false` : `document.getElementById('dialog').show()`);
+        await evaluate(`document.getElementById('${group}-button').focus()`);
+        await until(() => !editing && pageTabNavigation);
+        before = menus;
+        key('Tab'); await until(async () => await evaluate('document.activeElement.id') === group + '-next');
+        assert.equal(menus, before);
+        await evaluate(group === 'form' ? `document.getElementById('form').hidden=true` : `document.getElementById('dialog').close()`);
+    }
+    await evaluate(`document.getElementById('shadow-player').shadowRoot.getElementById('shadow-play').focus()`);
+    await until(() => !editing && !pageTabNavigation);
+    before = menus;
+    key('Tab'); await until(() => menus === before + 1);
+    // A hidden video must not capture an unrelated button at the same coordinates.
+    await evaluate(`document.getElementById('media').style.visibility='hidden'; document.getElementById('play').focus()`);
+    await until(() => !editing && pageTabNavigation);
+    before = menus;
+    key('Tab'); await until(async () => await evaluate('document.activeElement.id') === 'volume');
+    assert.equal(menus, before);
     dispose();
     ipcMain.removeListener(IPC_CHANNELS.overlay.editingChanged, report);
     ipcMain.removeListener(
@@ -235,7 +335,7 @@ async function run() {
     );
     window.destroy();
     console.log(
-        'PASS: input/button/checkbox/link/Shift+Tab/shadow traversal and Escape -> menu',
+        'PASS: CHZZK/YouTube routes, generic media controls, editors/forms/dialogs, hidden media, shadow traversal and Escape -> menu',
     );
 }
 run().then(

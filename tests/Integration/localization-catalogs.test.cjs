@@ -71,7 +71,7 @@ test('every catalog has exactly the same nonempty keys and interpolation variabl
 
 test('Korean preferences use consistent Korean menu and bundle terminology', () => {
     const { getAppMessages } = loadSource(
-        'src/Main/Functional/Localization/RendererMessages.ts',
+        'src/Main/Functional/Localization/AppCatalog.ts',
     );
     const messages = getAppMessages('ko-KR', 'en-US');
     for (const [key, expected] of Object.entries({
@@ -85,7 +85,7 @@ test('Korean preferences use consistent Korean menu and bundle terminology', () 
         providerShortcuts: '사이트 동작',
         developmentMode: '번들 개발 기능',
     }))
-        assert.equal(messages[key], expected, key);
+        assert.equal(Object.values(messages).find(section => section && typeof section === 'object' && typeof section[key] === 'string')?.[key], expected, key);
     for (const [key, value] of Object.entries(messages)) {
         if (typeof value === 'string') {
             assert.doesNotMatch(
@@ -116,8 +116,8 @@ test('Main resolves explicit, regional, system and unsupported locales through o
     const { getLocaleMessages } = loadSource(
         'src/Main/Functional/Localization/Locale.ts',
     );
-    const { getRendererMessages, getAppMessages } = loadSource(
-        'src/Main/Functional/Localization/RendererMessages.ts',
+    const { getApplicationMessages, getAppMessages } = loadSource(
+        'src/Main/Functional/Localization/AppCatalog.ts',
     );
     for (const [locale, system, language] of [
         ['en-US', 'ko-KR', 'en'],
@@ -130,12 +130,10 @@ test('Main resolves explicit, regional, system and unsupported locales through o
         const catalog = catalogs[language];
         assert.deepEqual(getLocaleMessages(locale, system), catalog);
         assert.deepEqual(getAppMessages(locale, system), catalog.app);
-        const messages = getRendererMessages(locale, system);
+        const messages = getApplicationMessages(locale, system);
         for (const section of [
             'app',
-            'video',
-            'videoBrowser',
-            'videoLibrary',
+            'presentation',
             'logViewer',
             'update',
             'providerActions',
@@ -229,7 +227,6 @@ test('bundle confirmation and project picker copy is selected in Main', () => {
 test('shortcut definitions carry IDs and bindings only; every title exists in the catalogs', () => {
     const definitions = [
         ...loadSource('src/Common/AppShortcuts.ts').APP_SHORTCUTS,
-        ...loadSource('src/Common/VideoControls.ts').VIDEO_SHORTCUTS,
         ...loadSource('src/Common/ShortFormVideo.ts')
             .SHORT_FORM_VIDEO_SHORTCUTS,
     ];
@@ -319,10 +316,10 @@ test('localized source-validation failures still dispose MPV/Chromium listeners 
     }
     try {
         const { monitorMpvSourceValidation } = loadSource(
-            'src/Renderer/View/Video/Playback/MpvSource.ts',
+            'packages/builtin-sites/src/Providers/Video/Renderer/Playback/MpvSource.ts',
         );
         const { waitForChromiumVideo } = loadSource(
-            'src/Renderer/View/Video/Playback/ChromiumSource.ts',
+            'packages/builtin-sites/src/Providers/Video/Renderer/Playback/ChromiumSource.ts',
         );
         for (const catalog of Object.values(catalogs)) {
             for (const validate of [
@@ -330,19 +327,19 @@ test('localized source-validation failures still dispose MPV/Chromium listeners 
                 waitForChromiumVideo,
             ]) {
                 const media = new MediaTarget();
-                const canceled = validate(media, catalog.video);
+                const canceled = validate(media, loadSource('packages/builtin-sites/src/Providers/Video/Shared/Messages.ts').getVideoMessages(catalog === catalogs.ko ? 'ko-KR' : catalog === catalogs.ja ? 'ja-JP' : 'en-US').video);
                 canceled.cancel();
                 await assert.rejects(
                     canceled.ready,
-                    (error) => error.message === catalog.video.sourceCanceled,
+                    (error) => error.message === loadSource('packages/builtin-sites/src/Providers/Video/Shared/Messages.ts').getVideoMessages(catalog === catalogs.ko ? 'ko-KR' : catalog === catalogs.ja ? 'ja-JP' : 'en-US').video.sourceCanceled,
                 );
                 assert.equal(media.listeners.size, 0);
                 assert.equal(timers.size, 0);
-                const timedOut = validate(media, catalog.video);
+                const timedOut = validate(media, loadSource('packages/builtin-sites/src/Providers/Video/Shared/Messages.ts').getVideoMessages(catalog === catalogs.ko ? 'ko-KR' : catalog === catalogs.ja ? 'ja-JP' : 'en-US').video);
                 for (const callback of [...timers]) callback();
                 await assert.rejects(
                     timedOut.ready,
-                    (error) => error.message === catalog.video.sourceTimeout,
+                    (error) => error.message === loadSource('packages/builtin-sites/src/Providers/Video/Shared/Messages.ts').getVideoMessages(catalog === catalogs.ko ? 'ko-KR' : catalog === catalogs.ja ? 'ja-JP' : 'en-US').video.sourceTimeout,
                 );
                 assert.equal(media.listeners.size, 0);
                 assert.equal(timers.size, 0);
@@ -350,5 +347,16 @@ test('localized source-validation failures still dispose MPV/Chromium listeners 
         }
     } finally {
         global.window = previousWindow;
+    }
+});
+
+
+test('local Video shortcut labels and settings are declared and localized by its Provider', () => {
+    const { VIDEO_SHORTCUTS } = loadSource('packages/builtin-sites/src/Providers/Video/Shared/VideoControls.ts');
+    const localization = require('../../packages/builtin-sites/src/Providers/Video/locale.json');
+    for (const shortcut of VIDEO_SHORTCUTS) {
+        assert.equal(shortcut.target, 'renderer');
+        const key = shortcut.title.slice(1, -1);
+        for (const locale of ['ko-KR', 'en-US', 'ja-JP']) assert.ok(localization[locale][key]);
     }
 });

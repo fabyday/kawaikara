@@ -30,68 +30,32 @@ function load(
         exports: module.exports,
         URL,
         console,
-        process: { ...process, platform },
+        process: { ...process, platform, argv: ['fixture.exe'] },
         require: (id) => (id in mocks ? mocks[id] : require(id)),
     });
     return module.exports;
 }
 const parser = load('src/Main/Functional/External/ExternalOpen.ts');
 
-test('local handoff validates before queueing and reuses the retained video surface', async () => {
-    const { openExternalRequest } = load(
-        'src/Main/Functional/App/ApplicationPostInitialization.ts',
-        {
-            electron: {},
-            './UserDataPaths': {},
-        },
-    );
-    for (const current of [false, true]) {
-        const calls = [],
-            request = { id: 'video' };
-        const application = {
-            videoLibrary: {
-                openPath: async (filename) => {
-                    calls.push(['validate', filename]);
-                    return { kind: 'video', request };
-                },
-            },
-            sites: {
-                isCurrentSite: () => current,
-                load: async (id) => calls.push(['load', id]),
-            },
-            viewerRuntime: asViewerRuntime({
-                queueVideoOpenRequest: (value) => calls.push(['queue', value]),
-                hideOverlay: () => calls.push('hide'),
-                presentQueuedVideoOpenRequest: () => {
-                    calls.push('present');
-                    return true;
-                },
-                focusViewer: () => calls.push('focus'),
-            }),
-        };
-        assert.equal(
-            await openExternalRequest(application, {
-                localVideoPath: 'movie',
-                targetUrl: 'file:///movie',
-            }),
-            true,
-        );
-        assert.equal(calls[0][0], 'validate');
-        assert.equal(
-            calls.some((item) => Array.isArray(item) && item[0] === 'load'),
-            !current,
-        );
-        assert.equal(calls.at(-1), 'focus');
-        calls.length = 0;
-        application.videoLibrary.openPath = async () => {
-            throw new Error('missing file');
-        };
-        await assert.rejects(
-            openExternalRequest(application, { localVideoPath: 'missing' }),
-            /missing file/,
-        );
-        assert.equal(calls.length, 0);
-    }
+test('OS file handoff dispatches through the owning Provider without assuming a decoder', async () => {
+    const { openExternalRequest } = load('src/Main/Functional/App/ApplicationPostInitialization.ts', {electron:{}, './UserDataPaths':{}});
+    const calls=[];
+    const application = {
+        sites: {ensureRuntime:async()=>{}, getActiveProviderId:()=> 'custom.player', dragDrop:{openFiles:async(paths, active, open)=>{
+            assert.equal(active(),'custom.player');
+            const opened = await open({providerId:'custom.player',descriptor:{action:'open'}},paths);
+            return {status:opened?'opened':'unsupported'};
+        }}},
+        viewerRuntime: {viewer:{focusViewer:()=>calls.push('focus')}, viewServices:[{providerId:'custom.player',openFiles:async(action, paths)=>{
+            assert.equal(action,'open'); if(paths[0]==='missing') throw new Error('missing file');
+            calls.push(['open',...paths]); return true;
+        }}]},
+    };
+    assert.equal(await openExternalRequest(application,{localFilePath:'movie',targetUrl:'file:///movie'}),true);
+    assert.deepEqual(calls,[['open','movie'],'focus']);
+    await assert.rejects(openExternalRequest(application,{localFilePath:'missing'}),/missing file/);
+    application.viewerRuntime.viewServices=[];
+    assert.equal(await openExternalRequest(application,{localFilePath:'movie'}),false);
 });
 
 test('default app settings target this installed channel in the registered scope, with a safe fallback', async () => {
@@ -180,11 +144,11 @@ test('second-instance file requests queue before readiness and are delivered ser
     const first = path.resolve('first.mp4'),
         second = path.resolve('second.mkv');
     events.emit('second-instance', {}, ['app.exe', first]);
-    assert.equal(manager.takeStartupRequest().localVideoPath, first);
+    assert.equal(manager.takeStartupRequest().localFilePath, first);
     events.emit('second-instance', {}, ['app.exe', second]);
     const received = [];
     manager.activateExternalOpenHandler(async (request) => {
-        received.push(request.localVideoPath);
+        received.push(request.localFilePath);
     });
     events.emit('second-instance', {}, ['app.exe', first]);
     await new Promise((resolve) => setImmediate(resolve));

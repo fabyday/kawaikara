@@ -12,7 +12,7 @@ const { browserClientExtension } = loadSourceModule(
     'src/Main/Functional/ExternalApps/WebExtensionSession.ts',
 );
 const presentation = loadSourceModule(
-    'src/Renderer/View/Video/Presentation.ts',
+    'packages/builtin-sites/src/Providers/Video/Renderer/Presentation.ts',
 );
 const metadata = (extra = {}) => ({
     id: 'fixture',

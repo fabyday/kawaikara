@@ -43,7 +43,7 @@ if (generated.status !== 0)
     );
 const filename = path.resolve(
     __dirname,
-    '../../src/Renderer/View/Video/Playback/MpvSeekQueue.ts',
+    '../../packages/builtin-sites/src/Providers/Video/Renderer/Playback/MpvSeekQueue.ts',
 );
 const loaded = new Module(filename, module);
 loaded._compile(

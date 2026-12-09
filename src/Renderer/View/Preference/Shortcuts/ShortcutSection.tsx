@@ -73,17 +73,17 @@ export function ShortcutSection({
                                     align="center"
                                     gap="xs">
                                     <Text size="xs" tone="muted">
-                                        {messages.defaultValue}:
+                                        {messages.common.defaultValue}:
                                     </Text>
                                     <ShortcutKeycaps
                                         accelerator={item.defaultKey}
-                                        emptyLabel={messages.empty}
+                                        emptyLabel={messages.common.empty}
                                     />
                                 </Stack>
                             </div>
                             <ShortcutRecorder
                                 disabled={saving}
-                                emptyLabel={messages.empty}
+                                emptyLabel={messages.common.empty}
                                 label={item.title}
                                 value={value}
                                 onChange={(accelerator) =>
@@ -91,11 +91,11 @@ export function ShortcutSection({
                                 }
                             />
                             <Button
-                                aria-label={messages.reset}
+                                aria-label={messages.common.reset}
                                 className="shortcut-reset-button"
                                 disabled={saving || value === item.defaultKey}
                                 size="sm"
-                                title={messages.reset}
+                                title={messages.common.reset}
                                 variant="ghost"
                                 onClick={() => onChange(item, item.defaultKey)}>
                                 <ResetShortcutIcon />
@@ -105,7 +105,7 @@ export function ShortcutSection({
                                     className="shortcut-duplicate"
                                     size="xs"
                                     tone="danger">
-                                    {messages.duplicateShortcut}
+                                    {messages.keyboard.duplicateShortcut}
                                 </Text>
                             ) : null}
                         </div>
@@ -113,7 +113,7 @@ export function ShortcutSection({
                 })}
             </Stack>
             <Text className="shortcut-capture-hint" size="xs" tone="muted">
-                {messages.shortcutCapture}
+                {messages.keyboard.shortcutCapture}
             </Text>
         </section>
     );

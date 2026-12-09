@@ -10,15 +10,15 @@ export function getPictureInPictureError(
 ): string {
     switch (status) {
         case 'no-video':
-            return messages.pipNoVideo;
+            return messages.pip.pipNoVideo;
         case 'not-ready':
-            return messages.pipNotReady;
+            return messages.pip.pipNotReady;
         case 'disabled':
-            return messages.pipDisabled;
+            return messages.pip.pipDisabled;
         case 'unsupported':
-            return messages.pipUnsupported;
+            return messages.pip.pipUnsupported;
         case 'failed':
-            return messages.pipFailed;
+            return messages.pip.pipFailed;
         case 'entered':
         case 'exited':
             return '';

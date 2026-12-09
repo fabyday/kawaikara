@@ -14,7 +14,7 @@ import { connectPreferencesIpc } from '../Functional/IPC/PreferencesIpc';
 import { connectProviderIpc } from '../Functional/IPC/ProviderIpc';
 import { connectSocialIpc } from '../Functional/IPC/SocialIpc';
 import { connectUpdatesIpc } from '../Functional/IPC/UpdatesIpc';
-import { connectVideoIpc } from '../Functional/IPC/VideoIpc';
+import { connectProviderViewIpc } from '../Functional/IPC/ProviderViewIpc';
 import { connectWebExtensionIpc } from '../Functional/IPC/WebExtensionIpc';
 import { connectWindowIpc } from '../Functional/IPC/WindowIpc';
 import { type ViewerRuntime } from '../Functional/Viewer/ViewerRuntime';
@@ -27,7 +27,6 @@ import type { ProviderManager } from './ProviderManager';
 import type { ShortcutManager } from './ShortcutManager';
 import type { SocialManager } from './SocialManager';
 import type { UpdateManager } from './UpdateManager';
-import type { VideoLibraryManager } from './VideoLibraryManager';
 import type { WebExtensionManager } from './WebExtensionManager';
 
 /** Explicit composition and lifetime owner for feature-specific IPC connections. */
@@ -53,8 +52,6 @@ export class IpcManager {
         private readonly updates: UpdateManager,
         /** The shortcuts value. */
         private readonly shortcuts: ShortcutManager,
-        /** The video library value. */
-        private readonly videoLibrary: VideoLibraryManager,
         /** The logging value. */
         private readonly logging: LoggingManager,
         /** The data value. */
@@ -119,10 +116,11 @@ export class IpcManager {
                 }),
             );
             this.connections.push(
-                connectVideoIpc({
+                connectProviderViewIpc({
                     viewerRuntime: this.viewerRuntime,
                     sites: this.sites,
-                    videoLibrary: this.videoLibrary,
+                    services: this.viewerRuntime.viewServices,
+                    resolveService: id => this.sites.ensureRuntime(id),
                     preferences: this.preferences,
                 }),
             );

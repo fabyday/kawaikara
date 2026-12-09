@@ -11,35 +11,38 @@ h1{margin-top:20px}</style></head><body><div class="accent"></div><h1>${title}</
 
 /** Stores the meta value. */
 const meta = {
-  /** The title value. */
-  title: 'Component/PluginViewHost',
-  /** The component value. */
-  component: PluginViewHost,
-  /** The parameters value. */
-  parameters: {
-    /** The layout value. */
-    layout: 'centered' },
-  /** The args value. */
-  args: {
-    /** Main-resolved host messages. */
-    messages: STORY_MESSAGES.app,
-    /** The locale value. */
-    locale: 'en-US',
-    /** The refresh key value. */
-    refreshKey: 0,
-    /** The video library labels value. */
-    videoLibraryLabels: STORY_MESSAGES.videoLibrary,
-    /** The on error value. */
-    onError: () => undefined,
-  },
-  /** The decorators value. */
-  decorators: [
-    (Story) => (
-      <div style={{ width: 680, height: 480 }}>
-        <Story />
-      </div>
-    ),
-  ],
+    /** The title value. */
+    title: 'Component/PluginViewHost',
+    /** The component value. */
+    component: PluginViewHost,
+    /** The parameters value. */
+    parameters: {
+        /** The layout value. */
+        layout: 'centered',
+    },
+    /** The args value. */
+    args: {
+        /** Provider that owns the document entry. */
+        providerId: 'storybook.example',
+        /** Appearance supplied to the isolated frame. */
+        theme: 'dark',
+        /** Main-resolved host messages. */
+        messages: STORY_MESSAGES.app,
+        /** The locale value. */
+        locale: 'en-US',
+        /** The refresh key value. */
+        refreshKey: 0,
+        /** The on error value. */
+        onError: () => undefined,
+    },
+    /** The decorators value. */
+    decorators: [
+        (Story) => (
+            <div style={{ width: 680, height: 480 }}>
+                <Story />
+            </div>
+        ),
+    ],
 } satisfies Meta<typeof PluginViewHost>;
 
 export default meta;
@@ -48,60 +51,65 @@ type Story = StoryObj<typeof meta>;
 
 /** Stores the single panel value. */
 export const SinglePanel = {
-  /** The args value. */
-  args: {
-    /** The panels value. */
-    panels: [{
-      /** The ID value. */
-      id: 'provider:example.google:help',
-      /** The title value. */
-      title: 'Help',
-      /** The order value. */
-      order: 0,
-      /** The content value. */
-      content: {
-        /** The kind value. */
-        kind: 'html',
-        /** The HTML value. */
-        html: document('One panel', '#60a5fa') },
-    }],
-  },
+    /** The args value. */
+    args: {
+        /** The panels value. */
+        panels: [
+            {
+                /** The ID value. */
+                id: 'provider:example.google:help',
+                /** The title value. */
+                title: 'Help',
+                /** The order value. */
+                order: 0,
+                /** The content value. */
+                content: {
+                    /** The kind value. */
+                    kind: 'html',
+                    /** The HTML value. */
+                    html: document('One panel', '#60a5fa'),
+                },
+            },
+        ],
+    },
 } satisfies Story;
 
 /** Stores the multiple panels value. */
 export const MultiplePanels = {
-  /** The args value. */
-  args: {
-    /** The panels value. */
-    panels: [
-      {
-        /** The ID value. */
-        id: 'provider:example.google:help',
-        /** The title value. */
-        title: 'Provider',
-        /** The order value. */
-        order: 0,
-        /** The content value. */
-        content: {
-          /** The kind value. */
-          kind: 'html',
-          /** The HTML value. */
-          html: document('Provider panel', '#60a5fa') },
-      },
-      {
-        /** The ID value. */
-        id: 'plugin:example.google.gallery:tools',
-        /** The title value. */
-        title: 'Search tools',
-        /** The order value. */
-        order: 10,
-        /** The content value. */
-        content: {
-          /** The kind value. */
-          kind: 'html',
-          /** The HTML value. */
-          html: document('Plugin panel', '#f472b6') },
-      },
-    ],
-  },
+    /** The args value. */
+    args: {
+        /** The panels value. */
+        panels: [
+            {
+                /** The ID value. */
+                id: 'provider:example.google:help',
+                /** The title value. */
+                title: 'Provider',
+                /** The order value. */
+                order: 0,
+                /** The content value. */
+                content: {
+                    /** The kind value. */
+                    kind: 'html',
+                    /** The HTML value. */
+                    html: document('Provider panel', '#60a5fa'),
+                },
+            },
+            {
+                /** The ID value. */
+                id: 'plugin:example.google.gallery:tools',
+                /** The title value. */
+                title: 'Search tools',
+                /** The order value. */
+                order: 10,
+                /** The content value. */
+                content: {
+                    /** The kind value. */
+                    kind: 'html',
+                    /** The HTML value. */
+                    html: document('Plugin panel', '#f472b6'),
+                },
+            },
+        ],
+    },
 } satisfies Story;

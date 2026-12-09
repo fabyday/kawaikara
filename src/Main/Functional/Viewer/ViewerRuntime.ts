@@ -1,6 +1,8 @@
+import { PROVIDER_VIEW_CHANNELS } from '../../../Common/ProviderViewChannels';
+import type { ProviderViewServices } from '../ProviderView/ProviderViewServices';
 import { WindowManager } from '../../Manager/WindowManager';
 import { ProviderSiteHost } from '../Bundle/Provider/ProviderSiteHost';
-import { VideoController } from '../Video/VideoController';
+import { LocalDocumentController } from '../ProviderView/LocalDocumentController';
 import { ViewerPictureInPicture } from './ViewerPictureInPicture';
 import { ViewerInput } from './ViewerInput';
 import { ViewerDiagnostics } from './ViewerDiagnostics';
@@ -11,12 +13,14 @@ import type { LoggingManager } from '../../Manager/LoggingManager';
 import type { PictureInPictureManagerFactory } from '../Window/WindowRuntime';
 /** Explicit feature owners, assembled once at application startup. */
 export interface ViewerRuntime {
+    /** Trusted local-view adapters installed during composition. */
+    readonly viewServices: ProviderViewServices[];
     /** WindowManager owner. */
     readonly windows: WindowManager;
     /** ProviderSiteHost owner. */
     readonly site: ProviderSiteHost;
-    /** VideoController owner. */
-    readonly video: VideoController;
+    /** LocalDocumentController owner. */
+    readonly localView: LocalDocumentController;
     /** ViewerPictureInPicture owner. */
     readonly pip: ViewerPictureInPicture;
     /** ViewerInput owner. */
@@ -34,7 +38,7 @@ export interface ViewerRuntime {
  * @param externalBrowser - Application-owned external-login/browser service shared by site hosting.
  * @param createPictureInPicture - Factory for the existing Provider PiP implementation.
  * @param logging - Application logging service used by native and renderer owners.
- * @returns Named window, presentation, site, video, PiP, input, diagnostics and lifecycle owners.
+ * @returns Named window, presentation, site, localView, PiP, input, diagnostics and lifecycle owners.
  * @remarks Does not open the main viewer window; startup calls viewer.createWindows()
  * after applying preferences. Call lifecycle.beginViewerShutdown() before asynchronous
  * application teardown and await lifecycle.dispose() to release viewer resources.
@@ -47,7 +51,8 @@ export function createViewerRuntime(
 ): ViewerRuntime {
     let windows: WindowManager;
     let site: ProviderSiteHost;
-    let video: VideoController;
+    const viewServices: ProviderViewServices[] = [];
+    let localView: LocalDocumentController;
     let pip: ViewerPictureInPicture;
     let input: ViewerInput;
     let diagnostics: ViewerDiagnostics;
@@ -73,8 +78,8 @@ export function createViewerRuntime(
             },
             requireActiveViewerWebContents: (...args) =>
                 viewer.requireActiveViewerWebContents(...args),
-            get internalVideoVisible() {
-                return viewer.internalVideoVisible;
+            get localDocumentVisible() {
+                return viewer.localDocumentVisible;
             },
             assertViewerRequestsAccepted: (...args) =>
                 lifecycle.assertViewerRequestsAccepted(...args),
@@ -131,14 +136,20 @@ export function createViewerRuntime(
             set detachedDevToolsBounds(value) {
                 diagnostics.detachedDevToolsBounds = value;
             },
-            get currentVideoOpenRequest() {
-                return video.currentVideoOpenRequest;
+
+            presentLocalDocument: (...args) =>
+                localView.presentLocalDocument(...args),
+            sendLocalViewMessage: (id, name, args) => {
+                const contents = localView.localView?.webContents;
+                if (
+                    localView.localProviderId !== id ||
+                    !contents ||
+                    contents.isDestroyed()
+                )
+                    return false;
+                contents.send(PROVIDER_VIEW_CHANNELS.event, name, ...args);
+                return true;
             },
-            set currentVideoOpenRequest(value) {
-                video.currentVideoOpenRequest = value;
-            },
-            presentInternalVideo: (...args) =>
-                video.presentInternalVideo(...args),
             get appLocale() {
                 return viewer.appLocale;
             },
@@ -152,10 +163,22 @@ export function createViewerRuntime(
         logging,
         externalBrowser,
     );
-    video = new VideoController(
+    localView = new LocalDocumentController(
         {
-            get internalVideoPictureInPicture() {
-                return pip.internalVideoPictureInPicture;
+            getViewService: (id) =>
+                viewServices.find((service) => service.providerId === id),
+            reportFailure: (error) => {
+                const state = viewer.siteTransitionState;
+                if (state)
+                    viewer.notifySiteTransition({
+                        ...state,
+                        phase: 'failed',
+                        error: error.message,
+                    });
+            },
+
+            get localDocumentPictureInPicture() {
+                return pip.localDocumentPictureInPicture;
             },
             get isPictureInPictureTransitionPending() {
                 return pip.isPictureInPictureTransitionPending;
@@ -170,11 +193,11 @@ export function createViewerRuntime(
                 windows.requireViewerWindow(...args),
             assertViewerRequestsAccepted: (...args) =>
                 lifecycle.assertViewerRequestsAccepted(...args),
-            get internalVideoVisible() {
-                return viewer.internalVideoVisible;
+            get localDocumentVisible() {
+                return viewer.localDocumentVisible;
             },
-            set internalVideoVisible(value) {
-                viewer.internalVideoVisible = value;
+            set localDocumentVisible(value) {
+                viewer.localDocumentVisible = value;
             },
             get disposing() {
                 return lifecycle.disposing;
@@ -229,24 +252,24 @@ export function createViewerRuntime(
                 windows.setPresentationSuppressed(...args),
             assertViewerRequestsAccepted: (...args) =>
                 lifecycle.assertViewerRequestsAccepted(...args),
-            get internalVideoVisible() {
-                return viewer.internalVideoVisible;
+            get localDocumentVisible() {
+                return viewer.localDocumentVisible;
             },
             requireSiteWebContents: (...args) =>
                 site.requireSiteWebContents(...args),
             prepareOverlayForPictureInPicture: (...args) =>
                 viewer.prepareOverlayForPictureInPicture(...args),
-            get internalVideoPresentation() {
-                return video.internalVideoPresentation;
+            get localDocumentPresentation() {
+                return localView.localDocumentPresentation;
             },
-            requireVideoView: (...args) => video.requireVideoView(...args),
+            requireLocalView: (...args) => localView.requireLocalView(...args),
             get systemLocale() {
                 return viewer.systemLocale;
             },
-            syncVideoViewBounds: (...args) =>
-                video.syncVideoViewBounds(...args),
-            get videoView() {
-                return video.videoView;
+            syncLocalViewBounds: (...args) =>
+                localView.syncLocalViewBounds(...args),
+            get localView() {
+                return localView.localView;
             },
             syncOverlayBounds: (...args) => viewer.syncOverlayBounds(...args),
         },
@@ -258,8 +281,8 @@ export function createViewerRuntime(
             get siteView() {
                 return site.siteView;
             },
-            get videoView() {
-                return video.videoView;
+            get localView() {
+                return localView.localView;
             },
             get overlaySurface() {
                 return viewer.overlaySurface;
@@ -276,11 +299,11 @@ export function createViewerRuntime(
             get closeMenuOnEscape() {
                 return viewer.closeMenuOnEscape;
             },
-            get internalVideoVisible() {
-                return viewer.internalVideoVisible;
+            get localDocumentVisible() {
+                return viewer.localDocumentVisible;
             },
-            get internalVideoPictureInPicture() {
-                return pip.internalVideoPictureInPicture;
+            get localDocumentPictureInPicture() {
+                return pip.localDocumentPictureInPicture;
             },
         },
         logging,
@@ -316,8 +339,8 @@ export function createViewerRuntime(
             },
             stopExternalFullscreenMonitoring: (...args) =>
                 windows.stopExternalFullscreenMonitoring(...args),
-            stopVideoInitialization: (...args) =>
-                video.stopVideoInitialization(...args),
+            stopNativeInitialization: (...args) =>
+                localView.stopNativeInitialization(...args),
             exitPictureInPictureForTransition: (...args) =>
                 pip.exitPictureInPictureForTransition(...args),
             cancelExternalLogin: (...args) => site.cancelExternalLogin(...args),
@@ -380,31 +403,31 @@ export function createViewerRuntime(
                 input.shortcutHandler = value;
             },
             destroySiteView: (...args) => site.destroySiteView(...args),
-            disposeVideoPlayback: (...args) =>
-                video.disposeVideoPlayback(...args),
+            disposeNativeRuntime: (...args) =>
+                localView.disposeNativeRuntime(...args),
             get viewerWindow() {
                 return windows.viewerWindow;
             },
             get siteView() {
                 return site.siteView;
             },
-            get videoView() {
-                return video.videoView;
+            get localView() {
+                return localView.localView;
             },
-            set videoView(value) {
-                video.videoView = value;
+            set localView(value) {
+                localView.localView = value;
             },
-            releaseVideoForUpdate: (...args) =>
-                video.releaseVideoForUpdate(...args),
-            recoverVideoAfterFailedUpdate: (...args) =>
-                video.recoverVideoAfterFailedUpdate(...args),
-            get internalVideoPictureInPicture() {
-                return pip.internalVideoPictureInPicture;
+            releaseLocalViewForUpdate: (...args) =>
+                localView.releaseLocalViewForUpdate(...args),
+            recoverLocalViewAfterFailedUpdate: (...args) =>
+                localView.recoverLocalViewAfterFailedUpdate(...args),
+            get localDocumentPictureInPicture() {
+                return pip.localDocumentPictureInPicture;
             },
-            clearInternalVideoPictureInPictureReassertions: (...args) =>
-                pip.clearInternalVideoPictureInPictureReassertions(...args),
-            clearInternalVideoPictureInPicturePointerMonitor: (...args) =>
-                pip.clearInternalVideoPictureInPicturePointerMonitor(...args),
+            clearLocalDocumentPictureInPictureReassertions: (...args) =>
+                pip.clearLocalDocumentPictureInPictureReassertions(...args),
+            clearLocalDocumentPictureInPicturePointerMonitor: (...args) =>
+                pip.clearLocalDocumentPictureInPicturePointerMonitor(...args),
             clearOverlayRevealTimer: (...args) =>
                 viewer.clearOverlayRevealTimer(...args),
             get editingWebContentsIds() {
@@ -447,20 +470,20 @@ export function createViewerRuntime(
                 lifecycle.viewerClosePrepared = value;
             },
             syncSiteViewBounds: (...args) => site.syncSiteViewBounds(...args),
-            syncVideoViewBounds: (...args) =>
-                video.syncVideoViewBounds(...args),
+            syncLocalViewBounds: (...args) =>
+                localView.syncLocalViewBounds(...args),
             refreshExternalFullscreenState: (...args) =>
                 windows.refreshExternalFullscreenState(...args),
-            get videoView() {
-                return video.videoView;
+            get localView() {
+                return localView.localView;
             },
             get logViewer() {
                 return diagnostics.logViewer;
             },
-            focusInternalVideoView: (...args) =>
-                video.focusInternalVideoView(...args),
-            navigateVideoDirectory: (...args) =>
-                video.navigateVideoDirectory(...args),
+            focusLocalDocumentView: (...args) =>
+                localView.focusLocalDocumentView(...args),
+            navigateLocalDocument: (...args) =>
+                localView.navigateLocalDocument(...args),
             get viewerClosePreparation() {
                 return lifecycle.viewerClosePreparation;
             },
@@ -486,29 +509,30 @@ export function createViewerRuntime(
             get siteViewSiteId() {
                 return site.siteViewSiteId;
             },
-            get internalVideoPictureInPicture() {
-                return pip.internalVideoPictureInPicture;
+            get localDocumentPictureInPicture() {
+                return pip.localDocumentPictureInPicture;
             },
             exitPictureInPictureForTransition: (...args) =>
                 pip.exitPictureInPictureForTransition(...args),
-            get internalVideoPresentation() {
-                return video.internalVideoPresentation;
+            get localDocumentPresentation() {
+                return localView.localDocumentPresentation;
             },
-            set internalVideoPresentation(value) {
-                video.internalVideoPresentation = value;
+            set localDocumentPresentation(value) {
+                localView.localDocumentPresentation = value;
             },
-            setInternalVideoSiteVisibility: (...args) =>
-                video.setInternalVideoSiteVisibility(...args),
+            setLocalDocumentSiteVisibility: (...args) =>
+                localView.setLocalDocumentSiteVisibility(...args),
         },
         logging,
     );
     return {
+        viewServices,
         /** windows owner. */
         windows,
         /** site owner. */
         site,
-        /** video owner. */
-        video,
+        /** localView owner. */
+        localView,
         /** pip owner. */
         pip,
         /** input owner. */

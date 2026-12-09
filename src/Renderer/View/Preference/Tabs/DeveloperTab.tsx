@@ -75,15 +75,17 @@ export function DeveloperTab({
         <Stack gap="lg">
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.developmentMode}
+                    {messages.development.developmentMode}
                 </Text>
                 <div className="developer-tools-card">
                     <Stack gap="md">
                         <Switch
                             checked={preferences.developmentMode}
                             disabled={saving}
-                            label={messages.developmentMode}
-                            description={messages.developmentModeDescription}
+                            label={messages.development.developmentMode}
+                            description={
+                                messages.development.developmentModeDescription
+                            }
                             onCheckedChange={(developmentMode) =>
                                 onUpdate({
                                     developmentMode,
@@ -91,7 +93,7 @@ export function DeveloperTab({
                             }
                         />
                         <Text className="development-trust-warning" size="xs">
-                            {messages.developmentTrustWarning}
+                            {messages.development.developmentTrustWarning}
                         </Text>
                     </Stack>
                 </div>
@@ -99,16 +101,17 @@ export function DeveloperTab({
 
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.mainProcessDebugger}
+                    {messages.development.mainProcessDebugger}
                 </Text>
                 <div className="developer-tools-card">
                     <Stack gap="md">
                         <Switch
                             checked={preferences.developmentInspectorEnabled}
                             disabled={saving || !preferences.developmentMode}
-                            label={messages.mainProcessDebugger}
+                            label={messages.development.mainProcessDebugger}
                             description={
-                                messages.mainProcessDebuggerDescription
+                                messages.development
+                                    .mainProcessDebuggerDescription
                             }
                             onCheckedChange={(developmentInspectorEnabled) =>
                                 onUpdate({
@@ -117,13 +120,15 @@ export function DeveloperTab({
                             }
                         />
                         <NumberInput
-                            description={messages.inspectorPortDescription}
+                            description={
+                                messages.development.inspectorPortDescription
+                            }
                             disabled={
                                 saving ||
                                 !preferences.developmentMode ||
                                 !preferences.developmentInspectorEnabled
                             }
-                            label={messages.inspectorPort}
+                            label={messages.development.inspectorPort}
                             min={1024}
                             max={65535}
                             step={1}
@@ -142,7 +147,7 @@ export function DeveloperTab({
                             tone={debuggerState?.error ? 'danger' : 'muted'}>
                             {debuggerState?.error ??
                                 (debuggerState?.active
-                                    ? messages.debuggerActive
+                                    ? messages.development.debuggerActive
                                           .replace(
                                               '{address}',
                                               debuggerState.address,
@@ -151,7 +156,7 @@ export function DeveloperTab({
                                               '{port}',
                                               String(debuggerState.port),
                                           )
-                                    : messages.debuggerInactive)}
+                                    : messages.development.debuggerInactive)}
                         </Text>
                         <Flex justify="end">
                             <Button
@@ -165,7 +170,7 @@ export function DeveloperTab({
                                 onClick={() =>
                                     void onCopyVsCodeConfiguration()
                                 }>
-                                {messages.copyVsCodeConfiguration}
+                                {messages.development.copyVsCodeConfiguration}
                             </Button>
                         </Flex>
                         {notice ? (
@@ -187,10 +192,10 @@ export function DeveloperTab({
                         <Text
                             className="preference-section-title"
                             weight="semibold">
-                            {messages.developmentBundles}
+                            {messages.bundle.developmentBundles}
                         </Text>
                         <Text size="xs" tone="muted">
-                            {messages.developmentBundlesDescription}
+                            {messages.bundle.developmentBundlesDescription}
                         </Text>
                     </div>
                     <Button
@@ -200,7 +205,7 @@ export function DeveloperTab({
                         isLoading={actionId === 'attach'}
                         size="sm"
                         onClick={() => void onAddProject()}>
-                        {messages.addDevelopmentBundle}
+                        {messages.bundle.addDevelopmentBundle}
                     </Button>
                 </Flex>
                 <Stack className="development-project-list" gap="sm">
@@ -222,7 +227,7 @@ export function DeveloperTab({
                         ))
                     ) : (
                         <Text size="sm" tone="muted">
-                            {messages.noDevelopmentBundles}
+                            {messages.bundle.noDevelopmentBundles}
                         </Text>
                     )}
                 </Stack>
@@ -230,16 +235,16 @@ export function DeveloperTab({
 
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.developerTools}
+                    {messages.development.developerTools}
                 </Text>
                 <div className="developer-tools-card">
                     <Stack gap="md">
                         <Text size="xs" tone="muted">
-                            {messages.developerToolsDescription}
+                            {messages.development.developerToolsDescription}
                         </Text>
                         <Select
                             disabled={saving || opening}
-                            label={messages.devToolsPlacement}
+                            label={messages.development.devToolsPlacement}
                             options={devToolsModeOptions(messages)}
                             value={preferences.devToolsMode}
                             onValueChange={(devToolsMode) =>
@@ -256,7 +261,9 @@ export function DeveloperTab({
                             <Switch
                                 checked={preferences.openDevToolsAutomatically}
                                 disabled={saving}
-                                label={messages.openDevToolsAutomatically}
+                                label={
+                                    messages.common.openDevToolsAutomatically
+                                }
                                 onCheckedChange={(openDevToolsAutomatically) =>
                                     onUpdate({
                                         openDevToolsAutomatically,
@@ -267,7 +274,7 @@ export function DeveloperTab({
                                 disabled={saving}
                                 isLoading={opening}
                                 onClick={() => void open()}>
-                                {messages.openDevTools}
+                                {messages.common.openDevTools}
                             </Button>
                         </Flex>
                     </Stack>
@@ -321,14 +328,14 @@ export function DevelopmentProjectCard({
                         </span>
                         {project.revision ? (
                             <span>
-                                {messages.developmentRevision.replace(
+                                {messages.development.developmentRevision.replace(
                                     '{revision}',
                                     project.revision,
                                 )}
                             </span>
                         ) : null}
                         <span>
-                            {messages.developmentOutputDirectory.replace(
+                            {messages.development.developmentOutputDirectory.replace(
                                 '{path}',
                                 project.outputDirectory,
                             )}
@@ -338,7 +345,7 @@ export function DevelopmentProjectCard({
                 <Switch
                     checked={project.hotReload}
                     disabled={disabled || busy}
-                    label={messages.hotReload}
+                    label={messages.development.hotReload}
                     onCheckedChange={(enabled) =>
                         void onSetHotReload(project.id, enabled)
                     }
@@ -362,7 +369,7 @@ export function DevelopmentProjectCard({
                     size="sm"
                     variant="secondary"
                     onClick={() => void onRebuild(project.id)}>
-                    {messages.rebuildBundle}
+                    {messages.bundle.rebuildBundle}
                 </Button>
                 <Button
                     disabled={disabled || busy}
@@ -370,7 +377,7 @@ export function DevelopmentProjectCard({
                     size="sm"
                     variant="secondary"
                     onClick={() => void onDetach(project.id)}>
-                    {messages.detachDevelopmentBundle}
+                    {messages.bundle.detachDevelopmentBundle}
                 </Button>
             </Flex>
         </div>
@@ -383,12 +390,12 @@ export function developmentStatusLabel(
     status: DevelopmentBundleProjectInfo['status'],
 ): string {
     const labels: Record<DevelopmentBundleProjectInfo['status'], string> = {
-        stopped: messages.developmentStatusStopped,
-        watching: messages.developmentStatusWatching,
-        building: messages.developmentStatusBuilding,
-        reloading: messages.developmentStatusReloading,
-        active: messages.developmentStatusActive,
-        failed: messages.developmentStatusFailed,
+        stopped: messages.development.developmentStatusStopped,
+        watching: messages.development.developmentStatusWatching,
+        building: messages.development.developmentStatusBuilding,
+        reloading: messages.development.developmentStatusReloading,
+        active: messages.development.developmentStatusActive,
+        failed: messages.development.developmentStatusFailed,
     };
     return labels[status];
 }

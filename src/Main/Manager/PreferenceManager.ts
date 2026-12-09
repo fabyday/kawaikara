@@ -11,6 +11,27 @@ import {
 export class PreferenceManager {
     /** The state value. */
     private state: PreferenceState = DEFAULT_PREFERENCES;
+    /** Unknown old keys are retained privately until their owning Provider can migrate them. */
+    private legacyValues: Record<string, unknown> = {};
+    /** Reads detached obsolete values without exposing current app or other Provider settings. */
+    readLegacyValues(
+        keys: readonly string[],
+    ): Readonly<Record<string, unknown>> {
+        if (
+            !Array.isArray(keys) ||
+            keys.length > 64 ||
+            keys.some((key) => typeof key !== 'string')
+        )
+            throw new TypeError('Invalid legacy preference keys.');
+        return structuredClone(
+            Object.fromEntries(
+                keys
+                    .filter((key) => Object.hasOwn(this.legacyValues, key))
+                    .map((key) => [key, this.legacyValues[key]]),
+            ),
+        );
+    }
+
     /** Serializes writes so installation can wait for a complete latest snapshot. */
     private pendingWrite: Promise<void> = Promise.resolve();
 
@@ -27,6 +48,13 @@ export class PreferenceManager {
                 await readFile(this.filePath, 'utf8'),
             ) as unknown;
             this.state = mergeValidatedPreferences(raw);
+            this.legacyValues = isRecord(raw)
+                ? Object.fromEntries(
+                      Object.entries(raw).filter(
+                          ([key]) => !Object.hasOwn(this.state, key),
+                      ),
+                  )
+                : {};
         } catch (error) {
             if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
                 console.warn(
@@ -99,7 +127,7 @@ export class PreferenceManager {
             ...this.state,
             ...(patch as PreferencePatch),
         });
-        const snapshot = `${JSON.stringify(this.state, null, 2)}\n`;
+        const snapshot = `${JSON.stringify({ ...this.legacyValues, ...this.state }, null, 2)}\n`;
         const write = this.pendingWrite
             .catch(() => undefined)
             .then(async () => {

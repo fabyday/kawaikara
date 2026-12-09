@@ -103,16 +103,16 @@ export function BrowserProfilesTab({
         <Stack gap="lg">
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.browserProfiles}
+                    {messages.profiles.browserProfiles}
                 </Text>
                 <Text size="xs" tone="muted">
-                    {messages.browserProfilesDescription}
+                    {messages.profiles.browserProfilesDescription}
                 </Text>
                 <Flex className="profile-create-row" align="end" gap="sm">
                     <Input
                         disabled={saving}
-                        label={messages.profileName}
-                        placeholder={messages.profileNamePlaceholder}
+                        label={messages.profiles.profileName}
+                        placeholder={messages.profiles.profileNamePlaceholder}
                         value={newProfileName}
                         onChange={(event) =>
                             setNewProfileName(event.target.value)
@@ -124,7 +124,7 @@ export function BrowserProfilesTab({
                     <Button
                         disabled={saving || !newProfileName.trim()}
                         onClick={addProfile}>
-                        {messages.addProfile}
+                        {messages.profiles.addProfile}
                     </Button>
                 </Flex>
             </section>
@@ -134,7 +134,7 @@ export function BrowserProfilesTab({
                     <Text
                         className="preference-section-title"
                         weight="semibold">
-                        {messages.pluginProfiles}
+                        {messages.profiles.pluginProfiles}
                     </Text>
                     <Stack gap="sm">
                         {pluginProfiles.map((profile) => (
@@ -159,7 +159,7 @@ export function BrowserProfilesTab({
 
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.userProfiles}
+                    {messages.profiles.userProfiles}
                 </Text>
                 {preferences.browserProfiles.length ? (
                     <Stack gap="sm">
@@ -197,17 +197,17 @@ export function BrowserProfilesTab({
                     </Stack>
                 ) : (
                     <Text size="sm" tone="muted">
-                        {messages.noUserProfiles}
+                        {messages.profiles.noUserProfiles}
                     </Text>
                 )}
             </section>
 
             <section>
                 <Text className="preference-section-title" weight="semibold">
-                    {messages.siteProfileAssignments}
+                    {messages.profiles.siteProfileAssignments}
                 </Text>
                 <Text size="xs" tone="muted">
-                    {messages.siteProfileAssignmentsDescription}
+                    {messages.profiles.siteProfileAssignmentsDescription}
                 </Text>
                 <Stack className="profile-site-list" gap="sm">
                     {sites.map((site) => {
@@ -225,11 +225,11 @@ export function BrowserProfilesTab({
                             defaultProfileId === undefined &&
                             effective !== 'isolated';
                         let profileWarning = unsafeSharedDrm
-                            ? messages.drmProfileWarning
+                            ? messages.profiles.drmProfileWarning
                             : undefined;
                         if (defaultProfileMismatch) {
                             profileWarning =
-                                messages.defaultProfileMismatchWarning.replace(
+                                messages.profiles.defaultProfileMismatchWarning.replace(
                                     '{profile}',
                                     profileName(defaultProfileId, allProfiles),
                                 );
@@ -255,7 +255,7 @@ export function BrowserProfilesTab({
                                 <div className="profile-site-controls">
                                     <Select
                                         disabled={saving}
-                                        label={messages.browserProfile}
+                                        label={messages.profiles.browserProfile}
                                         options={profileOptions(
                                             messages,
                                             allProfiles,
@@ -300,7 +300,7 @@ export function BrowserProfilesTab({
                                                     site,
                                                 )
                                             }>
-                                            {messages.clearSiteData}
+                                            {messages.common.clearSiteData}
                                         </Button>
                                     ) : null}
                                 </div>
@@ -315,10 +315,13 @@ export function BrowserProfilesTab({
                     <div className="application-data-row">
                         <div className="application-data-copy">
                             <Text weight="semibold">
-                                {messages.restoreDefaultProfiles}
+                                {messages.profiles.restoreDefaultProfiles}
                             </Text>
                             <Text size="xs" tone="muted">
-                                {messages.restoreDefaultProfilesDescription}
+                                {
+                                    messages.profiles
+                                        .restoreDefaultProfilesDescription
+                                }
                             </Text>
                         </div>
                         <Button
@@ -334,16 +337,19 @@ export function BrowserProfilesTab({
                                     siteBrowserProfiles: {},
                                 })
                             }>
-                            {messages.restoreDefaultProfiles}
+                            {messages.profiles.restoreDefaultProfiles}
                         </Button>
                     </div>
                     <div className="application-data-row is-danger">
                         <div className="application-data-copy">
                             <Text weight="semibold">
-                                {messages.allProfileDataClear}
+                                {messages.profiles.allProfileDataClear}
                             </Text>
                             <Text size="xs" tone="muted">
-                                {messages.allProfileDataClearDescription}
+                                {
+                                    messages.profiles
+                                        .allProfileDataClearDescription
+                                }
                             </Text>
                         </div>
                         <Button
@@ -356,7 +362,7 @@ export function BrowserProfilesTab({
                             size="sm"
                             variant="danger"
                             onClick={() => void onClearAllBrowserProfiles()}>
-                            {messages.allProfileDataClear}
+                            {messages.profiles.allProfileDataClear}
                         </Button>
                     </div>
                 </Stack>
@@ -398,14 +404,14 @@ export function BrowserProfileCard({
                     <span
                         className={`profile-source-badge is-${profile.source}`}>
                         {profile.source === 'plugin'
-                            ? messages.pluginProfile
-                            : messages.userProfile}
+                            ? messages.profiles.pluginProfile
+                            : messages.profiles.userProfile}
                     </span>
                 </Flex>
                 <Text size="xs" tone="muted">
                     {profile.description ??
                         profile.pluginName ??
-                        messages.persistentProfile}
+                        messages.profiles.persistentProfile}
                 </Text>
             </div>
             <div className="profile-card-actions">
@@ -416,7 +422,7 @@ export function BrowserProfileCard({
                     size="sm"
                     variant="secondary"
                     onClick={onClear}>
-                    {messages.clearProfileData}
+                    {messages.profiles.clearProfileData}
                 </Button>
                 {onRemove ? (
                     <Button
@@ -424,7 +430,7 @@ export function BrowserProfileCard({
                         size="sm"
                         variant="danger"
                         onClick={onRemove}>
-                        {messages.removeProfile}
+                        {messages.profiles.removeProfile}
                     </Button>
                 ) : null}
             </div>

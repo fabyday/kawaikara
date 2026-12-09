@@ -1,4 +1,4 @@
-import { AbstractPlugin, plugin, defineProviderLocale, normalizeShortFormVideoPublisher,
+import { AbstractPlugin, ShortcutKey, plugin, defineProviderLocale, normalizeShortFormVideoPublisher,
   readShortFormVideoAutoAdvance, readShortFormVideoBannedPublishers, SHORT_FORM_VIDEO_ACTIONS,
   SHORT_FORM_PUBLISHER_CAPABILITY, resolveShortFormVideoCommand,
   type ProviderSettingListItem, type ShortFormVideoPublisher } from '@kawaikara/site-api';
@@ -65,7 +65,7 @@ export default class YouTubeShortsPlugin extends AbstractPlugin {
     );
     if (!handled && (command === 'next' || command === 'previous')) {
       this.requirePage().sendKeyPress(
-        command === 'next' ? 'ArrowDown' : 'ArrowUp',
+        command === 'next' ? ShortcutKey.Down : ShortcutKey.Up,
       );
     }
   }

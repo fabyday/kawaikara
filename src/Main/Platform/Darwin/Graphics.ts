@@ -12,11 +12,3 @@ export function configureCaptureCompatibleGraphics(): void {
     app.commandLine.removeSwitch('disable-features');
     app.commandLine.appendSwitch('disable-features', [...features].join(','));
 }
-/** Whether this target ships a native video backend. */
-export function hasNativeVideoBackend(): boolean {
-    return process.arch === 'arm64';
-}
-/** Whether a retained video surface needs warming before activation. */
-export function shouldPrewarmVideoSurface(): boolean {
-    return false;
-}

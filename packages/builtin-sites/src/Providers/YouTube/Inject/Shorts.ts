@@ -1,4 +1,4 @@
-import { serializePageInjectionWithOptions } from '@kawaikara/site-api';
+import { serializePageInjectionWithOptions, serializePageInjectionWithApi, type SitePageApi } from '@kawaikara/site-api';
 
 /**
  * YouTube Shorts page-world implementation used only by YouTubeProvider in
@@ -48,7 +48,7 @@ interface YouTubeShortsCommandOptions {
  * This entire function executes in YouTube's page world. Keep it self-contained
  * so TypeScript can check DOM access before it is serialized.
  */
-function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
+function installYouTubeShorts(options: YouTubeShortsInjectionOptions, api: SitePageApi): void {
   /** Describes the shorts publisher contract. */
   interface ShortsPublisher {
     /** The ID value. */
@@ -122,14 +122,7 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
 
   const pageGlobal = globalThis as typeof globalThis & {
     __kawaikaraYouTubeShorts?: ShortsState;
-    __kawaikaraUnifiedPictureInPicture?: {
-      /** Video currently presented by the shared PiP session. */
-      readonly video?: HTMLVideoElement;
-      /** Performs the release layout for navigation operation. */
-      releaseLayoutForNavigation?(): void;
-      /** Restores the layout after navigation. */
-      restoreLayoutAfterNavigation?(): void;
-    };
+
   };
   const installed = pageGlobal.__kawaikaraYouTubeShorts;
   if (installed) {
@@ -562,8 +555,7 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
         state.lastAdvancedUrl = undefined;
         return false;
       }
-      pageGlobal.__kawaikaraUnifiedPictureInPicture
-        ?.releaseLayoutForNavigation?.();
+      api.pictureInPicture.releaseLayoutForNavigation();
       button.click();
       button.blur();
       // YouTube normally animates #shorts-container for roughly half a
@@ -577,8 +569,7 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
         () => {
           if (generation !== navigationGeneration || !isShortsPage()) return;
           alignActiveShortsRenderer();
-          pageGlobal.__kawaikaraUnifiedPictureInPicture
-            ?.restoreLayoutAfterNavigation?.();
+          api.pictureInPicture.restoreLayoutAfterNavigation();
         },
         360,
       );
@@ -586,8 +577,7 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
         () => {
           if (generation !== navigationGeneration || !isShortsPage()) return;
           alignActiveShortsRenderer();
-          pageGlobal.__kawaikaraUnifiedPictureInPicture
-            ?.restoreLayoutAfterNavigation?.();
+          api.pictureInPicture.restoreLayoutAfterNavigation();
         },
         640,
       );
@@ -754,17 +744,16 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
     },
     true,
   );
-  listen(document,
-    'kawaikara:picture-in-picture-transition',
-    (event) => {
-      if (event instanceof CustomEvent && event.detail?.phase === 'end') {
+  const stopPictureInPicture = api.pictureInPicture.onTransition(
+    (change) => {
+      if (change.phase === 'end') {
         if (transition) transition.finishedAt = performance.now();
         return;
       }
       cancelTransition();
       invalidateNavigation();
       if (!isShortsPage()) return;
-      const pipVideo = pageGlobal.__kawaikaraUnifiedPictureInPicture?.video;
+      const pipVideo = change.video ?? api.pictureInPicture.getVideo();
       const currentId = location.pathname.split('/')[2];
       const renderer = [...document.querySelectorAll('ytd-reel-video-renderer')]
         .find(candidate => rendererVideoId(candidate) === currentId) ??
@@ -813,8 +802,8 @@ function installYouTubeShorts(options: YouTubeShortsInjectionOptions): void {
       };
       transitionFrame = requestAnimationFrame(settle);
     },
-    true,
   );
+  lifetime.signal.addEventListener('abort', stopPictureInPicture, {once:true});
 
   pageGlobal.__kawaikaraYouTubeShorts = state;
   void state.checkBannedPublisher();
@@ -892,7 +881,7 @@ function runYouTubeShortsCommand(options: YouTubeShortsCommandOptions): boolean 
 export function createYouTubeShortsInjectionScript(
   options: YouTubeShortsInjectionOptions,
 ): string {
-  return serializePageInjectionWithOptions(installYouTubeShorts, options);
+  return serializePageInjectionWithApi(installYouTubeShorts, options);
 }
 
 /** Creates the you tube shorts command script. */

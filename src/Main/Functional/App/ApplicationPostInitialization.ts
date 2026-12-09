@@ -5,30 +5,35 @@ import type { ExternalOpenRequest } from '../External/ExternalOpen';
 import type { InitializedApplication } from './ApplicationInitialization';
 import { getKawaiDataPath } from './UserDataPaths';
 
-/** Routes OS requests through the same retained video surface used by the library. */
+/** Routes OS requests through installed Provider address and file declarations. */
 export async function openExternalRequest(
     application: InitializedApplication,
     request: ExternalOpenRequest,
 ): Promise<boolean> {
-    const { sites, viewerRuntime, videoLibrary } = application;
+    const { sites, viewerRuntime } = application;
     if (request.bridgeWake) {
         viewerRuntime.viewer.focusViewer();
         app.focus({ steal: true });
         return true;
     }
-    if (request.localVideoPath) {
-        const result = await videoLibrary.openPath(request.localVideoPath);
-        if (result.kind !== 'video') return false;
-        viewerRuntime.video.queueVideoOpenRequest(result.request);
-        viewerRuntime.viewer.hideOverlay();
-        if (
-            !(
-                sites.isCurrentSite('kawaikara.video') &&
-                viewerRuntime.video.presentQueuedVideoOpenRequest()
-            )
-        ) {
-            await sites.load('kawaikara.video');
-        }
+    if (request.localFilePath) {
+        const result = await sites.dragDrop.openFiles(
+            [request.localFilePath],
+            () => sites.getActiveProviderId(),
+            async (registration, files) => {
+                await sites.ensureRuntime(registration.providerId);
+                const service = viewerRuntime.viewServices.find(
+                    (item) => item.providerId === registration.providerId,
+                );
+                return (
+                    (await service?.openFiles?.(
+                        registration.descriptor.action,
+                        files,
+                    )) ?? false
+                );
+            },
+        );
+        if (result.status !== 'opened') return false;
     } else {
         const resolved = sites.resolveAddress(request.targetUrl);
         if (!resolved) return false;
@@ -53,16 +58,6 @@ export async function postInitializeApplication(
     } = application;
 
     await viewerRuntime.viewer.loadOverlay();
-    // On Windows, prepare the retained Video WebContentsView while the first
-    // Provider loads. It stays in the Viewer across site changes.
-    void viewerRuntime.video
-        .prepareInternalVideoView()
-        .catch((error: unknown) => {
-            applicationLog.warn(
-                'The Video view could not be prepared in advance.',
-                error,
-            );
-        });
     const startupRequest = lifecycle.takeStartupRequest();
     const resolvedStartupRequest =
         startupRequest && !startupRequest.bridgeWake
@@ -78,10 +73,19 @@ export async function postInitializeApplication(
             : false;
     if (!resolvedStartupRequest) {
         const configuredSite = __KAWAIKARA_UPDATE_TEST_PROFILE__
-            ? 'kawaikara.video'
+            ? sites
+                  .listMenuItems()
+                  .find((item) =>
+                      sites
+                          .getRuntimeSource(item.id)
+                          ?.permissions.includes('internal-view'),
+                  )?.id
             : preferences.get().defaultSiteId;
         await sites.load(
-            sites.has(configuredSite) ? configuredSite : 'kawaikara.youtube',
+            configuredSite && sites.has(configuredSite)
+                ? configuredSite
+                : (sites.listMenuItems()[0]?.id ??
+                      preferences.get().defaultSiteId),
         );
     }
 

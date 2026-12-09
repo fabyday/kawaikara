@@ -1,5 +1,5 @@
 import { completeCleanup } from './Cleanup';
-import { builtinBundle } from '@kawaikara/builtin-sites';
+import { loadBundledPackages } from '../Bundle/BundledPackages';
 import { app, components } from 'electron';
 import { rm } from 'node:fs/promises';
 import {
@@ -13,7 +13,6 @@ import type { ProviderManager } from '../../Manager/ProviderManager';
 import type { ShortcutManager } from '../../Manager/ShortcutManager';
 import type { SocialManager } from '../../Manager/SocialManager';
 import type { UpdateManager } from '../../Manager/UpdateManager';
-import type { VideoLibraryManager } from '../../Manager/VideoLibraryManager';
 import { WebExtensionManager } from '../../Manager/WebExtensionManager';
 import { restoreApplicationPresentation } from '../../Platform/Presentation';
 import { type ViewerRuntime } from '../Viewer/ViewerRuntime';
@@ -42,8 +41,6 @@ export interface InitializedApplication extends PreInitializedApplication {
     readonly updates: UpdateManager;
     /** The Windows value. */
     readonly viewerRuntime: ViewerRuntime;
-    /** Local video validation and library persistence. */
-    readonly videoLibrary: VideoLibraryManager;
     /** Releases the operation. */
     dispose(): Promise<void>;
 }
@@ -73,18 +70,10 @@ export async function initializeApplication(
         ),
         logging,
         preferenceFilePath,
-        videoLibraryFilePath: getKawaiDataPath('video-library.json'),
-        standardVideoLocations: [
-            { name: '', nameKey: 'home', path: app.getPath('home') },
-            { name: '', nameKey: 'desktop', path: app.getPath('desktop') },
-            { name: '', nameKey: 'downloads', path: app.getPath('downloads') },
-            { name: '', nameKey: 'videos', path: app.getPath('videos') },
-            { name: '', nameKey: 'documents', path: app.getPath('documents') },
-        ],
+        dataDirectory: getKawaiDataPath(),
     });
     const preferences = managers.resolve(MANAGER_TOKENS.preferences);
-    const videoLibrary = managers.resolve(MANAGER_TOKENS.videoLibrary);
-    await Promise.all([preferences.load(), videoLibrary.load()]);
+    await preferences.load();
     logging.configure(preferences.get().logLevel, preferences.get().logSources);
 
     const viewerRuntime = managers.resolve(MANAGER_TOKENS.viewerRuntime);
@@ -93,11 +82,30 @@ export async function initializeApplication(
     connectSites(viewerRuntime, sites);
 
     const bundles = managers.resolve(MANAGER_TOKENS.bundles);
-    bundles.installBundled(builtinBundle);
+    const runtimes = managers.resolve(MANAGER_TOKENS.providerRuntimes);
+    sites.runtimeHost = runtimes;
+    for (const bundle of await loadBundledPackages(
+        __KAWAIKARA_BUNDLED_PACKAGES__,
+    )) {
+        bundles.installBundled(bundle);
+    }
     await bundles.loadInstalled();
 
     const development = managers.resolve(MANAGER_TOKENS.development);
     await development.initialize(preferences.get());
+    // Initialize declared data/services before any user preference write can retire legacy values.
+    // Failures remain local to their Provider and can be retried when its surface is opened.
+    for (const item of sites.listMenuItems()) {
+        try {
+            await runtimes.ensure(item.id);
+        } catch (error) {
+            applicationLog.warn('Provider runtime initialization failed.', {
+                providerId: item.id,
+                error,
+            });
+        }
+    }
+
     const shortcuts = managers.resolve(MANAGER_TOKENS.shortcuts);
     viewerRuntime.input.setShortcutHandler((input, editing) =>
         shortcuts.handleInput(input, editing),
@@ -172,8 +180,6 @@ export async function initializeApplication(
         sites,
         updates,
         viewerRuntime,
-        /** Local video validation and library persistence. */
-        videoLibrary,
         dispose: async () => {
             viewerRuntime.lifecycle.beginViewerShutdown();
             await completeCleanup([
@@ -183,6 +189,7 @@ export async function initializeApplication(
                 () => development.dispose(),
                 () => sites.dispose(),
                 () => social.dispose(),
+                () => runtimes.dispose(),
                 () => viewerRuntime.lifecycle.dispose(),
                 // Renderer teardown precedes removal of its IPC handlers.
                 () => ipc.dispose(),

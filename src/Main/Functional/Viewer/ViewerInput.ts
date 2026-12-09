@@ -5,14 +5,14 @@ import {
     type WindowInputAction,
     type WindowInputSurface,
 } from '../Window/WindowInput';
-import type { InternalVideoPictureInPictureState } from '../Window/WindowRuntime';
+import type { LocalDocumentPictureInPictureState } from '../Window/WindowRuntime';
 import type { LoggingManager } from '../../Manager/LoggingManager';
 /** Capabilities used by ViewerInput; values are resolved from their owner at dispatch time. */
 export interface ViewerInputHost {
     /** Reads siteView from its owner. */
     readonly siteView: WebContentsView | undefined;
-    /** Reads videoView from its owner. */
-    readonly videoView: WebContentsView | undefined;
+    /** Reads localView from its owner. */
+    readonly localView: WebContentsView | undefined;
     /** Reads overlaySurface from its owner. */
     readonly overlaySurface: WebContentsView | undefined;
     /** Requests toggleOverlay from its owner. */
@@ -25,11 +25,11 @@ export interface ViewerInputHost {
     readonly overlayView: OverlayView;
     /** Reads closeMenuOnEscape from its owner. */
     readonly closeMenuOnEscape: boolean;
-    /** Reads internalVideoVisible from its owner. */
-    readonly internalVideoVisible: boolean;
-    /** Reads internalVideoPictureInPicture from its owner. */
-    readonly internalVideoPictureInPicture:
-        | InternalVideoPictureInPictureState
+    /** Reads localDocumentVisible from its owner. */
+    readonly localDocumentVisible: boolean;
+    /** Reads localDocumentPictureInPicture from its owner. */
+    readonly localDocumentPictureInPicture:
+        | LocalDocumentPictureInPictureState
         | undefined;
 }
 
@@ -99,7 +99,7 @@ export class ViewerInput {
     /** Sets the editing state. */
     setEditingState(webContentsId: number, editing: boolean): boolean {
         const viewerId = this.host.siteView?.webContents.id;
-        const internalViewerId = this.host.videoView?.webContents.id;
+        const internalViewerId = this.host.localView?.webContents.id;
         const overlayId = this.host.overlaySurface?.webContents.id;
         if (
             webContentsId !== viewerId &&
@@ -132,11 +132,6 @@ export class ViewerInput {
             return;
         }
         if (action === 'toggle-menu') this.host.toggleOverlay();
-        else if (action === 'toggle-playback') {
-            const contents = this.host.videoView?.webContents;
-            if (contents && !contents.isDestroyed())
-                contents.send(IPC_CHANNELS.video.playbackToggleRequested);
-        }
     }
 
     /** Connects a surface to live state without embedding key interpretation here. */
@@ -166,7 +161,9 @@ export class ViewerInput {
             getState: () => {
                 const siteContents = this.host.siteView?.webContents;
                 const isSiteSurface =
-                    surface === 'site' || surface === 'viewer';
+                    surface === 'site' ||
+                    surface === 'viewer' ||
+                    surface === 'local';
                 spaceAction = undefined;
                 if (isSiteSurface && this.spaceActionResolver) {
                     if (siteContents && !siteContents.isDestroyed()) {
@@ -191,9 +188,9 @@ export class ViewerInput {
                         ? this.host.overlayView
                         : undefined,
                     closeMenuOnEscape: this.host.closeMenuOnEscape,
-                    videoVisible: this.host.internalVideoVisible,
-                    videoPictureInPicture: Boolean(
-                        this.host.internalVideoPictureInPicture,
+                    localDocumentVisible: this.host.localDocumentVisible,
+                    localDocumentPictureInPicture: Boolean(
+                        this.host.localDocumentPictureInPicture,
                     ),
                 };
             },

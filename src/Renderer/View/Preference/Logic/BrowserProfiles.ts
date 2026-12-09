@@ -7,14 +7,14 @@ export function profileOptions(
 ) {
     return [
         {
-            label: messages.isolatedProfile,
+            label: messages.profiles.isolatedProfile,
             value: 'isolated',
         },
         ...profiles.map((profile) => ({
             label: `${profile.name} · ${
                 profile.source === 'plugin'
-                    ? messages.pluginProfile
-                    : messages.userProfile
+                    ? messages.profiles.pluginProfile
+                    : messages.profiles.userProfile
             }`,
             value: profile.id,
         })),
@@ -27,11 +27,15 @@ export function profileAssignmentDescription(
     profileId: string,
     profiles: readonly BrowserProfileInfo[],
 ): string {
-    if (profileId === 'isolated') return messages.isolatedProfileDescription;
+    if (profileId === 'isolated')
+        return messages.profiles.isolatedProfileDescription;
     const profile = profiles.find((item) => item.id === profileId);
     return profile
-        ? messages.sharedProfileDescription.replace('{profile}', profile.name)
-        : messages.isolatedProfileDescription;
+        ? messages.profiles.sharedProfileDescription.replace(
+              '{profile}',
+              profile.name,
+          )
+        : messages.profiles.isolatedProfileDescription;
 }
 
 /** Performs the profile name operation. */

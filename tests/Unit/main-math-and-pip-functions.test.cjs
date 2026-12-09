@@ -166,8 +166,8 @@ test('PiP consumes Space before the normal site shortcut can close PiP, then rel
             active: true,
             editing: false,
             closeMenuOnEscape: true,
-            videoVisible: false,
-            videoPictureInPicture: false,
+            localDocumentVisible: false,
+            localDocumentPictureInPicture: false,
         }),
         dispatch() {},
         shortcut: () => {

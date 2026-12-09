@@ -5,7 +5,7 @@ import {
     requireIdentifier,
     requirePathString,
 } from './Validation';
-import { getRendererMessages } from '../Localization/RendererMessages';
+import { getApplicationMessages } from '../Localization/AppCatalog';
 import { requireSettingsSender } from './SettingsSender';
 import type { ApplicationDataManager } from '../../Manager/ApplicationDataManager';
 import type { UpdateManager } from '../../Manager/UpdateManager';
@@ -43,7 +43,7 @@ export function connectDataIpc({
                     )
                 ) {
                     throw new Error(
-                        getRendererMessages(
+                        getApplicationMessages(
                             requestedLocale,
                             app.getLocale(),
                         ).app.appDataLocation.busy,

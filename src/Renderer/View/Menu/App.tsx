@@ -132,7 +132,7 @@ export function App() {
 
     if (!localization) return null;
 
-    const addressHelp = messages.addressHelp.replace(
+    const addressHelp = messages.navigation.addressHelp.replace(
         '{shortcut}',
         isApplePlatform() ? 'Cmd+L' : 'Ctrl+L',
     );
@@ -305,13 +305,12 @@ export function App() {
                                     {selectedSite?.panels.length &&
                                     preferences ? (
                                         <PluginViewHost
+                                            providerId={selectedSite.id}
+                                            theme={preferences.appTheme}
                                             messages={localization.app}
                                             locale={localization.locale}
                                             panels={selectedSite.panels}
                                             refreshKey={sitePanelRefreshKey}
-                                            videoLibraryLabels={
-                                                localization.videoLibrary
-                                            }
                                             onError={handleSitePanelError}
                                         />
                                     ) : null}

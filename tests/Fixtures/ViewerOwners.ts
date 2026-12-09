@@ -1,7 +1,7 @@
 // Compatibility fixture for existing behavior assertions which populate a flat
 // state object without running Electron constructors. Production has no facade.
 import { ProviderSiteHost } from '../../src/Main/Functional/Bundle/Provider/ProviderSiteHost';
-import { VideoController } from '../../src/Main/Functional/Video/VideoController';
+import { LocalDocumentController } from '../../src/Main/Functional/ProviderView/LocalDocumentController';
 import { ViewerController } from '../../src/Main/Functional/Viewer/ViewerController';
 import { ViewerDiagnostics } from '../../src/Main/Functional/Viewer/ViewerDiagnostics';
 import { ViewerInput } from '../../src/Main/Functional/Viewer/ViewerInput';
@@ -13,7 +13,7 @@ export class WindowManager {}
 for (const owner of [
     NativeWindows,
     ProviderSiteHost,
-    VideoController,
+    LocalDocumentController,
     ViewerController,
     ViewerDiagnostics,
     ViewerInput,

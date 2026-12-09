@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "src",
+    "jsx": "react-jsx",
+    "types": [
+      "node",
+      "react",
+      "react-dom"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": [
+    "src/Providers/Video/Renderer/**/*.ts",
+    "src/Providers/Video/Renderer/**/*.tsx",
+    "src/Providers/Video/Shared/**/*.ts"
+  ],
+  "exclude": []
+}

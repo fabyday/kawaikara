@@ -81,6 +81,9 @@ export function createPluginRegistration(
         effectiveMetadata.panels ?? [],
         `Plugin ${manifest.id}`,
     );
+    if (effectiveMetadata.panels?.some(panel => panel.content.kind === 'document')) {
+        throw new Error('Document panels must be declared by their owning Provider.');
+    }
     return {
         bundleId,
         permissions: Object.freeze([...permissions]),

@@ -1,15 +1,13 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { test, before } = require('node:test');
 const path = require('node:path');
 const Module = require('node:module');
 const { buildSync } = require('esbuild');
-const {
-    builtinBundle,
-    ChzzkProvider,
-    YouTubeProvider,
-    WavveProvider,
-    AppleTvProvider,
-} = require('@kawaikara/builtin-sites');
+let builtinBundle, ChzzkProvider, YouTubeProvider, WavveProvider, AppleTvProvider;
+before(async()=>{
+    [builtinBundle] = await require('../Helpers/BundledFixture.cjs').loadBundledFixture();
+    [ChzzkProvider,YouTubeProvider,WavveProvider,AppleTvProvider]=['chzzk','youtube','wavve','apple-tv'].map(id=>builtinBundle.providers.find(p=>p.manifest.id==='kawaikara.'+id)?.provider);
+});
 const {
     SHORT_FORM_VIDEO_ACTIONS,
     SHORT_FORM_PUBLISHER_CAPABILITY,
@@ -30,7 +28,7 @@ function loadSource(relative) {
             write: false,
             platform: 'node',
             format: 'cjs',
-            external: ['electron'],
+            external: ['electron','@kawaikara/site-api'],
             define: {
                 __KAWAIKARA_BUILD_CHANNEL__: '"nightly"',
                 __KAWAIKARA_DISTRIBUTION_BUILD__: 'false',
@@ -541,10 +539,10 @@ test('App settings save recreates enabled Plugins, preserves the URL and removes
         3,
     );
     assert.deepEqual(
-        manager.transformRequest({
+        structuredClone(manager.transformRequest({
             method: 'GET',
             url: 'https://pubads.g.doubleclick.net/gampad/ads',
-        }),
+        })),
         { cancel: true },
     );
     preferences.providerSettings['kawaikara.chzzk'] = {
@@ -562,10 +560,10 @@ test('App settings save recreates enabled Plugins, preserves the URL and removes
         false,
     );
     assert.equal(
-        manager.transformRequest({
+        structuredClone(manager.transformRequest({
             method: 'GET',
             url: 'https://pubads.g.doubleclick.net/gampad/ads',
-        }),
+        })),
         undefined,
     );
     const active = manager.currentPluginRuntime;
@@ -576,10 +574,10 @@ test('App settings save recreates enabled Plugins, preserves the URL and removes
     assert.equal(manager.currentPluginRuntime, active);
     await manager.handleAction('chzzk:quality:enable-720');
     assert.deepEqual(
-        manager.transformRequest({
+        structuredClone(manager.transformRequest({
             method: 'GET',
             url: 'https://media.example/480p.m3u8',
-        }),
+        })),
         { redirectURL: 'https://media.example/720p.m3u8' },
     );
     const chzzkState = manager
@@ -922,17 +920,17 @@ test('CHZZK defaults keep every injection, ad blocking and quality enhancement',
     await provider.load();
     assert.equal(injections.size, 4);
     assert.deepEqual(
-        provider.onBeforeRequest({
+        structuredClone(provider.onBeforeRequest({
             method: 'GET',
             url: 'https://pubads.g.doubleclick.net/gampad/ads?x=1',
-        }),
+        })),
         { cancel: true },
     );
     assert.deepEqual(
-        provider.onBeforeRequest({
+        structuredClone(provider.onBeforeRequest({
             method: 'GET',
             url: 'https://media.example/480p.m3u8',
-        }),
+        })),
         { redirectURL: 'https://media.example/1080p.m3u8' },
     );
     await provider.unload();
@@ -950,17 +948,17 @@ test('CHZZK disabling every plugin leaves playback/navigation intact without inj
     assert.equal(injections.size, 0);
     assert.deepEqual(navigations, ['https://chzzk.naver.com/']);
     assert.equal(
-        provider.onBeforeRequest({
+        structuredClone(provider.onBeforeRequest({
             method: 'GET',
             url: 'https://pubads.g.doubleclick.net/gampad/ads',
-        }),
+        })),
         undefined,
     );
     assert.equal(
-        provider.onBeforeRequest({
+        structuredClone(provider.onBeforeRequest({
             method: 'GET',
             url: 'https://media.example/480p.m3u8',
-        }),
+        })),
         undefined,
     );
     for (const action of [
@@ -1003,24 +1001,25 @@ test('CHZZK ad blocking is independent from Clips and quality settings, includin
     await provider.unload();
 });
 
-for (const [Provider, key, injection] of [
+for (const [getProvider, key, injection] of [
     [
-        YouTubeProvider,
+        () => YouTubeProvider,
         'plugins.shorts',
         'kawaikara.youtube.shorts:youtube.shorts',
     ],
     [
-        WavveProvider,
+        () => WavveProvider,
         'plugins.responsive-viewport',
         'kawaikara.wavve.responsive-viewport:ResponsiveViewport',
     ],
     [
-        AppleTvProvider,
+        () => AppleTvProvider,
         'plugins.storefront-persistence',
         'kawaikara.apple-tv.storefront:Storefront',
     ],
 ]) {
-    test(`${Provider.name} optional injection can be disabled and re-enabled on the next load`, async () => {
+    test(`${key} optional injection can be disabled and re-enabled on the next load`, async () => {
+        const Provider = getProvider();
         for (const enabled of [false, true]) {
             const { provider, injections, navigations } = fixture(Provider);
             await provider.onSettingsChanged({ [key]: enabled });
@@ -1645,4 +1644,24 @@ test('Provider page actions preserve explicit user activation through scoped exe
         scoped.context.page.execute('retired', 'play()', undefined, true),
     );
     assert.equal(calls.length, 2);
+});
+
+test('document panel sources come from installed owner metadata and retire on unregister', async () => {
+    const manager = new ProviderManager(
+        () => { throw new Error('Opening metadata must not activate a viewer'); },
+        () => ({ providerSettings: {} }),
+        () => '',
+    );
+    manager.registerBundle(builtinBundle);
+    const id = 'provider:kawaikara.video:library';
+    const source = manager.getPanelSource('kawaikara.video', id);
+    assert.ok(source);
+    assert.equal(source.entry, 'Panels/Library/index.html');
+    assert.equal(source.providerId, 'kawaikara.video');
+    assert.equal(manager.getPanelSource('kawaikara.youtube', id), undefined);
+    assert.equal(manager.getPanelSource('kawaikara.video', '../index.html'), undefined);
+    const item = manager.listMenuItems().find(item => item.id === 'kawaikara.video');
+    assert.deepEqual(item.panels[0].content, {kind:'document',url:'Panels/Library/index.html'});
+    await manager.unregisterBundle(builtinBundle.id);
+    assert.equal(manager.getPanelSource('kawaikara.video', id), undefined);
 });

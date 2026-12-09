@@ -43,11 +43,6 @@ import {
     validatePictureInPicturePortraitSize,
     validatePictureInPictureSize,
 } from '../../../Common/PictureInPicture';
-import {
-    DEFAULT_VIDEO_SEEK_SECONDS,
-    MAX_VIDEO_SEEK_SECONDS,
-    MIN_VIDEO_SEEK_SECONDS,
-} from '../../../Common/VideoControls';
 import { validateDevelopmentInspectorPort } from '../Bundle/DevelopmentValidation';
 
 const SCOPED_LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
@@ -95,10 +90,6 @@ export const DEFAULT_PREFERENCES: PreferenceState = {
     providerSettings: {},
     menuCategoryOrder: [],
     menuSiteOrder: [],
-    videoSeekSeconds: DEFAULT_VIDEO_SEEK_SECONDS,
-    videoOverlayHideSeconds: 1.8,
-    videoControlsLayout: 'inline',
-    videoVolume: 100,
     logLevel: 'info',
     logSources: 'all',
     shortcuts: {},
@@ -192,13 +183,6 @@ export function mergeValidatedPreferences(value: unknown): PreferenceState {
         providerSettings: validateProviderSettings(candidate.providerSettings),
         menuCategoryOrder: validateOrderedIds(candidate.menuCategoryOrder, 160),
         menuSiteOrder: validateOrderedIds(candidate.menuSiteOrder, 320),
-        videoSeekSeconds: validateVideoSeekSeconds(candidate.videoSeekSeconds),
-        videoOverlayHideSeconds: validateVideoOverlayHideSeconds(
-            candidate.videoOverlayHideSeconds,
-        ),
-        videoControlsLayout:
-            candidate.videoControlsLayout === 'overlay' ? 'overlay' : 'inline',
-        videoVolume: validateVideoVolume(candidate.videoVolume),
         logLevel: isLogLevel(candidate.logLevel)
             ? candidate.logLevel
             : DEFAULT_PREFERENCES.logLevel,
@@ -232,20 +216,6 @@ function resolveGraphicsMode(value: unknown, source?: unknown): GraphicsMode {
     return DEFAULT_PREFERENCES.graphicsMode;
 }
 
-function validateVideoOverlayHideSeconds(value: unknown): number {
-    if (!isFiniteNumber(value)) {
-        return DEFAULT_PREFERENCES.videoOverlayHideSeconds;
-    }
-    return clamp(Math.round(value * 10) / 10, 0.5, 30);
-}
-
-function validateVideoVolume(value: unknown): number {
-    if (!isFiniteNumber(value)) {
-        return DEFAULT_PREFERENCES.videoVolume;
-    }
-    return clamp(Math.round(value), 0, 100);
-}
-
 function isLogLevel(value: unknown): value is LogLevelPreference {
     return LOG_LEVELS.has(value);
 }
@@ -261,16 +231,6 @@ function validateLogSources(value: unknown): LogSourcePreference {
             ),
         ),
     ].slice(0, APPLICATION_LOG_SOURCE_IDS.length);
-}
-
-function validateVideoSeekSeconds(value: unknown): number {
-    if (!isFiniteNumber(value)) {
-        return DEFAULT_VIDEO_SEEK_SECONDS;
-    }
-    return Math.min(
-        MAX_VIDEO_SEEK_SECONDS,
-        Math.max(MIN_VIDEO_SEEK_SECONDS, Math.round(value)),
-    );
 }
 
 function validateOrderedIds(value: unknown, maximumItems: number): string[] {

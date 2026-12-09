@@ -16,10 +16,3 @@ const implementation = selectPlatform({
 /** Configure native overlays so video remains capturable. */
 export const configureCaptureCompatibleGraphics =
     implementation.configureCaptureCompatibleGraphics;
-
-/** Whether this target ships a native video backend. */
-export const hasNativeVideoBackend = implementation.hasNativeVideoBackend;
-
-/** Whether the retained video surface needs warming before activation. */
-export const shouldPrewarmVideoSurface =
-    implementation.shouldPrewarmVideoSurface;

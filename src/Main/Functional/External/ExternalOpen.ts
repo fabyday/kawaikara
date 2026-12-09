@@ -5,7 +5,6 @@ import {
 } from '../../../Common/UrlValidation';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isVideoPath } from '../Video/VideoLibrary';
 
 /** Defines the shared Kawaikara protocol constant. */
 export const KAWAIKARA_PROTOCOL = 'kawaikara';
@@ -21,8 +20,8 @@ export interface ExternalOpenRequest {
     readonly targetUrl: string;
     /** Starts or focuses the bridge host without opening content or granting permissions. */
     readonly bridgeWake?: boolean;
-    /** Absolute local video supplied by the operating system, never by a deep link. */
-    readonly localVideoPath?: string;
+    /** Absolute local file supplied by the operating system, never by a deep link. */
+    readonly localFilePath?: string;
 }
 
 /** Parses the external open URL. */
@@ -69,20 +68,28 @@ export function parseExternalOpenUrl(
     }
 }
 
-/** Parses the external open arguments. */
+/**
+ * Parses OS file and protocol requests after the process launch arguments.
+ * @param args - Full process argv, including its executable.
+ * @param defaultApp - Electron's development launcher includes a separate app entry to skip.
+ * @returns Requests whose supported file types are decided by installed Providers later.
+ */
 export function parseExternalOpenArguments(
     args: readonly string[],
+    defaultApp = false,
 ): ExternalOpenRequest[] {
     return args.flatMap((value, index) => {
         const request =
             parseExternalOpenUrl(value) ??
-            (index > 0 ? parseExternalVideoFile(value) : undefined);
+            (index >= (defaultApp ? 2 : 1)
+                ? parseExternalFile(value)
+                : undefined);
         return request ? [request] : [];
     });
 }
 
-/** Accepts absolute video arguments without granting local access to protocol URLs. */
-export function parseExternalVideoFile(
+/** Accepts absolute file arguments without granting local access to protocol URLs. */
+export function parseExternalFile(
     value: string,
 ): ExternalOpenRequest | undefined {
     if (!value || value.length > 4096 || value.includes('\0')) return undefined;
@@ -90,24 +97,20 @@ export function parseExternalVideoFile(
         const filename = value.startsWith('file:')
             ? fileURLToPath(value)
             : value;
-        if (
-            !path.isAbsolute(filename) ||
-            isWindowsDevicePath(filename) ||
-            !isVideoPath(filename)
-        )
+        if (!path.isAbsolute(filename) || isWindowsDevicePath(filename))
             return undefined;
         return {
             /** Canonical file URL used in diagnostics. */
             targetUrl: pathToFileURL(filename).href,
-            /** OS-provided path validated again by the video library before playback. */
-            localVideoPath: filename,
+            /** OS-provided path resolved against installed Provider declarations after startup. */
+            localFilePath: filename,
         };
     } catch {
         return undefined;
     }
 }
 
-/** Detects Windows device namespace paths excluded from external video opening. */
+/** Detects Windows device namespace paths excluded from external file opening. */
 function isWindowsDevicePath(value: string): boolean {
     return /^\\\\[?.]\\/.test(value);
 }

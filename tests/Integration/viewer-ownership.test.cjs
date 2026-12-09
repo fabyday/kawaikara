@@ -60,6 +60,7 @@ class Contents extends EventEmitter {
     executeJavaScript() {
         return Promise.resolve();
     }
+    setWindowOpenHandler(handler) { this.openWindow = handler; }
     focus() {}
     invalidate() {}
     close() {
@@ -129,6 +130,7 @@ class Window extends EventEmitter {
     loadURL() {
         return Promise.resolve();
     }
+    setWindowOpenHandler(handler) { this.openWindow = handler; }
     focus() {}
     destroy() {
         if (this.destroyed) return;
@@ -163,7 +165,7 @@ function fixture() {
         dispose: async () => calls.push(['dispose']),
     };
     const electron = {
-        app: { getLocale: () => 'en-US', isPackaged: false },
+        app: { getLocale: () => 'en-US', isPackaged: false, isHardwareAccelerationEnabled: () => true },
         BrowserWindow: Window,
         WebContentsView: Surface,
         screen,
@@ -186,9 +188,13 @@ function fixture() {
             attachRenderer() {},
         },
     );
-    runtime.video.videoPlayback.getCapabilities = () => ({
-        nativeBackendAvailable: false,
-    });
+    runtime.localView.nativeRuntime = {
+        getCapabilities:()=>({}), attach:id=>calls.push(['attach',id]), detach:async id=>calls.push(['detach',id]),
+        dispose:async()=>calls.push(['dispose']), forget(){}, watch(){}, clearWatchdog(){}, markReady(){}, recover:async()=>false,
+    };
+    runtime.localView.localDocument = path.join(root, 'packages/builtin-sites/dist/Providers/Video/Renderer/index.html');
+    runtime.localView.localProviderId = 'fixture.local';
+    runtime.viewServices.push({ providerId: 'fixture.local', permissions:['internal-view','native-modules'], native:{modules:['fixture']}, methods: {} });
     return { runtime, calls, screen };
 }
 
@@ -198,14 +204,14 @@ test('real composition creates independent state owners and retains playback acr
     const host = r.windows.requireViewerWindow();
     assert.ok(host.children.has(r.viewer.overlaySurface));
     assert.equal('overlayVisible' in r.windows, false);
-    assert.equal('videoView' in r.windows, false);
+    assert.equal('localView' in r.windows, false);
     assert.equal('siteView' in r.windows, false);
-    assert.equal('videoPlayback' in r.viewer, false);
-    const first = await r.video.ensureVideoView();
-    r.viewer.internalVideoVisible = true;
-    r.video.setInternalVideoSiteVisibility(first, true);
-    r.video.setInternalVideoSiteVisibility(first, false);
-    assert.equal(await r.video.ensureVideoView(), first);
+    assert.equal('nativeRuntime' in r.viewer, false);
+    const first = await r.localView.ensureLocalView();
+    r.viewer.localDocumentVisible = true;
+    r.localView.setLocalDocumentSiteVisibility(first, true);
+    r.localView.setLocalDocumentSiteVisibility(first, false);
+    assert.equal(await r.localView.ensureLocalView(), first);
     assert.deepEqual(calls, [['attach', first.webContents.id]]);
     await r.lifecycle.dispose();
     assert.equal(host.isDestroyed(), true);
@@ -220,23 +226,21 @@ test('real composition creates independent state owners and retains playback acr
 test('update preparation is reversible and reuses the current request without duplicating input connections', async () => {
     const { runtime: r } = fixture();
     r.viewer.createWindows();
-    const before = await r.video.ensureVideoView();
-    r.viewer.internalVideoVisible = true;
-    r.video.queueVideoOpenRequest({ kind: 'local', path: 'owned.mp4' });
+    const before = await r.localView.ensureLocalView();
+    r.viewer.localDocumentVisible = true;
+    const providerState = { source: 'owned.mp4' };
+    r.viewServices[0].methods.source = {run:()=>providerState.source};
     await r.lifecycle.prepareForUpdateInstallation();
     assert.equal(before.webContents.isDestroyed(), true);
-    assert.throws(
-        () => r.video.queueVideoOpenRequest({ kind: 'local', path: 'blocked.mp4' }),
-        /not accepting/,
-    );
+    assert.equal(r.lifecycle.areViewerRequestsAccepted(), false);
     await r.lifecycle.recoverAfterFailedUpdate();
     assert.equal(r.lifecycle.preparingUpdate, false);
-    assert.notEqual(r.video.videoView, before);
+    assert.notEqual(r.localView.localView, before);
     assert.equal(
-        r.video.videoView.webContents.listenerCount('before-input-event'),
+        r.localView.localView.webContents.listenerCount('before-input-event'),
         1,
     );
-    assert.equal(r.video.pendingVideoOpenRequest.path, 'owned.mp4');
+    assert.equal(r.viewServices[0].methods.source.run(), 'owned.mp4');
     await r.lifecycle.dispose();
 });
 
@@ -244,7 +248,7 @@ test('shutdown continues releasing native playback and windows after another fea
     const { runtime: r, calls } = fixture();
     r.viewer.createWindows();
     const window = r.windows.requireViewerWindow();
-    await r.video.ensureVideoView();
+    await r.localView.ensureLocalView();
     r.site.cancelExternalLogin = async () => {
         throw new Error('login teardown failed');
     };
@@ -287,12 +291,12 @@ test('native window ownership cannot regain content, input, IPC, or decoder resp
     for (const symbol of [
         'ProviderManager',
         'ViewerController',
-        'VideoController',
+        'LocalDocumentController',
         'electron-mpv-video',
         'IPC_CHANNELS',
         'overlayView',
         'siteView',
-        'videoView',
+        'localView',
         'before-input-event',
         'editingWebContentsIds',
     ]) {
@@ -302,14 +306,14 @@ test('native window ownership cannot regain content, input, IPC, or decoder resp
         path.join(root, 'src/Main/Functional/Viewer/ViewerController.ts'),
         'utf8',
     );
-    assert.equal(viewer.includes('videoPlayback'), false);
+    assert.equal(viewer.includes('nativeRuntime'), false);
     assert.equal(viewer.includes('createSitePagePipeline'), false);
 });
 
 test('queued PiP commands observe the current request gate and prevent decoder replacement during transfer', async () => {
     const { runtime: r } = fixture();
     r.viewer.createWindows();
-    const video = await r.video.ensureVideoView();
+    const video = await r.localView.ensureLocalView();
     let finish,
         starts = 0;
     r.pip.canEnterPictureInPicture = () => true;
@@ -327,7 +331,7 @@ test('queued PiP commands observe the current request gate and prevent decoder r
     assert.equal(starts, 1);
     assert.equal(r.pip.isPictureInPictureTransitionPending, true);
     assert.equal(
-        await r.video.recoverVideoPlaybackRenderer(video.webContents.id),
+        await r.localView.recoverNativeRenderer(video.webContents.id),
         false,
     );
     r.lifecycle.beginViewerShutdown();
@@ -336,5 +340,30 @@ test('queued PiP commands observe the current request gate and prevent decoder r
     await rejected;
     assert.equal(starts, 1);
     assert.equal(r.pip.isPictureInPictureTransitionPending, false);
+    await r.lifecycle.dispose();
+});
+
+test('plain local documents need no native backend and failed native setup can be retried', async () => {
+    const { runtime: r, calls } = fixture();
+    r.viewer.createWindows();
+    r.viewServices.length = 0;
+    await r.localView.presentLocalDocument('/fixture/plain.html', 'plain');
+    assert.equal(r.localView.localProviderId, 'plain');
+    assert.equal(calls.some(item => item[0] === 'attach'), false);
+    const plain = r.localView.localView;
+    let attempts = 0;
+    const { createDocumentRuntime } = load('src/Main/Functional/ProviderView/NativeRuntimeHost.ts', {
+        electron:{app:{isHardwareAccelerationEnabled:()=>true}},
+    });
+    r.viewServices.push({
+        providerId:'native.fixture', permissions:['internal-view','native-modules'], methods:{},
+        native:{ modules:['fixture'], create(){ attempts++; if(attempts===1) throw new Error('fixture initialization failed'); return createDocumentRuntime(); } },
+    });
+    await assert.rejects(r.localView.presentLocalDocument('/fixture/native.html','native.fixture'),/fixture initialization failed/);
+    assert.equal(plain.webContents.isDestroyed(),true);
+    assert.equal(r.localView.localProviderId,undefined);
+    await r.localView.presentLocalDocument('/fixture/native.html','native.fixture');
+    assert.equal(attempts,2);
+    assert.equal(r.localView.localProviderId,'native.fixture');
     await r.lifecycle.dispose();
 });

@@ -5,12 +5,11 @@ import type {
     AppWindowDisplay,
 } from './AppWindow';
 import type { ReleaseChannel } from './BuildConfig';
-import type { DirectoryNavigationDirection } from './VideoDirectoryHistory';
 import type {
     PictureInPicturePlacementPreference,
     PictureInPictureSizePreference,
 } from './PictureInPicture';
-import type { RendererMessages } from '../Main/Functional/Localization/RendererMessages';
+import type { RendererMessages } from './Localization/Messages';
 import type { LogViewerCommand, LogViewerHostState } from './LogViewer';
 import type {
     ProviderSettingCategoryDescriptor,
@@ -23,10 +22,7 @@ export type {
     UpdateMessages,
     LogViewerMessages,
     RendererMessages,
-    VideoBrowserMessages,
-    VideoLibraryMessages,
-    VideoMessages,
-} from '../Main/Functional/Localization/RendererMessages';
+} from './Localization/Messages';
 
 /** Defines the IPC channel name type. */
 type IpcChannelName = `kawaikara:${string}`;
@@ -149,34 +145,7 @@ export const IPC_CHANNELS = defineIpcChannels({
         /** OS file drops are routed by registered Providers in Main. */
         openFiles: 'kawaikara:drag-drop:open-files',
     },
-    /** Video playback and library operations. */
-    video: {
-        selectLocalFile: 'kawaikara:video:select-local-file',
-        getPlaybackCapabilities: 'kawaikara:video:get-playback-capabilities',
-        getOpenRequest: 'kawaikara:video:get-open-request',
-        activateLocalFile: 'kawaikara:video:activate-local-file',
-        openRequestChanged: 'kawaikara:video:open-request-changed',
-        librarySnapshot: 'kawaikara:video:library-snapshot',
-        listDirectory: 'kawaikara:video:list-directory',
-        openPath: 'kawaikara:video:open-path',
-        searchDirectory: 'kawaikara:video:search-directory',
-        pinFolder: 'kawaikara:video:pin-folder',
-        removeFolder: 'kawaikara:video:remove-folder',
-        openLibraryItem: 'kawaikara:video:open-library-item',
-        thumbnail: 'kawaikara:video:thumbnail',
-        presentationChanged: 'kawaikara:video:presentation-changed',
-        pictureInPictureChanged: 'kawaikara:video:picture-in-picture-changed',
-        pictureInPicturePointerChanged:
-            'kawaikara:video:picture-in-picture-pointer-changed',
-        visibilityChanged: 'kawaikara:video:visibility-changed',
-        playbackToggleRequested: 'kawaikara:video:playback-toggle-requested',
-        /** Native back/forward command for the mounted local folder browser. */
-        directoryNavigationRequested:
-            'kawaikara:video:directory-navigation-requested',
-        recoverPlaybackRenderer: 'kawaikara:video:recover-playback-renderer',
-        playbackRendererReady: 'kawaikara:video:playback-renderer-ready',
-        setVolumePreference: 'kawaikara:video:set-volume-preference',
-    },
+
     /** Provider-owned source actions; no external application implementation is exposed. */
     providerActions: {
         /** Dispatches through the registered Provider and its scoped app facade. */
@@ -290,9 +259,9 @@ export interface PluginViewPanelInfo {
     readonly content:
         | {
               /** The kind value. */
-              readonly kind: 'internal';
-              /** The view ID value. */
-              readonly viewId: string;
+              readonly kind: 'document';
+              /** Provider-relative HTML entry. */
+              readonly url: string;
           }
         | {
               /** The kind value. */
@@ -304,6 +273,10 @@ export interface PluginViewPanelInfo {
 
 /** Describes the provider action shortcut info contract. */
 export interface ProviderActionShortcutInfo {
+    /** Provider code or its local renderer handles this action. */
+    readonly target?: 'provider' | 'renderer';
+    /** Extra modifiers the renderer may interpret as precision variants. */
+    readonly modifierVariants?: readonly ('control' | 'alt')[];
     /** The ID value. */
     readonly id: string;
     /** The title value. */
@@ -318,6 +291,8 @@ export interface ProviderActionShortcutInfo {
 
 /** Describes the provider runtime info contract. */
 export interface ProviderRuntimeInfo {
+    /** Whether the current OS matches the Provider manifest declaration. */
+    readonly platformSupported?: boolean;
     /** Desired and actual state of the Plugins attached to this Provider. */
     readonly plugins?: readonly import('@kawaikara/site-api').PluginRuntimeState[];
     /** The ID value. */
@@ -704,8 +679,6 @@ export type AppTheme = 'dark' | 'light';
 export type GraphicsMode = 'native' | 'capture' | 'software';
 /** Defines the dev tools mode type. */
 export type DevToolsMode = 'left' | 'right' | 'bottom' | 'undocked' | 'detach';
-/** Defines the video controls layout type. */
-export type VideoControlsLayout = 'inline' | 'overlay';
 /** Defines the log level preference type. */
 export type LogLevelPreference =
     | 'error'
@@ -790,14 +763,6 @@ export interface PreferenceState {
     readonly menuCategoryOrder: readonly string[];
     /** Site ids in the order selected by the user, applied within each category. */
     readonly menuSiteOrder: readonly string[];
-    /** Base distance used by the Video view's backward/forward seek shortcuts. */
-    readonly videoSeekSeconds: number;
-    /** Delay before overlay Video controls disappear, expressed in seconds. */
-    readonly videoOverlayHideSeconds: number;
-    /** Inline controls reserve space below video; overlay controls float and auto-hide. */
-    readonly videoControlsLayout: VideoControlsLayout;
-    /** Last volume selected in the Video view, from 0 through 100. */
-    readonly videoVolume: number;
     /** The log level value. */
     readonly logLevel: LogLevelPreference;
     /** Registered source IDs written to the log, or every source. */
@@ -827,178 +792,6 @@ export type SiteAddressOpenResult =
           /** The status value. */
           readonly status: 'unsupported';
       };
-
-/** Describes the video presentation state contract. */
-export interface VideoPresentationState {
-    /** Whether the ready option is enabled. */
-    readonly ready: boolean;
-    /** The width value. */
-    readonly width: number;
-    /** The height value. */
-    readonly height: number;
-}
-
-/** Defines the video open request type. */
-export type VideoOpenRequest =
-    | {
-          /** The kind value. */
-          readonly kind: 'local';
-          /** The display name value. */
-          readonly displayName: string;
-          /** The path value. */
-          readonly path: string;
-          /** The directory value. */
-          readonly directory: string;
-          /** The URL value. */
-          readonly url: string;
-      }
-    | {
-          /** The kind value. */
-          readonly kind: 'folder';
-          /** The display name value. */
-          readonly displayName: string;
-          /** The path value. */
-          readonly path: string;
-      };
-
-/** Describes the video library location contract. */
-export interface VideoLibraryLocation {
-    /** The kind value. */
-    readonly kind: 'drive' | 'system' | 'pinned';
-    /** The name value. */
-    readonly name: string;
-    /** The path value. */
-    readonly path: string;
-}
-
-/** Describes the video library folder contract. */
-export interface VideoLibraryFolder {
-    /** The name value. */
-    readonly name: string;
-    /** The path value. */
-    readonly path: string;
-    /** Whether the pinned option is enabled. */
-    readonly pinned: boolean;
-    /** The last opened at value. */
-    readonly lastOpenedAt: string;
-}
-
-/** Describes the video library video contract. */
-export interface VideoLibraryVideo {
-    /** The name value. */
-    readonly name: string;
-    /** The path value. */
-    readonly path: string;
-    /** The directory value. */
-    readonly directory: string;
-    /** The last opened at value. */
-    readonly lastOpenedAt: string;
-}
-
-/** Describes the video library snapshot contract. */
-export interface VideoLibrarySnapshot {
-    /** The last directory value. */
-    readonly lastDirectory?: string;
-    /** The locations value. */
-    readonly locations: readonly VideoLibraryLocation[];
-    /** The favorite folders value. */
-    readonly favoriteFolders: readonly VideoLibraryFolder[];
-    /** The recent folders value. */
-    readonly recentFolders: readonly VideoLibraryFolder[];
-    /** The recent videos value. */
-    readonly recentVideos: readonly VideoLibraryVideo[];
-}
-
-/** Describes the video directory entry contract. */
-export interface VideoDirectoryEntry {
-    /** The kind value. */
-    readonly kind: 'directory' | 'video';
-    /** The name value. */
-    readonly name: string;
-    /** The path value. */
-    readonly path: string;
-    /** The size value. */
-    readonly size?: number;
-    /** The modified at value. */
-    readonly modifiedAt?: string;
-}
-
-/** Describes the video directory listing contract. */
-export interface VideoDirectoryListing {
-    /** The directory value. */
-    readonly directory: string;
-    /** The display name value. */
-    readonly displayName: string;
-    /** The parent value. */
-    readonly parent?: string;
-    /** The entries value. */
-    readonly entries: readonly VideoDirectoryEntry[];
-}
-
-/** Defines the video path open result type. */
-export type VideoPathOpenResult =
-    | {
-          /** The kind value. */
-          readonly kind: 'directory';
-          /** The listing value. */
-          readonly listing: VideoDirectoryListing;
-      }
-    | {
-          /** The kind value. */
-          readonly kind: 'video';
-          /** The directory value. */
-          readonly directory: string;
-          /** The request value. */
-          readonly request: Extract<
-              VideoOpenRequest,
-              {
-                  /** The kind value. */
-                  readonly kind: 'local';
-              }
-          >;
-      };
-
-/** Describes the video library API contract. */
-export interface VideoLibraryApi {
-    /** Returns the snapshot. */
-    getSnapshot(): Promise<VideoLibrarySnapshot>;
-    /** Lists the directory. */
-    listDirectory(path: string): Promise<VideoDirectoryListing>;
-    /** Opens the path. */
-    openPath(path: string): Promise<VideoPathOpenResult>;
-    /** Performs the search directory operation. */
-    searchDirectory(
-        path: string,
-        query: string,
-    ): Promise<VideoDirectoryEntry[]>;
-    /** Sets the folder pinned. */
-    setFolderPinned(
-        path: string,
-        pinned: boolean,
-    ): Promise<VideoLibrarySnapshot>;
-    /** Removes the folder. */
-    removeFolder(path: string): Promise<VideoLibrarySnapshot>;
-    /** Opens the item. */
-    openItem(path: string): Promise<void>;
-    /** Returns the thumbnail. */
-    getThumbnail(path: string): Promise<string | undefined>;
-}
-
-/** Describes the video playback capabilities contract. */
-export interface VideoPlaybackCapabilities {
-    /** The platform value. */
-    readonly platform: NodeJS.Platform;
-    /** The arch value. */
-    readonly arch: string;
-    /** Whether the native backend available option is enabled. */
-    readonly nativeBackendAvailable: boolean;
-    /** False when app.disableHardwareAcceleration() selected software presentation. */
-    readonly electronGpuAccelerationEnabled: boolean;
-    /** True only when MPV_HWDEC explicitly disables native hardware decoding. */
-    readonly hardwareAccelerationDisabled: boolean;
-    /** The libmpv presentation pipeline selected for this Video window. */
-    readonly nativeRenderMode: 'shared-texture' | 'software';
-}
 
 /** Defines the application log level type. */
 export type ApplicationLogLevel =
@@ -1472,8 +1265,19 @@ export interface KawaikaraRendererApi {
         /** Opens the address. */
         openAddress(value: string): Promise<SiteAddressOpenResult>;
     };
-    /** The video library value. */
-    videoLibrary: VideoLibraryApi;
+    /** Isolated Provider documents mounted in the application menu. */
+    providerPanels: {
+        /** Opens only a panel declared by the installed Provider. */
+        open(providerId: string, panelId: string): Promise<{
+            /** Opaque mount capability generated by Main. */ readonly token: string;
+            /** Isolated resource URL for the declared HTML. */ readonly url: string;
+            /** Host operating system. */ readonly platform: string;
+        }>;
+        /** Invokes an operation through the live panel's owner. */
+        request<T = unknown>(token: string, method: string, args: unknown[]): Promise<T>;
+        /** Releases a document and rejects subsequent resource and API requests. */
+        close(token: string): Promise<void>;
+    };
     /** The overlay value. */
     overlay: {
         /** Closes the overlay only if its view still matches an optional completion guard. */
@@ -1558,76 +1362,4 @@ export interface KawaikaraRendererApi {
             locale: AppLocale,
         ): Promise<ApplicationDataActionResult>;
     };
-}
-
-/** Describes the Kawaikara video API contract. */
-export interface KawaikaraVideoApi {
-    /** The application value. */
-    application: {
-        /** Returns the messages. */
-        getMessages(locale?: AppLocale): Promise<RendererMessages>;
-        /** Determines whether the full screen condition applies. */
-        isFullScreen(): Promise<boolean>;
-        /** Performs the exit full screen operation. */
-        exitFullScreen(): Promise<void>;
-        /** Toggles the picture in picture. */
-        togglePictureInPicture(): Promise<PictureInPictureResult>;
-        /** Performs the recover playback renderer operation. */
-        recoverPlaybackRenderer(): Promise<boolean>;
-        /** Notifies Main that the Video playback renderer is ready. */
-        notifyPlaybackRendererReady(): void;
-        /** Handles the full screen changed. */
-        onFullScreenChanged(handler: (fullScreen: boolean) => void): () => void;
-        /** Handles the picture in picture changed. */
-        onPictureInPictureChanged(
-            handler: (active: boolean) => void,
-        ): () => void;
-        /** Handles pointer presence across the native Video PiP surface. */
-        onPictureInPicturePointerChanged(
-            handler: (inside: boolean) => void,
-        ): () => void;
-        /** Handles the visibility changed. */
-        onVisibilityChanged(handler: (visible: boolean) => void): () => void;
-        /** Handles an app-routed playback toggle shortcut. */
-        onPlaybackToggleRequested(handler: () => void): () => void;
-        /** Subscribes to physical mouse/browser navigation while browsing folders. */
-        onDirectoryNavigationRequested(
-            handler: (direction: DirectoryNavigationDirection) => void,
-        ): () => void;
-    };
-    /** The source value. */
-    source: {
-        /** Selects the local file. */
-        selectLocalFile(): Promise<VideoOpenRequest | null>;
-        /** Returns the playback capabilities. */
-        getPlaybackCapabilities(): Promise<VideoPlaybackCapabilities>;
-        /** Returns the open request. */
-        getOpenRequest(): Promise<VideoOpenRequest | null>;
-        /** Performs the activate local file operation. */
-        activateLocalFile(path: string): Promise<
-            Extract<
-                VideoOpenRequest,
-                {
-                    /** The kind value. */
-                    readonly kind: 'local';
-                }
-            >
-        >;
-        /** Handles the open request. */
-        onOpenRequest(handler: (request: VideoOpenRequest) => void): () => void;
-    };
-    /** The preferences value. */
-    preferences: {
-        /** Returns the operation. */
-        get(): Promise<PreferenceState>;
-        /** Sets the video volume. */
-        setVideoVolume(value: number): Promise<number>;
-    };
-    /** The presentation value. */
-    presentation: {
-        /** Updates the operation. */
-        update(state: VideoPresentationState): void;
-    };
-    /** The video library value. */
-    videoLibrary: VideoLibraryApi;
 }

@@ -155,13 +155,13 @@ export function MenuOrderEditor({
                 <Flex align="center" justify="between" gap="md">
                     <div>
                         <Head id="menu-order-title" level={2} size="sm">
-                            {messages.menuOrder}
+                            {messages.menu.menuOrder}
                         </Head>
                         <Text
                             id="menu-order-description"
                             size="xs"
                             tone="muted">
-                            {messages.menuOrderEditorDescription}
+                            {messages.menu.menuOrderEditorDescription}
                         </Text>
                     </div>
                     <Button
@@ -173,7 +173,7 @@ export function MenuOrderEditor({
                                 menuSiteOrder: [],
                             })
                         }>
-                        {messages.resetMenuOrder}
+                        {messages.menu.resetMenuOrder}
                     </Button>
                 </Flex>
 
@@ -185,14 +185,14 @@ export function MenuOrderEditor({
                         size="sm"
                         variant="ghost"
                         onClick={() => setMode('categories')}>
-                        {messages.menuOrderCategories}
+                        {messages.menu.menuOrderCategories}
                     </Button>
                     <Button
                         className={mode === 'sites' ? 'is-active' : undefined}
                         size="sm"
                         variant="ghost"
                         onClick={() => setMode('sites')}>
-                        {messages.menuOrderSites}
+                        {messages.menu.menuOrderSites}
                     </Button>
                 </Flex>
 
@@ -222,7 +222,7 @@ export function MenuOrderEditor({
                             onDragEnd={handleDragEnd}>
                             <AutoHideScrollArea
                                 className="menu-order-editor-list"
-                                label={messages.menuOrder}>
+                                label={messages.menu.menuOrder}>
                                 {mode === 'categories' ? (
                                     <SortableContext
                                         items={categories}
@@ -323,7 +323,7 @@ export function MenuOrderEditor({
                 </AnimatePresence>
 
                 <Flex justify="end">
-                    <Button onClick={onClose}>{messages.done}</Button>
+                    <Button onClick={onClose}>{messages.common.done}</Button>
                 </Flex>
             </motion.div>
         </motion.div>

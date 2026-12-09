@@ -189,7 +189,7 @@ for (const platform of ['win32', 'darwin', 'linux']) {
 test('native video availability is limited to the shipped OS and architecture combinations', () => {
     for (const platform of ['win32', 'darwin', 'linux'])
         for (const arch of ['x64', 'arm64']) {
-            const api = load('Graphics.ts', platform, { electron: {} }, arch);
+            const api = load(path.resolve(__dirname, '../../packages/builtin-sites/src/Providers/Video/Runtime/Platforms.ts'), platform, {}, arch);
             assert.equal(
                 api.hasNativeVideoBackend(),
                 (platform === 'win32' && arch === 'x64') ||

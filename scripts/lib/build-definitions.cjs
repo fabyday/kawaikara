@@ -1,4 +1,5 @@
 const path = require('node:path');
+const { readFileSync } = require('node:fs');
 
 /** Public destinations embedded in the app, overridable by packaging/CI. */
 const SOCIAL_LINKS = {
@@ -40,6 +41,7 @@ function createBuildDefinitions(root, environment = process.env) {
     throw new Error('Invalid KAWAIKARA_UPDATE_TEST_PORT.');
   }
   return {
+    __KAWAIKARA_BUNDLED_PACKAGES__: JSON.stringify(JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).kawaikara?.bundles ?? []),
     __KAWAIKARA_BUILD_CHANNEL__: JSON.stringify(channel),
     __KAWAIKARA_EXTERNAL_APP_TESTING__: JSON.stringify(channel !== 'stable'),
     __KAWAIKARA_EXTERNAL_APP_INSTALL_TEST_ROOT__: JSON.stringify(channel === 'stable' ? null : path.join(root, 'tmp', 'ExternalAppTest')),

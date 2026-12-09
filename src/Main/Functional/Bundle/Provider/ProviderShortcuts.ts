@@ -30,14 +30,16 @@ export function createProviderShortcutBindings(
         actions: items
             .filter((site) => site.isCurrent)
             .flatMap((site) =>
-                site.actionShortcuts.map((shortcut) => ({
-                    ...shortcut,
-                    allowWhileEditing: true,
-                    run: async () => {
-                        if (sites.isCurrentSite(site.id))
-                            await sites.handleAction(shortcut.action);
-                    },
-                })),
+                site.actionShortcuts
+                    .filter((shortcut) => shortcut.target !== 'renderer')
+                    .map((shortcut) => ({
+                        ...shortcut,
+                        allowWhileEditing: true,
+                        run: async () => {
+                            if (sites.isCurrentSite(site.id))
+                                await sites.handleAction(shortcut.action);
+                        },
+                    })),
             ),
         /** Application-wide Provider selection entries. */
         selection: items.map((site) => ({

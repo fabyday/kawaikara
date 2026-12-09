@@ -1,22 +1,29 @@
+import { getVideoMessages } from '../../packages/builtin-sites/src/Providers/Video/Shared/Messages';
+import {
+    createFixtureProviderClient,
+    createFixtureLibraryRequest,
+} from '../../tests/Fixtures/ProviderViewClient';
 import { DEFAULT_APP_WINDOW } from '../../src/Common/AppWindow';
 import type {
     ApplicationUpdatePanelState,
     KawaikaraRendererApi,
-    KawaikaraVideoApi,
     PreferenceState,
     SiteMenuItem,
-    VideoLibraryApi,
 } from '../../src/Common/IPC';
+import type {
+    VideoClient,
+    VideoLibraryApi,
+} from '../../packages/builtin-sites/src/Providers/Video/Shared/Contracts';
 import type { ReleaseChannel } from '../../src/Common/BuildConfig';
 import {
     DEFAULT_PICTURE_IN_PICTURE_PLACEMENT,
     DEFAULT_PICTURE_IN_PICTURE_PORTRAIT_SIZE,
     DEFAULT_PICTURE_IN_PICTURE_SIZE,
 } from '../../src/Common/PictureInPicture';
-import { getRendererMessages } from '../../src/Main/Functional/Localization/RendererMessages';
+import { getApplicationMessages } from '../../src/Main/Functional/Localization/AppCatalog';
 
 /** Defines the shared story messages constant. */
-export const STORY_MESSAGES = getRendererMessages('system', 'en-US');
+export const STORY_MESSAGES = getApplicationMessages('system', 'en-US');
 
 /** Performs the svg icon operation. */
 const svgIcon = (label: string, color: string) =>
@@ -148,9 +155,9 @@ export const STORY_SITES: SiteMenuItem[] = [
                 /** The content value. */
                 content: {
                     /** The kind value. */
-                    kind: 'internal',
+                    kind: 'document',
                     /** The view ID value. */
-                    viewId: 'video-library',
+                    url: 'Panels/Library/index.html',
                 },
             },
         ],
@@ -358,14 +365,6 @@ const DEFAULT_PREFERENCES: PreferenceState = {
     menuCategoryOrder: [],
     /** The menu site order value. */
     menuSiteOrder: [],
-    /** The video seek seconds value. */
-    videoSeekSeconds: 10,
-    /** The video overlay hide seconds value. */
-    videoOverlayHideSeconds: 1.8,
-    /** The video controls layout value. */
-    videoControlsLayout: 'inline',
-    /** The video volume value. */
-    videoVolume: 100,
     /** The log level value. */
     logLevel: 'info',
     /** The log sources value. */
@@ -551,12 +550,18 @@ export function installKawaikaraMock(
 
     const api: KawaikaraRendererApi = {
         appDistribution: {
-            preview: async () => { throw new Error('No remote manifest in Storybook.'); },
+            preview: async () => {
+                throw new Error('No remote manifest in Storybook.');
+            },
             act: async () => 'canceled',
         },
         providerActions: {
             /** Simulates the Provider handoff without launching an application. */
-            request: async () => ({ accepted: false, code: 'unavailable', recoverable: true }),
+            request: async () => ({
+                accepted: false,
+                code: 'unavailable',
+                recoverable: true,
+            }),
         },
         logViewer: {
             command: async () => ({
@@ -599,7 +604,10 @@ export function installKawaikaraMock(
                 updateChannelLocked: true,
             }),
             getMessages: async (locale) =>
-                getRendererMessages(locale ?? preferences.appLocale, 'en-US'),
+                getApplicationMessages(
+                    locale ?? preferences.appLocale,
+                    'en-US',
+                ),
             listDisplays: async () => [
                 {
                     id: '1',
@@ -984,7 +992,23 @@ export function installKawaikaraMock(
                     ? { status: 'opened', siteId: 'kawaikara.youtube' }
                     : { status: 'unsupported' },
         },
-        videoLibrary,
+        providerPanels: {
+            open: async () => ({
+                token: 'storybook-video-panel',
+                url: '/provider-panels/video/Library/index.html',
+                platform: 'darwin',
+            }),
+            request: (token, method, args) => {
+                if (token !== 'storybook-video-panel')
+                    return Promise.reject(new Error('Unknown fixture panel.'));
+                return createFixtureLibraryRequest(videoLibrary)(
+                    'kawaikara.video',
+                    method,
+                    ...args,
+                );
+            },
+            close: async () => {},
+        },
         overlay: {
             close: async () => emitHidden(),
             setView: async (view) => {
@@ -1052,7 +1076,16 @@ export function installKawaikaraMock(
             onPictureInPictureChanged: () => () => undefined,
         },
         preferences: {
-            get: async () => ({ ...preferences }),
+            get: async () => ({
+                ...preferences,
+                videoControlsLayout: 'inline',
+                videoSeekSeconds: 10,
+                videoOverlayHideSeconds: 1.8,
+                videoVolume: Number(
+                    preferences.providerSettings['kawaikara.video']?.volume ??
+                        100,
+                ),
+            }),
             previewTheme: async () => undefined,
             update: async (patch) => {
                 preferences = { ...preferences, ...patch };
@@ -1074,10 +1107,10 @@ export function installKawaikaraMock(
         configurable: true,
         value: api,
     });
-    const videoApi: KawaikaraVideoApi = {
+    const videoApi: VideoClient = {
         application: {
             getMessages: async (locale) =>
-                getRendererMessages(locale ?? preferences.appLocale, 'en-US'),
+                getVideoMessages(locale ?? preferences.appLocale),
             isFullScreen: async () => false,
             exitFullScreen: async () => undefined,
             togglePictureInPicture: async () => ({
@@ -1115,22 +1148,42 @@ export function installKawaikaraMock(
         },
         videoLibrary,
         preferences: {
-            get: async () => ({ ...preferences }),
+            get: async () => ({
+                ...preferences,
+                videoControlsLayout: 'inline',
+                videoSeekSeconds: 10,
+                videoOverlayHideSeconds: 1.8,
+                videoVolume: Number(
+                    preferences.providerSettings['kawaikara.video']?.volume ??
+                        100,
+                ),
+            }),
             setVideoVolume: async (value) => {
                 preferences = {
                     ...preferences,
-                    videoVolume: Math.min(100, Math.max(0, Math.round(value))),
+                    providerSettings: {
+                        ...preferences.providerSettings,
+                        'kawaikara.video': {
+                            ...preferences.providerSettings['kawaikara.video'],
+                            volume: Math.min(
+                                100,
+                                Math.max(0, Math.round(value)),
+                            ),
+                        },
+                    },
                 };
-                return preferences.videoVolume;
+                return Number(
+                    preferences.providerSettings['kawaikara.video'].volume,
+                );
             },
         },
         presentation: {
             update: () => undefined,
         },
     };
-    Object.defineProperty(window, 'kawaikaraVideo', {
+    Object.defineProperty(window, 'kawaikaraProvider', {
         configurable: true,
-        value: videoApi,
+        value: createFixtureProviderClient(videoApi),
     });
     return api;
 }

@@ -46,8 +46,8 @@ function state(extra = {}) {
         editing: false,
         overlay: 'menu',
         closeMenuOnEscape: true,
-        videoVisible: false,
-        videoPictureInPicture: false,
+        localDocumentVisible: false,
+        localDocumentPictureInPicture: false,
         ...extra,
     };
 }
@@ -115,21 +115,23 @@ test('modal Back and menu actions preserve editing, IME, modifier and shortcut o
 });
 
 test('Video host and retained view share actions, while PiP consumes menu keys and editors keep Space', () => {
-    for (const surface of ['viewer', 'video']) {
+    for (const surface of ['viewer', 'local']) {
         const active = state({
             surface,
-            videoVisible: true,
+            localDocumentVisible: true,
             overlay: undefined,
         });
         assert.equal(resolveWindowInput(key('Tab'), active), 'toggle-menu');
+        assert.equal(resolveWindowInput(key('Tab'), {...active, editing:true}), 'renderer');
         assert.equal(
             resolveWindowInput(key('Tab'), {
                 ...active,
-                videoPictureInPicture: true,
+                localDocumentPictureInPicture: true,
             }),
             'consume',
         );
-        assert.equal(resolveWindowInput(key(' '), active), 'toggle-playback');
+        assert.equal(resolveWindowInput(key(' '), active), 'shortcut');
+        assert.equal(resolveWindowInput(key(' '), {...active, sitePlaybackShortcut:true}), 'toggle-site-playback');
         assert.equal(
             resolveWindowInput(key(' ', { code: 'Space' }), {
                 ...active,
@@ -138,7 +140,7 @@ test('Video host and retained view share actions, while PiP consumes menu keys a
             'shortcut',
         );
         assert.equal(
-            resolveWindowInput(key('Tab'), { ...active, videoVisible: false }),
+            resolveWindowInput(key('Tab'), { ...active, localDocumentVisible: false }),
             'shortcut',
         );
     }
@@ -196,7 +198,7 @@ function playbackFixture() {
         detached = [];
     let disposed = 0;
     const { VideoPlaybackRuntime } = loadSource(
-        'src/Main/Functional/Video/VideoPlaybackRuntime.ts',
+        'packages/builtin-sites/src/Providers/Video/Runtime/VideoPlaybackRuntime.ts',
         {
             electron: {
                 app: {
@@ -224,17 +226,19 @@ function playbackFixture() {
         pip = false,
         replacements = 0,
         replace;
-    const runtime = new VideoPlaybackRuntime(
-        {
-            getView: () => current,
-            isPictureInPicture: () => pip,
-            replaceView: async (video) => {
-                replacements++;
-                return replace ? replace(video) : true;
-            },
+    const runtime = new VideoPlaybackRuntime({
+        platform: process.platform, arch: process.arch, gpuAccelerationEnabled: true,
+        logger: { warn() {}, error() {} }, resolveAsset: () => '/fixture/addon.node', environment: () => undefined,
+        currentViewId: () => current?.webContents.id,
+        isPictureInPicture: () => pip,
+        replaceView: async (id) => { replacements++; return replace ? replace(id) : true; },
+        attachService: (id, service) => {
+            assert.equal(id, current.webContents.id);
+            service.attachWindow(current);
+            const owned = current;
+            return () => service.detachWindow(owned);
         },
-        { warn() {}, error() {} },
-    );
+    });
     runtime.getCapabilities = () => ({ nativeBackendAvailable: true });
     return {
         runtime,
@@ -264,15 +268,15 @@ function playbackFixture() {
 
 test('native playback owns attachment/detachment while retained views survive host changes', async () => {
     const f = playbackFixture();
-    f.runtime.attach(f.current);
+    f.runtime.attach(f.current.webContents.id);
     assert.equal(f.attached[0].webContents, f.current.webContents);
     // Moving the same retained view into PiP does not require a second native attachment.
     f.pip = true;
     assert.equal(await f.runtime.recover(1), false);
     f.pip = false;
     assert.equal(await f.runtime.recover(999), false);
-    await f.runtime.detach(f.current);
-    await f.runtime.detach(f.current);
+    await f.runtime.detach(f.current.webContents.id);
+    await f.runtime.detach(f.current.webContents.id);
     assert.deepEqual(f.detached, [f.attached[0]]);
     await f.runtime.dispose();
     assert.equal(f.disposed, 1);
@@ -301,15 +305,15 @@ test('recovery coalesces concurrent requests and selects software before replaci
 test('readiness, destruction, and disposal cannot leave a watchdog recovering a stale renderer', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const f = playbackFixture();
-    f.runtime.attach(f.current);
+    f.runtime.attach(f.current.webContents.id);
     f.runtime.markReady(1);
-    f.runtime.watch(f.current); // Renderer ready may arrive before loadFile resolves.
+    f.runtime.watch(f.current.webContents.id); // Renderer ready may arrive before loadFile resolves.
     t.mock.timers.tick(5000);
     assert.equal(f.replacements, 0);
     const old = f.current;
     f.current = f.view(2);
-    f.runtime.attach(f.current);
-    f.runtime.watch(f.current);
+    f.runtime.attach(f.current.webContents.id);
+    f.runtime.watch(f.current.webContents.id);
     f.runtime.markReady(old.webContents.id);
     f.runtime.forget(old.webContents.id);
     t.mock.timers.tick(5000);
@@ -357,7 +361,7 @@ test('late load completion after playback disposal cannot restart recovery', asy
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const f = playbackFixture();
     await f.runtime.dispose();
-    f.runtime.watch(f.current);
+    f.runtime.watch(f.current.webContents.id);
     t.mock.timers.tick(5000);
     assert.equal(await f.runtime.recover(1), false);
     assert.equal(f.replacements, 0);
@@ -456,11 +460,11 @@ test('closed viewer releases state without reading destroyed native webContents'
         logViewer: { dispose: () => calls.push('log') },
         pictureInPicture: { handleViewerClosed: () => calls.push('pip') },
         siteView: { webContents: destroyedContents },
-        videoView: { webContents: { isDestroyed: () => false, close: () => calls.push('video'), get id() { throw new Error('Destroyed ID'); } } },
+        localView: { webContents: { isDestroyed: () => false, close: () => calls.push('video'), get id() { throw new Error('Destroyed ID'); } } },
         overlayVisible: true,
-        clearInternalVideoPictureInPictureReassertions() {},
-        clearInternalVideoPictureInPicturePointerMonitor() {},
-        clearOverlayRevealTimer() {}, stopExternalFullscreenMonitoring() {}, stopVideoInitialization() {},
+        clearLocalDocumentPictureInPictureReassertions() {},
+        clearLocalDocumentPictureInPicturePointerMonitor() {},
+        clearOverlayRevealTimer() {}, stopExternalFullscreenMonitoring() {}, stopNativeInitialization() {},
         destroySiteView() { calls.push('site'); this.siteView = undefined; },
         releaseNativeWindow() { calls.push('release'); },
     };
@@ -468,7 +472,7 @@ test('closed viewer releases state without reading destroyed native webContents'
     const window = { isDestroyed: () => true, get webContents() { throw new Error('Object has been destroyed'); } };
     assert.doesNotThrow(() => lifecycle.handleViewerClosed(window, { webContents: destroyedContents }));
     assert.equal(host.editingWebContentsIds.size, 0);
-    assert.equal(host.videoView, undefined);
+    assert.equal(host.localView, undefined);
     assert.equal(host.overlayVisible, false);
     assert.deepEqual(calls, ['log', 'pip', 'site', 'video', 'release']);
 });
@@ -520,7 +524,7 @@ test('page navigation reports belong to the current site and are cleared with th
         siteView: { webContents: contents },
         areViewerRequestsAccepted: () => true,
         overlayVisible: false, closeMenuOnEscape: true,
-        internalVideoVisible: false,
+        localDocumentVisible: false,
     };
     const input = new ViewerInput(host, { getLogger: () => ({}) });
     let menuRequests = 0;

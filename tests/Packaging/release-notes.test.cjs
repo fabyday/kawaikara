@@ -45,12 +45,8 @@ const { getClearAllProfilesConfirmationCopy: copy } = loadSource(
     'src/Main/Functional/Localization/Locale.ts',
 );
 const { VideoDirectoryHistory } = loadSource(
-    'src/Common/VideoDirectoryHistory.ts',
+    'packages/builtin-sites/src/Providers/Video/Shared/VideoDirectoryHistory.ts',
 );
-const { createMpvViewHost } = loadSource(
-    'src/Main/Functional/Video/MpvViewHost.ts',
-);
-
 test('real CHANGELOG release script produces locale-selectable notes for Nightly', () => {
     const output = path.join(
         mkdtempSync(path.join(getTestTempRoot(), 'kawaikara-release-locales-')),

@@ -1,8 +1,11 @@
+import { registerProviderPanelScheme } from './Functional/ProviderView/ProviderPanels';
 import { app } from 'electron';
 import { initializeApplication } from './Functional/App/ApplicationInitialization';
 import { postInitializeApplication } from './Functional/App/ApplicationPostInitialization';
 import { preInitializeApplication } from './Functional/App/ApplicationPreInitialization';
 import { ApplicationLifecycleManager } from './Manager/ApplicationLifecycleManager';
+
+registerProviderPanelScheme();
 
 /** Stores the pre initialized value. */
 const preInitialized = preInitializeApplication();

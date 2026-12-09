@@ -5,7 +5,7 @@ const path = require('node:path');
 const { buildSync } = require('esbuild');
 const filename = path.resolve(
     __dirname,
-    '../../src/Renderer/View/Video/Playback/MpvSeekQueue.ts',
+    '../../packages/builtin-sites/src/Providers/Video/Renderer/Playback/MpvSeekQueue.ts',
 );
 const loaded = new Module(filename, module);
 loaded._compile(
@@ -173,4 +173,28 @@ test('a timeout or rejected native command releases all observers', async () => 
         /native failure/,
     );
     assert.equal(player.observers, 0);
+});
+
+test('playhead target survives dispatch and old completions until the latest seek settles', async () => {
+    const player = new Player();
+    const queue = new MpvSeekQueue(() => player, () => true, () => true, assert.fail);
+    queue.request(10, false);
+    await tick();
+    assert.equal(queue.target, 10, 'Dispatch must not expose the old native position');
+    queue.request(20, false);
+    player.complete();
+    await tick();
+    assert.equal(queue.target, 20, 'Earlier decoded output cannot replace the new target');
+    queue.request(10, false);
+    player.complete();
+    await tick();
+    assert.equal(queue.target, 10, 'Direction changes retain the latest intent');
+    player.complete();
+    await tick();
+    assert.equal(queue.target, undefined);
+    queue.request(30, true);
+    await tick();
+    queue.cancel();
+    assert.equal(queue.target, undefined, 'Navigation must not retain a seek target');
+    await tick();
 });

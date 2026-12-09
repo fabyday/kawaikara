@@ -35,7 +35,7 @@
     "package:dev": "node scripts/package-dev.cjs",
     "package:built-in-bundle": "node scripts/package-builtin-bundle.cjs",
     "cert:mac": "bash scripts/create-macos-code-signing-cert.sh",
-    "postinstall": "node scripts/install-electron-mpv.cjs",
+    "postinstall": "node scripts/prepare-bundled-packages.cjs",
     "widevine:auth": "node scripts/widevine.cjs auth",
     "widevine:verify": "node scripts/widevine.cjs verify",
     "storybook": "storybook dev -p 6006",
@@ -54,8 +54,8 @@
     "release:nightly": "pnpm update:publish:nightly",
     "release:auto": "node scripts/package-channel.cjs auto always",
     "typecheck:packages": "pnpm build:packages",
-    "typecheck:app": "tsc --noEmit -p tsconfig.json",
-    "typecheck:video-effects": "tsc -p tsconfig.video-effects.json",
+    "typecheck:app": "node scripts/check-host-boundaries.cjs && tsc --noEmit -p tsconfig.json",
+    "typecheck:video-effects": "pnpm --filter @kawaikara/builtin-sites typecheck:effects",
     "typecheck:storybook": "tsc --noEmit -p tsconfig.storybook.json",
     "typecheck": "pnpm docs:api:check && pnpm docs:bundles:check && pnpm docs:source:check && pnpm typecheck:packages && pnpm typecheck:app && pnpm typecheck:video-effects && pnpm typecheck:storybook",
     "docs:api:check": "node scripts/check-api-translations.cjs",
@@ -117,5 +117,10 @@
     "vite": "8.2.1",
     "webpack": "^5.97.1",
     "webpack-cli": "^6.0.1"
+  },
+  "kawaikara": {
+    "bundles": [
+      "@kawaikara/builtin-sites"
+    ]
   }
 }

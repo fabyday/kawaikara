@@ -10,13 +10,14 @@ const SETTING_TYPES: ReadonlySet<unknown> = new Set([
     'boolean',
     'item-list',
     'select',
+    'number',
 ]);
 
 /** Validates declarations in source order and indexes types for short-form capability references. */
 export function validateProviderSettingDescriptors(
     metadata: ProviderMetadata,
 ): Map<string, ProviderSettingDescriptor['type']> {
-    const settingTypes = new Map<string, 'boolean' | 'item-list' | 'select'>();
+    const settingTypes = new Map<string, ProviderSettingDescriptor['type']>();
     if (
         metadata.settings?.categories !== undefined &&
         !Array.isArray(metadata.settings.categories)
@@ -67,6 +68,22 @@ export function validateProviderSettingDescriptors(
         }
     }
 
+    for (const category of categories)
+        for (const setting of category.settings) {
+            const condition = setting.enabledWhen;
+            if (
+                condition &&
+                (!isObject(condition) ||
+                    !settingTypes.has(condition.key) ||
+                    condition.key === setting.key ||
+                    !['boolean', 'number', 'string'].includes(
+                        typeof condition.equals,
+                    ))
+            )
+                throw new Error(
+                    `Provider ${metadata.id} has an invalid setting condition.`,
+                );
+        }
     return settingTypes;
 }
 
@@ -107,6 +124,23 @@ function validateSettingDescriptor(
     }
     validateLocalizedText(setting.title, `${providerId} setting title`);
     if (setting.type === 'select') validateSelectOptions(providerId, setting);
+    if (setting.type === 'number') {
+        if (
+            ![setting.min, setting.max, setting.defaultValue].every(
+                Number.isFinite,
+            ) ||
+            setting.min > setting.max ||
+            setting.defaultValue < setting.min ||
+            setting.defaultValue > setting.max ||
+            (setting.step !== undefined &&
+                (!Number.isFinite(setting.step) || setting.step <= 0))
+        )
+            throw new Error(
+                `Provider ${providerId} has an invalid numeric setting.`,
+            );
+        if (setting.unit)
+            validateLocalizedText(setting.unit, `${providerId} setting unit`);
+    }
     if (setting.description) {
         validateLocalizedText(
             setting.description,
@@ -127,6 +161,13 @@ function validateSelectOptions(
         /** Discriminant selected by the caller before reading options. */ type: 'select';
     },
 ): void {
+    if (
+        setting.presentation !== undefined &&
+        !['select', 'radio'].includes(setting.presentation)
+    )
+        throw new Error(
+            `Provider ${providerId} has an invalid select presentation.`,
+        );
     if (!isBoundedArray(setting.options, 64, 1)) {
         throw new Error(
             `Provider ${providerId} has an invalid select setting.`,
@@ -144,6 +185,11 @@ function validateSelectOptions(
         );
     }
     for (const option of setting.options) {
+        if (option.description)
+            validateLocalizedText(
+                option.description,
+                `${providerId} option description`,
+            );
         requireDescriptorId(option.value, `${providerId} select option`);
         validateLocalizedText(
             option.label,

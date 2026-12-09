@@ -13,7 +13,9 @@
     "cookies",
     "network-interception",
     "external-browser",
-    "web-extension"
+    "web-extension",
+    "node-modules",
+    "native-modules"
   ],
   "update": {
     "type": "resolver",

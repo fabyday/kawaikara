@@ -16,7 +16,7 @@ import { BrowserProfilesTab } from './Tabs/BrowserProfilesTab';
 import { BundlesTab } from './Tabs/BundlesTab';
 import { DeveloperTab } from './Tabs/DeveloperTab';
 import { GeneralTab } from './Tabs/GeneralTab';
-import { VideoTab } from './Tabs/VideoTab';
+import { DefaultVideoAppControl } from './Tabs/DefaultVideoAppControl';
 import { PreferenceViewProps } from './Types';
 
 /** Inputs for the PreferenceTabs section. */
@@ -72,7 +72,6 @@ type PreferenceTabsProps = Pick<
         | 'duplicateShortcutIds'
         | 'categoryShortcutItems'
         | 'providerShortcutItems'
-        | 'videoShortcutItems'
         | 'shortFormVideoShortcutItems'
         | 'appShortcutItems'
         | 'siteShortcutItems'
@@ -135,7 +134,6 @@ export function PreferenceTabs({
     categoryShortcutItems,
     updateShortcut,
     providerShortcutItems,
-    videoShortcutItems,
     shortFormVideoShortcutItems,
     appShortcutItems,
     siteShortcutItems,
@@ -172,24 +170,23 @@ export function PreferenceTabs({
             orientation="vertical"
             variant="pill">
             <TabList className="preference-tab-list">
-                <Tab value="general">{messages.general}</Tab>
-                <Tab value="video">{messages.video}</Tab>
-                <Tab value="profiles">{messages.browserProfiles}</Tab>
-                <Tab value="shortcuts">{messages.shortcuts}</Tab>
-                <Tab value="advanced">{messages.advanced}</Tab>
+                <Tab value="general">{messages.general.general}</Tab>
+                <Tab value="profiles">{messages.profiles.browserProfiles}</Tab>
+                <Tab value="shortcuts">{messages.keyboard.shortcuts}</Tab>
+                <Tab value="advanced">{messages.general.advanced}</Tab>
                 <Tab
                     value="bundles"
                     onClick={() =>
                         setBundleTabActivation((value) => value + 1)
                     }>
-                    {messages.bundles}
+                    {messages.bundle.bundles}
                 </Tab>
-                <Tab value="developer">{messages.developer}</Tab>
-                <Tab value="app-info">{messages.appInfo}</Tab>
+                <Tab value="developer">{messages.development.developer}</Tab>
+                <Tab value="app-info">{messages.about.appInfo}</Tab>
             </TabList>
 
             <TabPanel className="preference-tab-panel" value="general">
-                <PreferenceTabScroll label={messages.general}>
+                <PreferenceTabScroll label={messages.general.general}>
                     <GeneralTab
                         dataActionId={dataActionId}
                         dataActionsDisabled={hasChanges}
@@ -209,25 +206,19 @@ export function PreferenceTabs({
                         onResetApplication={resetApplication}
                         onUpdate={updateDraft}
                     />
-                </PreferenceTabScroll>
-            </TabPanel>
-
-            <TabPanel className="preference-tab-panel" value="video">
-                <PreferenceTabScroll label={messages.video}>
-                    <VideoTab
-                        canConfigureDefaultVideoApp={
-                            appInfo?.canConfigureDefaultVideoApp
-                        }
-                        messages={messages}
-                        preferences={draftPreferences}
-                        saving={saving}
-                        onUpdate={updateDraft}
-                    />
+                    {appInfo?.canConfigureDefaultVideoApp !== undefined ? (
+                        <DefaultVideoAppControl
+                            enabled={appInfo.canConfigureDefaultVideoApp}
+                            disabled={saving}
+                            locale={draftPreferences.appLocale}
+                            messages={messages.defaultVideoApp}
+                        />
+                    ) : null}
                 </PreferenceTabScroll>
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="profiles">
-                <PreferenceTabScroll label={messages.browserProfiles}>
+                <PreferenceTabScroll label={messages.profiles.browserProfiles}>
                     <BrowserProfilesTab
                         dataActionId={dataActionId}
                         dataActionsDisabled={hasChanges}
@@ -245,15 +236,17 @@ export function PreferenceTabs({
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="shortcuts">
-                <PreferenceTabScroll label={messages.shortcuts}>
+                <PreferenceTabScroll label={messages.keyboard.shortcuts}>
                     <ShortcutSection
-                        description={messages.menuCategoryShortcutsDescription}
+                        description={
+                            messages.keyboard.menuCategoryShortcutsDescription
+                        }
                         duplicateIds={duplicateShortcutIds}
                         items={categoryShortcutItems}
                         messages={messages}
                         preferences={draftPreferences}
                         saving={saving}
-                        title={messages.menuCategoryShortcuts}
+                        title={messages.keyboard.menuCategoryShortcuts}
                         onChange={updateShortcut}
                     />
                     {providerShortcutItems.length ? (
@@ -263,30 +256,21 @@ export function PreferenceTabs({
                             messages={messages}
                             preferences={draftPreferences}
                             saving={saving}
-                            title={messages.providerShortcuts}
+                            title={messages.keyboard.providerShortcuts}
                             onChange={updateShortcut}
                         />
                     ) : null}
-                    <ShortcutSection
-                        description={messages.videoShortcutsDescription}
-                        duplicateIds={duplicateShortcutIds}
-                        items={videoShortcutItems}
-                        messages={messages}
-                        preferences={draftPreferences}
-                        saving={saving}
-                        title={messages.videoShortcuts}
-                        onChange={updateShortcut}
-                    />
+
                     <ShortcutSection
                         description={
-                            messages.shortFormVideoShortcutsDescription
+                            messages.keyboard.shortFormVideoShortcutsDescription
                         }
                         duplicateIds={duplicateShortcutIds}
                         items={shortFormVideoShortcutItems}
                         messages={messages}
                         preferences={draftPreferences}
                         saving={saving}
-                        title={messages.shortFormVideoShortcuts}
+                        title={messages.keyboard.shortFormVideoShortcuts}
                         onChange={updateShortcut}
                     />
                     <ShortcutSection
@@ -295,7 +279,7 @@ export function PreferenceTabs({
                         messages={messages}
                         preferences={draftPreferences}
                         saving={saving}
-                        title={messages.appShortcuts}
+                        title={messages.keyboard.appShortcuts}
                         onChange={updateShortcut}
                     />
                     <ShortcutSection
@@ -304,14 +288,14 @@ export function PreferenceTabs({
                         messages={messages}
                         preferences={draftPreferences}
                         saving={saving}
-                        title={messages.siteShortcuts}
+                        title={messages.keyboard.siteShortcuts}
                         onChange={updateShortcut}
                     />
                 </PreferenceTabScroll>
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="advanced">
-                <PreferenceTabScroll label={messages.advanced}>
+                <PreferenceTabScroll label={messages.general.advanced}>
                     <AdvancedTab
                         dataLocation={appInfo?.dataLocation}
                         onSavePreferences={save}
@@ -324,7 +308,7 @@ export function PreferenceTabs({
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="bundles">
-                <PreferenceTabScroll label={messages.bundles}>
+                <PreferenceTabScroll label={messages.bundle.bundles}>
                     <BundlesTab
                         bundles={bundles}
                         activationToken={bundleTabActivation}
@@ -344,7 +328,7 @@ export function PreferenceTabs({
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="developer">
-                <PreferenceTabScroll label={messages.developer}>
+                <PreferenceTabScroll label={messages.development.developer}>
                     <DeveloperTab
                         actionId={developmentActionId}
                         developmentState={developmentState}
@@ -364,7 +348,7 @@ export function PreferenceTabs({
             </TabPanel>
 
             <TabPanel className="preference-tab-panel" value="app-info">
-                <PreferenceTabScroll label={messages.appInfo}>
+                <PreferenceTabScroll label={messages.about.appInfo}>
                     <AppInfoTab
                         logViewerMessages={logViewerMessages}
                         locale={resolvedLocale}

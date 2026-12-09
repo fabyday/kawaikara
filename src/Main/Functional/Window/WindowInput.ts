@@ -12,13 +12,12 @@ import { handleNativeEditingShortcut } from './WindowOperations';
 export type WindowInputAction =
     | 'back'
     | 'toggle-menu'
-    | 'toggle-playback'
     | 'toggle-site-playback';
 /** Input ownership determines which built-in actions are available. */
 export type WindowInputSurface =
     | 'overlay'
     | 'viewer'
-    | 'video'
+    | 'local'
     | 'site'
     | 'devtools';
 /** Live window state used to interpret a key without retaining stale UI state. */
@@ -38,9 +37,9 @@ export interface WindowInputState {
     /** Whether Escape may dismiss the menu. */
     closeMenuOnEscape: boolean;
     /** Whether the internal Video provider is active. */
-    videoVisible: boolean;
+    localDocumentVisible: boolean;
     /** Whether Video is in a host without a menu. */
-    videoPictureInPicture: boolean;
+    localDocumentPictureInPicture: boolean;
 }
 /** Input disposition, including events deliberately left to the renderer. */
 export type WindowInputIntent =
@@ -59,7 +58,7 @@ export function resolveWindowInput(
     const plain = !hasNativeKeyboardModifiers(input);
     const key = input.key.toLowerCase();
     const isSitePlaybackSurface =
-        state.surface === 'site' || state.surface === 'viewer';
+        state.surface === 'site' || state.surface === 'viewer' || state.surface === 'local';
     if (isSitePlaybackSurface && state.sitePlaybackShortcut && !state.overlay) {
         if (!state.editing && isPlainSpaceInput(input)) {
             return down ? 'toggle-site-playback' : 'consume';
@@ -73,8 +72,8 @@ export function resolveWindowInput(
         case 'overlay':
             return resolveOverlayInput(input, state);
         case 'viewer':
-        case 'video':
-            return resolveVideoInput(input, state);
+        case 'local':
+            return resolveLocalDocumentInput(input, state);
         default:
             return 'shortcut';
     }
@@ -109,19 +108,20 @@ function resolveOverlayInput(
     return state.editing ? 'renderer' : 'shortcut';
 }
 
-function resolveVideoInput(
+function resolveLocalDocumentInput(
     input: Input,
     state: WindowInputState,
 ): WindowInputIntent {
     if (
-        !state.videoVisible ||
+        !state.localDocumentVisible ||
         !isInitialKeyDown(input) ||
         hasNativeKeyboardModifiers(input)
     )
         return 'shortcut';
-    if (input.key.toLowerCase() === 'tab')
-        return state.videoPictureInPicture ? 'consume' : 'toggle-menu';
-    if (!state.editing && isPlainSpaceInput(input)) return 'toggle-playback';
+    if (input.key.toLowerCase() === 'tab') {
+        if (state.editing) return 'renderer';
+        return state.localDocumentPictureInPicture ? 'consume' : 'toggle-menu';
+    }
     return 'shortcut';
 }
 
