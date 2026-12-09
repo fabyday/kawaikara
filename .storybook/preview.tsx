@@ -3,7 +3,7 @@ import { KawaiProvider } from '@kawaikara/kawai-ui';
 import '@kawaikara/kawai-ui/styles.css';
 import '../src/Renderer/Styles/Overlay.css';
 import '../src/Renderer/Styles/LogViewer.css';
-import '../src/Renderer/Styles/Video.css';
+import '../packages/builtin-sites/src/Providers/Video/Renderer/Styles/Video.css';
 import '../src/Renderer/Styles/ExternalLogin.css';
 import '../src/Renderer/Styles/Update.css';
 import './Preview.css';
