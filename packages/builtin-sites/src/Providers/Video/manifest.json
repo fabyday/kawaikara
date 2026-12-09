@@ -35,7 +35,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+4"
+      "defaultKey": "CommandOrControl+4"
     },
     "locale": {
       "resource": "locale.json",

@@ -182,8 +182,8 @@ jobs:
       - name: Cache pinned video-effect assets
         uses: actions/cache@v4
         with:
-          path: .cache/video-effects
-          key: video-effects-v1-${{ runner.os }}-${{ hashFiles('scripts/video-effects-assets.lock.json') }}
+          path: packages/builtin-sites/.cache/video-effects
+          key: video-effects-v1-${{ runner.os }}-${{ hashFiles('packages/builtin-sites/scripts/video-effects-assets.lock.json') }}
       - run: pnpm typecheck
       - name: Test Netflix login and VMP packaging regressions
         run: node --test tests/Integration/external-login.test.cjs tests/Packaging/widevine-packaging.test.cjs tests/Packaging/windows-libmpv-cache.test.cjs

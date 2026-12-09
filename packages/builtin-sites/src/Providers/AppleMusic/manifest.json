@@ -90,7 +90,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+M"
+      "defaultKey": "CommandOrControl+M"
     },
     "locale": {
       "supportedLocales": [

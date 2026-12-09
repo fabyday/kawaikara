@@ -94,7 +94,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+9"
+      "defaultKey": "CommandOrControl+9"
     },
     "locale": {
       "supportedLocales": [

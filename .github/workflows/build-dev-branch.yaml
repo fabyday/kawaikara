@@ -24,9 +24,12 @@ jobs:
       - name: Cache pinned video-effect assets
         uses: actions/cache@v4
         with:
-          path: .cache/video-effects
-          key: video-effects-v1-${{ runner.os }}-${{ hashFiles('scripts/video-effects-assets.lock.json') }}
+          path: packages/builtin-sites/.cache/video-effects
+          key: video-effects-v1-${{ runner.os }}-${{ hashFiles('packages/builtin-sites/scripts/video-effects-assets.lock.json') }}
       - run: pnpm typecheck
+      - run: pnpm docs:source
+      - name: Shortcut regression tests
+        run: node --test tests/Unit/default-shortcuts.test.cjs tests/Unit/input-api.test.cjs tests/Integration/shortcut-dispatch.test.cjs
       - name: Video interaction regression tests
         run: node --test tests/Unit/video-seek.test.cjs tests/Integration/video-drop.test.cjs tests/Integration/provider-plugin-settings.test.cjs tests/Integration/video-effects.test.cjs
       - run: pnpm build

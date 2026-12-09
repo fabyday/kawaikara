@@ -87,7 +87,7 @@
       "clientHints": "auto"
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+R"
+      "defaultKey": "CommandOrControl+D"
     },
     "locale": {
       "supportedLocales": [

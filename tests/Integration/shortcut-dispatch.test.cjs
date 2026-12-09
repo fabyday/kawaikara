@@ -387,7 +387,7 @@ test('every built-in Provider selection shortcut routes through the shared dispa
         handleAction: async () => { throw new Error('Unexpected Provider action'); },
     }, () => hides++).selection;
     for (const item of items) {
-        const parts = item.defaultShortcut.split('+');
+        const parts = item.defaultShortcut.replace('CommandOrControl', process.platform === 'darwin' ? 'Meta' : 'Control').split('+');
         const key = parts.pop();
         assert.ok(key);
         const event = input({

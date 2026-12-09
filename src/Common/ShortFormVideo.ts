@@ -20,18 +20,18 @@ export const SHORT_FORM_VIDEO_BANNED_PUBLISHERS_SETTING =
 export const SHORT_FORM_VIDEO_SHORTCUTS = [
     {
         id: 'short-form-video.previous',
-        defaultKey: 'CommandOrControl+Alt+Up',
+        defaultKey: 'Control+K',
     },
     {
         id: 'short-form-video.next',
-        defaultKey: 'CommandOrControl+Alt+Down',
+        defaultKey: 'Control+J',
     },
     {
         id: 'short-form-video.toggle-auto-advance',
-        defaultKey: 'CommandOrControl+Alt+N',
+        defaultKey: 'Control+N',
     },
     {
         id: 'short-form-video.ban-current-publisher',
-        defaultKey: 'CommandOrControl+Alt+B',
+        defaultKey: 'Control+B',
     },
 ] as const satisfies readonly ShortFormVideoShortcutDefinition[];

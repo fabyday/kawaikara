@@ -82,7 +82,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+3"
+      "defaultKey": "CommandOrControl+3"
     },
     "locale": {
       "supportedLocales": [

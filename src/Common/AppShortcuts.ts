@@ -14,7 +14,7 @@ export const APP_SHORTCUTS = [
     },
     {
         id: 'app.toggle-fullscreen',
-        defaultKey: 'Alt+Enter',
+        defaultKey: 'Control+Enter',
     },
     {
         id: 'app.open-preferences',
@@ -22,11 +22,11 @@ export const APP_SHORTCUTS = [
     },
     {
         id: 'app.toggle-always-on-top',
-        defaultKey: 'CommandOrControl+Shift+L',
+        defaultKey: 'Control+F10',
     },
     {
         id: 'app.toggle-picture-in-picture',
-        defaultKey: 'CommandOrControl+Shift+P',
+        defaultKey: 'Control+P',
     },
     {
         id: 'app.reload-site',
@@ -34,10 +34,10 @@ export const APP_SHORTCUTS = [
     },
     {
         id: 'app.go-back',
-        defaultKey: 'Alt+Left',
+        defaultKey: 'CommandOrControl+[',
     },
     {
         id: 'app.go-forward',
-        defaultKey: 'Alt+Right',
+        defaultKey: 'CommandOrControl+]',
     },
 ] as const satisfies readonly AppShortcutDefinition[];

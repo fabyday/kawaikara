@@ -57,3 +57,5 @@ Bundle에는 Provider 또는 루트 Plugin이 하나 이상 필요합니다. Plu
 | 타입이 있는 서비스 공유 | `defineCapability`, `context.capabilities`                           |
 
 정확한 시그니처는 [Site API 레퍼런스](../../../../../packages/site-api)를 확인하세요. 나머지 계약은 [Provider 가이드](../../../Plugins/2.Provider.md)와 [Bundle 구조](../../../Architecture/5.Bundle.md)를 참고하세요. 이 튜토리얼은 개발 흐름을 다루며, 모든 Provider에서 모든 선택 API를 사용할 수 있다는 의미는 아닙니다.
+
+- [Keyboard shortcuts / 키보드 단축키](7.Shortcuts.md): OS mapping, overrides, dispatch and Fn limitations.

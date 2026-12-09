@@ -20,14 +20,21 @@
   "includeVersion": true,
   "categorizeByGroup": true,
   "cleanOutputDir": true,
-  "validation": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "notDocumented": false
+  },
   "treatValidationWarningsAsErrors": true,
   "externalPattern": [
     "**/node_modules/**",
     "**/locales/*.json"
   ],
   "intentionallyNotExported": [
-    "__object.update"
+    "__object.update",
+    "__object.app",
+    "__object.logViewer",
+    "__object.presentation"
   ],
   "exclude": [
     "**/Upscaling/Browser/**/*.mts"

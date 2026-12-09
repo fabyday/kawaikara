@@ -83,7 +83,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+U"
+      "defaultKey": "CommandOrControl+U"
     },
     "locale": {
       "supportedLocales": [

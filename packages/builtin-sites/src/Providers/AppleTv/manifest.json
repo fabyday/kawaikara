@@ -94,7 +94,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+A"
+      "defaultKey": "CommandOrControl+I"
     },
     "locale": {
       "resource": "locale.json",

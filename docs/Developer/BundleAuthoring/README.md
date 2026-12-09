@@ -57,3 +57,5 @@ A Bundle needs at least one Provider or root Plugin. A Plugin-only Bundle can ex
 | Share a typed service               | `defineCapability`, `context.capabilities`                          |
 
 Use the [Site API reference](../../../packages/site-api) for signatures. The [Provider guide](../Plugins/2.Provider.md) and [Bundle architecture](../Architecture/5.Bundle.md) explain the remaining contracts. This tutorial focuses on the author workflow; it does not promise that every optional capability is available in every Provider context.
+
+- [Keyboard shortcuts / 키보드 단축키](7.Shortcuts.md): OS mapping, overrides, dispatch and Fn limitations.

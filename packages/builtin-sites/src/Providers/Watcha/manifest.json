@@ -85,7 +85,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+8"
+      "defaultKey": "CommandOrControl+8"
     },
     "locale": {
       "supportedLocales": [

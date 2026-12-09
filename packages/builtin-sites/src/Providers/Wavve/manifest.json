@@ -86,7 +86,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+7"
+      "defaultKey": "CommandOrControl+7"
     },
     "locale": {
       "resource": "locale.json",

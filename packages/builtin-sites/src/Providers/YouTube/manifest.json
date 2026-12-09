@@ -158,7 +158,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+5"
+      "defaultKey": "CommandOrControl+5"
     },
     "shortFormVideo": {
       "previous": true,

@@ -90,7 +90,7 @@ test('new auto-advance default avoids built-in provider navigation shortcuts; cu
     const selected = SHORT_FORM_VIDEO_SHORTCUTS.find(
         (entry) => entry.id === 'short-form-video.toggle-auto-advance',
     );
-    assert.equal(selected.defaultKey, 'CommandOrControl+Alt+N');
+    assert.equal(selected.defaultKey, 'Control+N');
     const directory = path.resolve(
         __dirname,
         '../../packages/builtin-sites/src/Providers',

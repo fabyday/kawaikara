@@ -158,7 +158,7 @@
       ]
     },
     "shortcut": {
-      "defaultKey": "Control+Alt+Z"
+      "defaultKey": "CommandOrControl+Z"
     },
     "shortFormVideo": {
       "previous": true,
