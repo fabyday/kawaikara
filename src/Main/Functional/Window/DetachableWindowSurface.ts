@@ -238,9 +238,22 @@ export class DetachableWindowSurface {
             return;
         const host = this.detachedWindow ?? this.options.parent();
         if (host.isDestroyed()) return;
-        if (!this.detachedWindow) host.contentView.addChildView(this.view);
+        // Re-adding an already topmost native view can detach/reinsert its
+        // compositor surface on macOS. Layout notifications must be idempotent.
+        if (
+            !this.detachedWindow &&
+            host.contentView.children.at(-1) !== this.view
+        )
+            host.contentView.addChildView(this.view);
         const [width, height] = host.getContentSize();
-        this.view.setBounds({ x: 0, y: 0, width, height });
+        const current = this.view.getBounds();
+        if (
+            current.x !== 0 ||
+            current.y !== 0 ||
+            current.width !== width ||
+            current.height !== height
+        )
+            this.view.setBounds({ x: 0, y: 0, width, height });
     }
 
     /** Publishes host or feature state without restarting the renderer. */

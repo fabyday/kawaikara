@@ -195,6 +195,19 @@ app.whenReady()
             child.webContents?.getURL().endsWith('log-viewer.html'),
         );
         assert.ok(view);
+        const addChild = parent.contentView.addChildView.bind(parent.contentView);
+        const setBounds = view.setBounds.bind(view);
+        let reattachments = 0, boundsWrites = 0;
+        parent.contentView.addChildView = (...args) => { reattachments++; return addChild(...args); };
+        view.setBounds = (...args) => { boundsWrites++; return setBounds(...args); };
+        for (let i = 0; i < 30; i++) manager.layout();
+        assert.equal(reattachments, 0, 'Idle layout must not reattach the native log surface');
+        assert.equal(boundsWrites, 0, 'Idle layout must not reset native bounds');
+        addChild(underlying);
+        manager.layout();
+        assert.equal(reattachments, 1, 'Log surface must return above a newly attached site');
+        parent.contentView.addChildView = addChild;
+        view.setBounds = setBounds;
         const contents = view.webContents;
         const evalView = (code) => contents.executeJavaScript(code);
         const waitUntil = async (ready, message, limit = 3000) => {
@@ -538,7 +551,6 @@ app.whenReady()
             const actions = document.querySelector('.log-viewer-window-actions');
             if (getComputedStyle(actions).webkitAppRegion !== 'no-drag') throw new Error('Window controls are draggable');
         })()`);
-        const beforeClose = readCount;
         await clickButton(labels.ko.close);
         if (retained) {
             await pause(100);
@@ -566,8 +578,9 @@ app.whenReady()
             true,
             'X focuses the site when overlays are closed',
         );
+        const afterClose = readCount;
         await pause(1400);
-        assert.equal(readCount, beforeClose);
+        assert.equal(readCount, afterClose);
         // Preferences left open before detaching stay open, but are never reopened.
         underlying.setVisible(true);
         const reopenStart = performance.now();

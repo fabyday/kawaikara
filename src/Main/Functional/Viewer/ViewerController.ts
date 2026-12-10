@@ -654,8 +654,15 @@ export class ViewerController {
 
         const parent = this.host.viewerWindow;
         if (this.overlayVisible) {
-            // Site changes can attach a new view after the retained overlay.
-            attachWindowSurface(parent, this.overlaySurface);
+            // Keep the menu below the embedded log layer. Raising both in turn
+            // temporarily exposes the menu and recreates native stacking work.
+            const children = parent.contentView.children;
+            const index = Math.max(
+                0,
+                children.length - (this.host.logViewer.isEmbedded() ? 2 : 1),
+            );
+            if (children[index] !== this.overlaySurface)
+                parent.contentView.addChildView(this.overlaySurface, index);
         }
         const [width, height] = parent.getContentSize();
         const bounds: Rectangle = {
@@ -664,7 +671,14 @@ export class ViewerController {
             width,
             height,
         };
-        this.overlaySurface.setBounds(bounds);
+        const current = this.overlaySurface.getBounds();
+        if (
+            current.x !== bounds.x ||
+            current.y !== bounds.y ||
+            current.width !== width ||
+            current.height !== height
+        )
+            this.overlaySurface.setBounds(bounds);
         this.host.logViewer.layout();
     }
 

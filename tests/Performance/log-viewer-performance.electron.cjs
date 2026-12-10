@@ -217,6 +217,15 @@ app.whenReady()
       const grown={...appended,entries:[...appended.entries,{...fixtureDoc.entries[0],id:'tail',message:'latest\\n'.repeat(30)}]};
       await renderProbe(grown,'');await pause();checkRows();
       const following=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<40;
+      let idleShifts=0, lastFrame;
+      for(let i=0;i<60;i++){
+        await new Promise(requestAnimationFrame);
+        const frame=[scroll.scrollTop,scroll.scrollHeight,firstVisible()?.getBoundingClientRect().top].join(':');
+        if(lastFrame && frame!==lastFrame)idleShifts++;
+        lastFrame=frame;
+      }
+      console.log('Idle log layout shifts',idleShifts);
+      if(idleShifts>2)throw Error('Log viewport keeps shifting after settling: '+idleShifts);
       document.querySelector('.log-viewer-panel').style.width='780px';await pause();checkRows();
       document.querySelector('.log-viewer-table').style.setProperty('--log-location-width','400px');await pause();checkRows();
       window.getSelection().removeAllRanges();
