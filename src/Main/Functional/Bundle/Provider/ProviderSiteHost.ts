@@ -895,7 +895,27 @@ export class ProviderSiteHost {
         const returnUrl = options.returnUrl ?? webContents.getURL();
         const generation = ++this.externalLoginGeneration;
 
+        const isCurrent = (): boolean =>
+            generation === this.externalLoginGeneration &&
+            !webContents.isDestroyed() &&
+            this.siteView?.webContents === webContents;
+
         this.closeSitePopups();
+        // Drain the previous load before Electron attaches loadFile's listeners.
+        // Otherwise the outgoing page's ERR_ABORTED can reject the waiting page.
+        if (webContents.isLoading()) {
+            await new Promise<void>((resolve) => {
+                const stopped = (): void => {
+                    webContents.off('did-stop-loading', stopped);
+                    webContents.off('destroyed', stopped);
+                    resolve();
+                };
+                webContents.once('did-stop-loading', stopped);
+                webContents.once('destroyed', stopped);
+                webContents.stop();
+            });
+            if (!isCurrent()) return 'cancelled';
+        }
         await webContents.loadFile(
             path.resolve(__dirname, '../renderer/external-login.html'),
             {
@@ -911,30 +931,20 @@ export class ProviderSiteHost {
                 },
             },
         );
-        if (
-            generation !== this.externalLoginGeneration ||
-            webContents.isDestroyed() ||
-            this.siteView?.webContents !== webContents
-        )
-            return 'cancelled';
+        if (!isCurrent()) return 'cancelled';
         // The waiting document is an application implementation detail, not a
         // destination the user should revisit with Back or Forward.
         webContents.navigationHistory.clear();
 
         try {
             this.requireCurrentSiteContext(webContents);
-            if (generation !== this.externalLoginGeneration) return 'cancelled';
             return await this.externalBrowser.login(
                 options,
                 targetSession,
                 webContents,
             );
         } finally {
-            if (
-                generation === this.externalLoginGeneration &&
-                !webContents.isDestroyed() &&
-                returnUrl
-            ) {
+            if (isCurrent() && returnUrl) {
                 await viewer.loadURL(returnUrl).catch((error: unknown) => {
                     this.logger.error(
                         `Failed to restore ${returnUrl} after external login.`,

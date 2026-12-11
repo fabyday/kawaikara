@@ -438,12 +438,14 @@ test('effect options cross the factory boundary as a bounded immutable JSON snap
             /options/,
         );
     }
-    const options = {
-        restore: 'detail',
-        enabled: true,
-        amount: 0.5,
-        text: '\");globalThis.injected=true;//',
-    };
+    const options = vm.runInNewContext('({ ...values })', {
+        values: {
+            restore: 'detail',
+            enabled: true,
+            amount: 0.5,
+            text: '\");globalThis.injected=true;//',
+        },
+    });
     Object.defineProperty(options, '__proto__', {
         value: 'plain data',
         enumerable: true,

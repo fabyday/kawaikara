@@ -20,10 +20,10 @@ const decode = promisify(gunzip);
 /** Snapshot bounded scalar data before asynchronous decoding; reject non-JSON values. */
 function serializeOptions(options: unknown): string {
     if (options === undefined) return '{}';
-    if (
-        !isRecord(options) ||
-        ![Object.prototype, null].includes(Object.getPrototypeOf(options))
-    ) {
+    if (!isRecord(options)) throw new Error('Invalid video-effect options.');
+    // A plain object from the Bundle VM has its own realm's Object.prototype.
+    const prototype = Object.getPrototypeOf(options);
+    if (prototype !== null && Object.getPrototypeOf(prototype) !== null) {
         throw new Error('Invalid video-effect options.');
     }
     const entries = Object.entries(options);

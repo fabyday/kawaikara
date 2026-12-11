@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { mkdtempSync } = require('node:fs');
+const { copyFileSync, mkdirSync, mkdtempSync } = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { app, BrowserWindow, WebContentsView } = require('electron');
@@ -13,21 +13,30 @@ app.setPath(
 );
 const root = path.resolve(__dirname, '../..');
 
+const fixtureDir = app.getPath('userData');
+mkdirSync(path.join(fixtureDir, 'renderer'));
+copyFileSync(
+    path.join(root, 'src/Renderer/View/ExternalLogin/Index.html'),
+    path.join(fixtureDir, 'renderer/external-login.html'),
+);
+
 function load(relative) {
     const module = { exports: {} };
     const bundle = buildSync({
         entryPoints: [path.join(root, relative)],
         bundle: true,
         platform: 'node',
-        external: ['electron'],
+        packages: 'external',
         format: 'cjs',
         write: false,
     });
-    new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(
-        module,
-        module.exports,
-        require,
-    );
+    new Function(
+        'module',
+        'exports',
+        'require',
+        '__dirname',
+        bundle.outputFiles[0].text,
+    )(module, module.exports, require, path.join(fixtureDir, 'main'));
     return module.exports;
 }
 
@@ -40,6 +49,10 @@ async function main() {
             imageRequested.resolve(response);
             return;
         }
+        if (request.url !== '/') {
+            response.end('restored');
+            return;
+        }
         documentResponse = response;
         response.writeHead(200, { 'Content-Type': 'text/html' });
         response.write(
@@ -48,6 +61,7 @@ async function main() {
     });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
     const win = new BrowserWindow({ show: false });
     const view = new WebContentsView();
     win.contentView.addChildView(view);
@@ -56,13 +70,44 @@ async function main() {
     const { bindSiteSurfaceEvents } = load(
         'src/Main/Functional/Window/SiteSurfaceEvents.ts',
     );
+    const { ProviderSiteHost } = load(
+        'src/Main/Functional/Bundle/Provider/ProviderSiteHost.ts',
+    );
+    const loginHandled = Promise.withResolvers();
+    let browserCalls = 0;
+    const host = new ProviderSiteHost(
+        {
+            assertViewerRequestsAccepted() {},
+            revealActiveSiteView() {},
+            async exitPictureInPictureForTransition() {},
+            appLocale: 'en',
+            systemLocale: 'en-US',
+            appTheme: 'dark',
+        },
+        { getLogger: () => console },
+        {
+            login: async () => {
+                browserCalls++;
+                assert.equal(new URL(contents.getURL()).protocol, 'file:');
+                assert.ok(
+                    new URL(contents.getURL()).pathname.endsWith(
+                        '/external-login.html',
+                    ),
+                );
+                return 'cancelled';
+            },
+        },
+    );
+    host.siteView = view;
     bindSiteSurfaceEvents(contents, contents.session, {
         ready: () => view.setVisible(true),
         isCurrent: () => true,
         getViewer: () => win,
         applyTheme() {},
         refreshSurface() {},
-        parseAction() {},
+        parseAction: (url) => host.parseSiteAction(url),
+        dispatchAction: (action) =>
+            loginHandled.resolve(provider.onAction(action)),
         allowNavigation: () => true,
         navigated() {},
         clearEditing() {},
@@ -78,13 +123,17 @@ async function main() {
             'packages/builtin-sites/dist/Providers/Netflix/Provider.js',
         ),
     );
+    const viewer = host.createSiteViewer(contents, new Set(['navigation']));
     const provider = new NetflixProvider({
-        viewer: {
-            loadURL: () =>
-                contents.loadURL(`http://127.0.0.1:${server.address().port}/`),
-        },
+        viewer: { loadURL: () => viewer.loadURL(origin + '/') },
         page: createSitePagePipeline(contents, console),
-        actions: { createUrl: () => 'kawaikara:action/login' },
+        actions: { createUrl: () => 'kawaikara-action://invoke/login' },
+        externalBrowser: {
+            login: (options) =>
+                host.runExternalLogin(options, contents, contents.session, {
+                    loadURL: () => viewer.loadURL(origin + '/restored'),
+                }),
+        },
         logger: console,
     });
     const committed = once(contents, 'did-navigate');
@@ -111,6 +160,13 @@ async function main() {
     );
     // The renderer can reach DOM-ready before the image request reaches the server.
     const imageResponse = await imageRequested.promise;
+    await contents.mainFrame.executeJavaScript(
+        'document.querySelector("button").click()',
+        true,
+    );
+    assert.equal(await loginHandled.promise, true);
+    assert.equal(browserCalls, 1);
+    assert.equal(contents.getURL(), origin + '/restored');
     imageResponse.end();
     await loading;
     win.destroy();
