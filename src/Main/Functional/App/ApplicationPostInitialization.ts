@@ -57,8 +57,10 @@ export async function postInitializeApplication(
         viewerRuntime,
     } = application;
 
-    await viewerRuntime.viewer.loadOverlay();
+    const overlayReady = viewerRuntime.viewer.loadOverlay();
     const startupRequest = lifecycle.takeStartupRequest();
+    const openStartupMenu = preferences.get().openMenuOnStartup;
+    if (startupRequest || openStartupMenu) await overlayReady;
     const resolvedStartupRequest =
         startupRequest && !startupRequest.bridgeWake
             ? await openExternalRequest(application, startupRequest).catch(
@@ -81,12 +83,15 @@ export async function postInitializeApplication(
                           ?.permissions.includes('internal-view'),
                   )?.id
             : preferences.get().defaultSiteId;
-        await sites.load(
+        if (openStartupMenu) viewerRuntime.viewer.showOverlay();
+        // Start the initial navigation while the hidden menu renderer is loading.
+        const siteReady = sites.select(
             configuredSite && sites.has(configuredSite)
                 ? configuredSite
                 : (sites.listMenuItems()[0]?.id ??
                       preferences.get().defaultSiteId),
         );
+        await Promise.all([overlayReady, siteReady]);
     }
 
     if (startupRequest?.bridgeWake)
@@ -100,10 +105,6 @@ export async function postInitializeApplication(
             return;
         }
     });
-
-    if (!resolvedStartupRequest && preferences.get().openMenuOnStartup) {
-        viewerRuntime.viewer.showOverlay();
-    }
 
     if (__KAWAIKARA_UPDATE_TEST_PROFILE__) {
         // The smoke runner checks this after a real ShipIt/NSIS relaunch, not just

@@ -383,7 +383,7 @@ test('every built-in Provider selection shortcut routes through the shared dispa
     state.bindings = createProviderShortcutBindings({
         listMenuItems: () => items,
         isCurrentSite: () => false,
-        load: async id => { selected.push(id); },
+        select: async id => { selected.push(id); },
         handleAction: async () => { throw new Error('Unexpected Provider action'); },
     }, () => hides++).selection;
     for (const item of items) {

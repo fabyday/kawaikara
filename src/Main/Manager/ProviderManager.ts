@@ -149,6 +149,8 @@ export class ProviderManager {
     >();
     /** Serializes Provider teardown and activation across every caller. */
     private siteTransition: Promise<void> = Promise.resolve();
+    /** Only the latest interactive Provider selection should reach the viewer. */
+    private selection?: AbortController;
     /** Outgoing cleanup tasks hold snapshots, never the successor's mutable fields. */
     private readonly retiredSiteCleanups = new Set<Promise<void>>();
     /** Revokes Provider authority and begins its captured login cancellation. */
@@ -452,11 +454,28 @@ export class ProviderManager {
      * loading/ready/failed states through the transition callback.
      */
     async load(id: string): Promise<void> {
+        this.selection?.abort();
         await this.runSiteTransition(() => this.loadSite(id));
     }
 
+    /** Selects a Provider from the startup menu, viewer menu or keyboard. */
+    async select(id: string): Promise<void> {
+        if (!this.sites.has(id)) throw new Error(`Unknown site: ${id}`);
+        this.selection?.abort();
+        const selection = new AbortController();
+        this.selection = selection;
+        try {
+            await this.runSiteTransition(async () => {
+                if (!selection.signal.aborted)
+                    await this.loadSite(id, selection.signal);
+            });
+        } finally {
+            if (this.selection === selection) this.selection = undefined;
+        }
+    }
+
     /** Loads one Provider while the site transition queue is held. */
-    private async loadSite(id: string): Promise<void> {
+    private async loadSite(id: string, selection?: AbortSignal): Promise<void> {
         const registration = this.sites.get(id);
         if (!registration) {
             throw new Error(`Unknown site: ${id}`);
@@ -477,7 +496,9 @@ export class ProviderManager {
                 );
             }
             await this.ensureRuntime(id);
-            await this.loadRegisteredSite(id, registration);
+            if (selection?.aborted) return;
+            await this.loadRegisteredSite(id, registration, selection);
+            if (selection?.aborted) return;
             this.onTransition({
                 /** Activated Provider. */
                 siteId: id,
@@ -487,6 +508,7 @@ export class ProviderManager {
                 phase: 'ready',
             });
         } catch (error) {
+            if (selection?.aborted) return;
             this.onTransition({
                 /** Failed requested Provider. */
                 siteId: id,
@@ -505,6 +527,7 @@ export class ProviderManager {
     private async loadRegisteredSite(
         id: string,
         registration: RegisteredProvider,
+        selection?: AbortSignal,
     ): Promise<void> {
         this.retireCurrent();
 
@@ -559,8 +582,37 @@ export class ProviderManager {
             this.currentProviderSettings = this.getProviderSettings(id);
             await provider.onSettingsChanged(this.currentProviderSettings);
             await this.activatePlugins(registration);
-            await provider.load();
-            await refreshPagePictureInPicturePolicy();
+            if (selection?.aborted) {
+                this.retireCurrent();
+                return;
+            }
+            if (
+                !selection ||
+                !permissions.has('navigation') ||
+                permissions.has('internal-view')
+            ) {
+                await provider.load();
+                await refreshPagePictureInPicturePolicy();
+                return;
+            }
+            // The next selection creates its own WebContents. Release the queue
+            // even when the outgoing document is still waiting on subresources.
+            let release!: () => void;
+            const superseded = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            selection.addEventListener('abort', release, { once: true });
+            try {
+                await Promise.race([provider.load(), superseded]);
+                if (!selection.aborted)
+                    await Promise.race([
+                        refreshPagePictureInPicturePolicy(),
+                        superseded,
+                    ]);
+            } finally {
+                selection.removeEventListener('abort', release);
+                if (selection.aborted) this.retireCurrent();
+            }
         } catch (error) {
             this.retireCurrent();
             throw error;
@@ -578,6 +630,7 @@ export class ProviderManager {
      * @remarks Call resolveAddress() first when starting from untrusted user address input.
      */
     async openUrl(id: string, url: string): Promise<void> {
+        this.selection?.abort();
         await this.runSiteTransition(async () => {
             await this.loadSite(id);
             try {
@@ -959,6 +1012,7 @@ export class ProviderManager {
 
     /** Releases the operation. */
     async dispose(): Promise<void> {
+        this.selection?.abort();
         await this.runSiteTransition(() => this.unloadCurrent());
     }
 

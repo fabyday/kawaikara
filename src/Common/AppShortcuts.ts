@@ -14,7 +14,7 @@ export const APP_SHORTCUTS = [
     },
     {
         id: 'app.toggle-fullscreen',
-        defaultKey: 'Control+Enter',
+        defaultKey: 'Alt+Enter',
     },
     {
         id: 'app.open-preferences',

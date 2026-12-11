@@ -97,7 +97,7 @@ function fixture() {
     };
     const sites = {
         ensureRuntime:async()=>{},
-        load: async () => {
+        select: async () => {
             throw new Error('Provider failed');
         },
     };

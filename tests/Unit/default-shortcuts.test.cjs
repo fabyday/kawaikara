@@ -62,7 +62,7 @@ for (const platform of ['darwin', 'win32', 'linux'])
                 key,
                 control: parts.includes('Control'),
                 meta: parts.includes('Command'),
-                alt: false,
+                alt: parts.includes('Alt'),
                 shift: false,
             };
             assert.equal(
@@ -72,6 +72,7 @@ for (const platform of ['darwin', 'win32', 'linux'])
                 binding.id,
             );
         }
+        assert.equal(APP_SHORTCUTS.find((b) => b.id === 'app.toggle-fullscreen').defaultKey, 'Alt+Enter');
         for (const binding of providers)
             assert.ok(binding.defaultKey.startsWith('CommandOrControl+'));
         for (const binding of SHORT_FORM_VIDEO_SHORTCUTS)

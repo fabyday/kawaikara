@@ -36,7 +36,7 @@ export function connectProviderIpc({
             }
             viewerRuntime.viewer.hideOverlay();
             try {
-                await sites.load(id);
+                await sites.select(id);
             } catch (error) {
                 // Keep the existing menu error/retry flow reachable after a failed switch.
                 viewerRuntime.viewer.showOverlay();

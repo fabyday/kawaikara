@@ -20,7 +20,7 @@ export interface ProviderShortcutBindings {
 export function createProviderShortcutBindings(
     sites: Pick<
         ProviderManager,
-        'listMenuItems' | 'isCurrentSite' | 'load' | 'handleAction'
+        'listMenuItems' | 'isCurrentSite' | 'select' | 'handleAction'
     >,
     hideOverlay: () => void,
 ): ProviderShortcutBindings {
@@ -48,7 +48,7 @@ export function createProviderShortcutBindings(
             allowWhileEditing: true,
             run: async () => {
                 hideOverlay();
-                await sites.load(site.id);
+                await sites.select(site.id);
             },
         })),
     };

@@ -177,6 +177,60 @@ function realLifecycleManager(events) {
     return { manager, contexts };
 }
 
+for (const openMenuOnStartup of [true, false]) {
+    test(`startup menu preference ${openMenuOnStartup} does not serialize remote loading and user input`, async () => {
+        const { postInitializeApplication } = loadSource(
+            'src/Main/Functional/App/ApplicationPostInitialization.ts',
+            { electron: {}, './UserDataPaths': {} },
+        );
+        const overlay = deferred();
+        const site = deferred();
+        const events = [];
+        const startup = postInitializeApplication({
+            applicationLog: { info() {} },
+            preferences: { get: () => ({ openMenuOnStartup, defaultSiteId: 'netflix' }) },
+            sites: {
+                has: () => true,
+                select: id => { events.push(id); return site.promise; },
+            },
+            viewerRuntime: { viewer: {
+                loadOverlay: () => overlay.promise,
+                showOverlay: () => events.push('menu'),
+            } },
+            social: { start() {} },
+            updates: { checkAtStartup() {} },
+        }, { takeStartupRequest() {}, activateExternalOpenHandler() {} });
+        assert.deepEqual(events, openMenuOnStartup ? [] : ['netflix']);
+        overlay.resolve();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(events, openMenuOnStartup ? ['menu', 'netflix'] : ['netflix']);
+        site.resolve();
+        await startup;
+    });
+}
+
+test('slow initial navigation releases the viewer to the last selection', { timeout: 3000 }, async () => {
+    const events = [];
+    const { manager } = realLifecycleManager(events);
+    const started = deferred();
+    const pending = deferred();
+    manager.sites.get('old').constructor.prototype.load = async () => {
+        started.resolve();
+        await pending.promise;
+    };
+    const first = manager.select('old');
+    await started.promise;
+    const middle = manager.select('next');
+    const last = manager.select('third');
+    await Promise.all([first, middle, last]);
+    assert.equal(manager.getCurrentSiteId(), 'third');
+    assert.ok(!events.includes('next:context'));
+    pending.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(events.filter(value => value.endsWith(':ready')), ['third:ready']);
+    await manager.dispose();
+});
+
 test('plugin settings reload only the active Provider, restore its address and retire old authority', async () => {
     const events = [],
         { manager } = realLifecycleManager(events);
