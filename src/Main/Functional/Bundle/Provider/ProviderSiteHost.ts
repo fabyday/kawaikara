@@ -532,8 +532,7 @@ export class ProviderSiteHost {
                 this.host.areViewerRequestsAccepted() &&
                 this.siteView?.webContents === webContents,
             getViewer: () => this.host.viewerWindow,
-            ready: () =>
-                this.host.revealActiveSiteView(webContents, 'dom-ready'),
+            ready: (reason) => this.host.revealActiveSiteView(webContents, reason),
             applyTheme: (contents) => this.installRemoteThemeBridge(contents),
             refreshSurface: refreshSiteSurface,
             parseAction: (url) => this.parseSiteAction(url),

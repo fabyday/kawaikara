@@ -10,7 +10,7 @@ export interface SiteSurfaceEvents {
     /** Resolves the native parent for a permitted popup. */
     getViewer(): BrowserWindow | undefined;
     /** Reveals the active site once its document is ready. */
-    ready(): void;
+    ready(reason: 'did-navigate' | 'dom-ready'): void;
     /** Applies the current application theme to site and popup documents. */
     applyTheme(contents: WebContents): void;
     /** Refreshes retained compositor geometry without reloading media. */
@@ -65,7 +65,7 @@ export function bindSiteSurfaceEvents(
     let connected = true;
     const dispose = ownEventConnections(webContents, 'destroyed', () => {
         webContents.on('dom-ready', () => {
-            events.ready();
+            events.ready('dom-ready');
             events.applyTheme(webContents);
             void webContents
                 .insertCSS(PROVIDER_SCROLLBAR_CSS, { cssOrigin: 'user' })
@@ -141,7 +141,10 @@ export function bindSiteSurfaceEvents(
         webContents.on('did-start-loading', () => {
             events.clearEditing();
         });
-        webContents.on('did-navigate', (_event, url) => {
+        webContents.on('did-navigate', (_event, url, status) => {
+            // A streamed HTML response can paint while its parser is still active.
+            if (status >= 200 && status < 400 && /^https?:/i.test(url))
+                events.ready('did-navigate');
             events.navigated(url);
         });
         webContents.on('did-navigate-in-page', (_event, url, isMainFrame) => {

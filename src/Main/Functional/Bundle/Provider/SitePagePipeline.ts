@@ -82,7 +82,7 @@ export function createSitePagePipeline(
         return values;
     };
     /** Runs the operation. */
-    const run = async (id: string): Promise<void> => {
+    const run = async (id: string, phase?: SitePagePhase): Promise<void> => {
         const injection = injections.get(id);
         if (!injection) throw new Error(`Unknown site page injection: ${id}`);
         try {
@@ -98,7 +98,11 @@ export function createSitePagePipeline(
                 return;
             if (injection.frames === 'all')
                 await executeInAllFrames(id, source, injection.signal);
-            else await execute(id, source, injection.signal);
+            else if (phase === 'dom-ready' && typeof injection.source === 'string') {
+                // WebContents.executeJavaScript waits for did-stop-loading. The
+                // current main frame already has a DOM for this lifecycle hook.
+                await getWebContents().mainFrame.executeJavaScript(source);
+            } else await execute(id, source, injection.signal);
         } catch (error) {
             logger.warn(`Site page injection failed: ${id}`, error);
         }
@@ -172,7 +176,7 @@ export function createSitePagePipeline(
             }
             injections.set(injection.id, injection);
             const hooks = phases.map((phase) =>
-                on(phase, () => run(injection.id)),
+                on(phase, () => run(injection.id, phase)),
             );
             if (injection.runImmediately) void run(injection.id);
             const registration: Disposable = {

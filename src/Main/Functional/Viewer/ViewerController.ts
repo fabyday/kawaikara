@@ -422,7 +422,7 @@ export class ViewerController {
             });
     }
 
-    /** Presents the active document at DOM readiness, not after slow subresources finish. */
+    /** Presents the active navigation as soon as Chromium can paint its document. */
     revealActiveSiteView(contents: WebContents, reason: string): void {
         const view = this.host.siteView;
         const transition = this.siteTransitionState;
