@@ -51,7 +51,7 @@ async function run() {
     });
     const service = {...runtime,providerId:registered.metadata.id};
     const declaration=approvedNativeDeclaration({...service,permissions:registered.metadata.permissions});
-    const nativePreload = native ? resolveNativePreload(declaration) : undefined;
+    const nativePreload = native ? resolveNativePreload(declaration, registered.resourceRoot) : undefined;
     win = new BrowserWindow({ show:false,width:720,height:480,webPreferences:{
         preload:path.join(root,native?'dist/preload/native-provider.js':'dist/preload/provider.js'),sandbox:!native,
         contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,disableBlinkFeatures:'WebGPU',
@@ -61,7 +61,7 @@ async function run() {
     win.webContents.on('console-message',event=>{if(event.level==='error') errors.push(event.message);});
     win.webContents.on('preload-error',(_event,_path,error)=>errors.push(error.message));
     if(native){
-        mpv=declaration.create(createNativeRuntimeContext(declaration,{getView:()=>({webContents:win.webContents}),isPictureInPicture:()=>false,replaceView:async()=>false},{warn(){},error(){}}));
+        mpv=declaration.create(createNativeRuntimeContext(declaration,{getView:()=>({webContents:win.webContents}),isPictureInPicture:()=>false,replaceView:async()=>false},{warn(){},error(){}}, registered.resourceRoot));
         mpv.attach(win.webContents.id);
     }
     const local={localDocument:document,localProviderId:'kawaikara.video',localView:{webContents:win.webContents}};
@@ -105,6 +105,8 @@ async function run() {
             key:'${key}',code:'${key}',repeat:i>0,bubbles:true,cancelable:true
         }));
     })()`);
+    // Chromium advances compositor animations only on a presented surface.
+    win.showInactive();
     let origin = await timelineState();
     async function settle(expected) {
         let position;

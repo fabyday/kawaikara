@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test, before } = require('node:test');
+const { EventEmitter } = require('node:events');
 const path = require('node:path');
 const Module = require('node:module');
 const { buildSync } = require('esbuild');
@@ -733,8 +734,31 @@ test('Bundle-global settings are composed for all matching Providers and removed
     assert.equal(manager.listBundles()[0].providers[0].settings.length, 0);
 });
 
+test('a delayed DOM-ready source cannot run in the next document', async () => {
+    const { createSitePagePipeline } = loadSource(
+        'src/Main/Functional/Bundle/Provider/SitePagePipeline.ts',
+    );
+    const executed = [];
+    const contents = Object.assign(new EventEmitter(), {
+        isDestroyed: () => false,
+        mainFrame: { executeJavaScript: async (source) => executed.push(source) },
+    });
+    const page = createSitePagePipeline(contents, { warn: assert.fail });
+    const first = Promise.withResolvers();
+    let source = first.promise;
+    page.register({ id: 'controls', phases: ['dom-ready'], source: () => source });
+    contents.emit('dom-ready');
+    contents.emit('did-navigate');
+    source = 'current';
+    contents.emit('dom-ready');
+    first.resolve('retired');
+    await new Promise(setImmediate);
+    assert.deepEqual(executed, ['current']);
+    page.dispose();
+    assert.equal(contents.listenerCount('did-navigate'), 0);
+});
+
 test('page frame iteration stops when the Plugin aborts without retiring its Provider', async () => {
-    const { EventEmitter } = require('node:events');
     const { createSitePagePipeline } = loadSource(
         'src/Main/Functional/Bundle/Provider/SitePagePipeline.ts',
     );
@@ -1368,7 +1392,6 @@ test('a third-party browser action executes in its Provider without activating a
 });
 
 test('page registration teardown runs after Plugin abort and only once, including pipeline retirement', async () => {
-    const { EventEmitter } = require('node:events');
     const { createSitePagePipeline } = loadSource(
         'src/Main/Functional/Bundle/Provider/SitePagePipeline.ts',
     );
@@ -1617,13 +1640,13 @@ test('Provider page actions preserve explicit user activation through scoped exe
     );
     const calls = [];
     const page = createSitePagePipeline(
-        {
+        Object.assign(new EventEmitter(), {
             isDestroyed: () => false,
             executeJavaScript: async (...args) => {
                 calls.push(args);
                 return true;
             },
-        },
+        }),
         { warn: assert.fail },
     );
     const scoped = createScopedSiteContext({ page });

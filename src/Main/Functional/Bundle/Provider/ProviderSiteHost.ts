@@ -579,9 +579,13 @@ export class ProviderSiteHost {
 
     /** Installs the remote theme bridge. */
     installRemoteThemeBridge(webContents: WebContents): void {
-        if (webContents.isDestroyed()) return;
-        void webContents
-            .executeJavaScript(createRemoteThemeBridgeInjectionScript(), true)
+        if (
+            webContents.isDestroyed() ||
+            !matchesSiteUrlHost(webContents.getURL(), ['youtube.com'])
+        )
+            return;
+        void webContents.mainFrame
+            .executeJavaScript(createRemoteThemeBridgeInjectionScript())
             .catch((error: unknown) => {
                 this.logger.debug(
                     'The live site theme bridge could not be installed.',
@@ -756,6 +760,7 @@ export class ProviderSiteHost {
         };
         return {
             loadURL: async (url) => {
+                const contents = getWebContents();
                 if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
                     if (!permissions.has('internal-view') || !runtime)
                         throw new Error(
@@ -765,7 +770,6 @@ export class ProviderSiteHost {
                         runtime.resourceRoot,
                         url,
                     );
-                    const contents = getWebContents();
                     await this.prepareViewerTransition(contents);
                     getWebContents();
                     await this.host.presentLocalDocument(
@@ -779,7 +783,6 @@ export class ProviderSiteHost {
                         'This Provider does not have the navigation permission.',
                     );
                 }
-                const contents = getWebContents();
                 await this.prepareViewerTransition(contents);
                 getWebContents();
                 await loadURLWithNavigationRecovery(contents, url);

@@ -21,6 +21,11 @@ export function createSitePagePipeline(
     >();
     const disposables = new Set<Disposable>();
     let disposed = false;
+    let documentRevision = 0;
+    const onNavigation = (): void => {
+        documentRevision++;
+    };
+    webContents.on('did-navigate', onNavigation);
     /** Returns the web contents. */
     const getWebContents = (): WebContents => {
         if (disposed || webContents.isDestroyed()) {
@@ -86,6 +91,7 @@ export function createSitePagePipeline(
         const injection = injections.get(id);
         if (!injection) throw new Error(`Unknown site page injection: ${id}`);
         try {
+            const revision = documentRevision;
             const source =
                 typeof injection.source === 'function'
                     ? await injection.source()
@@ -93,12 +99,13 @@ export function createSitePagePipeline(
             if (
                 disposed ||
                 injection.signal?.aborted ||
-                injections.get(id) !== injection
+                injections.get(id) !== injection ||
+                (phase === 'dom-ready' && revision !== documentRevision)
             )
                 return;
             if (injection.frames === 'all')
                 await executeInAllFrames(id, source, injection.signal);
-            else if (phase === 'dom-ready' && typeof injection.source === 'string') {
+            else if (phase === 'dom-ready') {
                 // WebContents.executeJavaScript waits for did-stop-loading. The
                 // current main frame already has a DOM for this lifecycle hook.
                 await getWebContents().mainFrame.executeJavaScript(source);
@@ -220,6 +227,8 @@ export function createSitePagePipeline(
         dispose: () => {
             if (disposed) return;
             disposed = true;
+            if (!webContents.isDestroyed())
+                webContents.off('did-navigate', onNavigation);
             injections.clear();
             [...disposables].forEach((disposable) => disposable.dispose());
         },

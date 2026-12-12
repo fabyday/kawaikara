@@ -134,6 +134,7 @@ async function main() {
         retiredSiteWebContentsIds: new Set(),
         sitePopupWindows: new Set(),
         editingWebContentsIds: new Set(),
+        tabNavigationStates: new Map(),
         pictureInPicture: { isActive: () => false, async exitAllModes() {} },
         externalBrowser: {
             async cancelLogin() {
@@ -154,6 +155,13 @@ async function main() {
                 runtime,
                 permissions,
             );
+            if (runtime.siteId === 'next') {
+                context.page.register({
+                    id: 'fixture.generated-controls',
+                    phases: ['dom-ready'],
+                    source: async () => 'window.generatedControlsReady = true',
+                });
+            }
             contexts.set(runtime.siteId, context);
             const ready = deferred();
             domReady.set(runtime.siteId, ready);
@@ -279,6 +287,15 @@ async function main() {
     await imageRequested.promise;
     await domReady.get('next').promise;
     const newDomMs = performance.now() - start;
+    await evaluate(windows.siteView.webContents, `new Promise((resolve, reject) => {
+        const deadline = performance.now() + 1500;
+        function check() {
+            if (window.generatedControlsReady) resolve(true);
+            else if (performance.now() >= deadline) reject(new Error('Generated controls waited for the held image'));
+            else setTimeout(check, 10);
+        }
+        check();
+    })`);
     assert.ok(newDomMs < 1000, `new DOM delayed ${newDomMs}ms`);
     assert.equal(windows.siteView.getVisible(), true);
     assert.equal(
@@ -320,7 +337,7 @@ async function main() {
         /no longer active/,
     );
     await assert.rejects(
-        oldContext.viewer.loadInternalView('video'),
+        oldContext.viewer.loadURL('Renderer/index.html'),
         /no longer active/,
     );
     await assert.rejects(
@@ -328,7 +345,7 @@ async function main() {
         /no longer active/,
     );
     await assert.rejects(
-        contexts.get('old').viewer.loadInternalView('video'),
+        contexts.get('old').viewer.loadURL('Renderer/index.html'),
         /no longer active/,
     );
     const closeCount = events.filter(

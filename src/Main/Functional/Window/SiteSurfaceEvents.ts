@@ -227,7 +227,6 @@ export function bindSiteSurfaceEvents(
             popupWindow.webContents.on('dom-ready', () => {
                 events.applyTheme(popupWindow.webContents);
             });
-            events.applyTheme(popupWindow.webContents);
             popupWindow.setMenuBarVisibility(false);
             popupWindow.on('closed', () => {
                 events.popupClosed(popupWindow);
