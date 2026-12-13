@@ -130,6 +130,7 @@ async function main() {
         siteTransitionSurfaceReady: Promise.resolve(true),
         siteTransitionSurfaceRevision: 0,
         externalLoginGeneration: 0,
+        idleViews: new (loadSource('src/Main/Functional/Bundle/Provider/ProviderViewCache.ts').ProviderViewCache)(),
         configuredSiteSessions: new WeakSet(),
         retiredSiteWebContentsIds: new Set(),
         sitePopupWindows: new Set(),
@@ -402,6 +403,89 @@ async function main() {
         ),
         'third page',
     );
+    stage = 'reuse an idle renderer without reviving the outgoing page';
+    const registerRemote = (id) => {
+        const template = sites.sites.get('third');
+        sites.sites.set(id, {
+            ...template,
+            metadata: {
+                ...template.metadata,
+                id,
+                permissions: ['navigation', 'cookies'],
+            },
+            constructor: class extends template.constructor {
+                async load() {
+                    await this.context.viewer.loadURL(`${base}/${id}/`);
+                }
+            },
+        });
+    };
+    for (const id of ['alpha', 'beta', 'gamma', 'delta']) registerRemote(id);
+    await sites.load('alpha');
+    const alpha = windows.siteView.webContents;
+    const stale = contexts.get('alpha');
+    const listenerCount = alpha.listenerCount('dom-ready');
+    await alpha.loadURL(`${base}/alpha/playing`);
+    await alpha.mainFrame.executeJavaScript(`
+        window.previousPage = true;
+        const video = document.querySelector('video');
+        const canvas = document.createElement('canvas');
+        canvas.getContext('2d').fillRect(0, 0, 1, 1);
+        video.srcObject = canvas.captureStream(5);
+        video.play();
+    `);
+    const blank = new Promise((resolve) =>
+        alpha.once('did-finish-load', resolve),
+    );
+    await sites.load('beta');
+    await blank;
+    assert.equal(alpha.getURL(), 'about:blank');
+    assert.equal(alpha.isAudioMuted(), true);
+    assert.equal(
+        await alpha.mainFrame.executeJavaScript(
+            "document.querySelectorAll('video').length",
+        ),
+        0,
+    );
+    assert.equal(alpha.navigationHistory.length(), 1);
+    await sites.load('alpha');
+    assert.equal(windows.siteView.webContents, alpha);
+    assert.equal(alpha.getURL(), `${base}/alpha/`);
+    assert.equal(alpha.isAudioMuted(), false);
+    assert.equal(alpha.navigationHistory.canGoBack(), false);
+    assert.equal(alpha.listenerCount('dom-ready'), listenerCount);
+    assert.equal(
+        await alpha.mainFrame.executeJavaScript('typeof window.previousPage'),
+        'undefined',
+    );
+    await assert.rejects(
+        stale.viewer.loadURL(`${base}/alpha/playing`),
+        /no longer active/,
+    );
+    await assert.rejects(
+        stale.cookies.clear({ domains: ['127.0.0.1'] }),
+        /no longer active/,
+    );
+    assert.equal(
+        (await alpha.session.cookies.get({ name: 'fixture-cookie' })).length,
+        1,
+    );
+    stage = 'evict older renderers and isolate profile changes';
+    await sites.load('gamma');
+    await sites.load('delta');
+    const delta = windows.siteView.webContents;
+    await sites.load('beta');
+    for (let i = 0; i < 50 && !alpha.isDestroyed(); i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(alpha.isDestroyed(), true);
+    sites.resolveBrowserProfile = () => ({
+        siteId: 'delta',
+        id: 'different',
+        partition: 'persist:other-fixture',
+    });
+    await sites.load('delta');
+    assert.notEqual(windows.siteView.webContents, delta);
+    assert.notEqual(windows.siteView.webContents.session, oldSession);
     stage = 'shutdown drain';
     await sites.dispose();
     windows.destroySiteView();

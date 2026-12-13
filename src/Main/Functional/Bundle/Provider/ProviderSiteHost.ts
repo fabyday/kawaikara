@@ -39,6 +39,7 @@ import {
     type DevToolsMode,
     type SiteNavigationState,
 } from '../../../../Common/IPC';
+import { ProviderViewCache } from './ProviderViewCache';
 import { createSitePagePipeline } from './SitePagePipeline';
 import {
     isValidBrowserUserAgent,
@@ -175,6 +176,11 @@ export class ProviderSiteHost {
     /** Provider identity associated with the currently attached native view. */
     siteViewSiteId?: string;
 
+    /** A retained WebContents may serve many independent activations. */
+    private activation?: symbol;
+    private reusableSite = false;
+    private readonly idleViews = new ProviderViewCache();
+
     /** The site view attached value. */
     siteViewAttached = false;
 
@@ -299,9 +305,12 @@ export class ProviderSiteHost {
         runtime: SiteRuntimeProfile,
         permissions: ReadonlySet<string>,
     ): Promise<SiteContext> {
-        const { siteSession, webContents } =
-            await this.activateSiteView(runtime);
-        this.requireCurrentSiteContext(webContents);
+        const { siteSession, webContents } = await this.activateSiteView(
+            runtime,
+            permissions.has('navigation') && !permissions.has('internal-view'),
+        );
+        const activation = this.activation;
+        this.requireCurrentSiteContext(webContents, activation);
         const viewer = this.createSiteViewer(webContents, permissions, runtime);
         this.siteBrowserIdentity = undefined;
         const logger: SiteLogger = {
@@ -312,7 +321,7 @@ export class ProviderSiteHost {
         };
         const externalBrowser: SiteExternalBrowser = {
             login: (options) => {
-                this.requireCurrentSiteContext(webContents);
+                this.requireCurrentSiteContext(webContents, activation);
                 if (!permissions.has('external-browser')) {
                     throw new Error(
                         'This Provider does not have the external-browser permission.',
@@ -327,6 +336,7 @@ export class ProviderSiteHost {
             },
             close: () =>
                 permissions.has('external-browser') &&
+                this.activation === activation &&
                 this.siteView?.webContents === webContents
                     ? this.cancelExternalLogin()
                     : Promise.resolve(),
@@ -342,8 +352,16 @@ export class ProviderSiteHost {
             page,
             browser: permissions.has('network-interception')
                 ? {
-                      useIdentity: (options) =>
-                          this.useSiteBrowserIdentity(webContents, options),
+                      useIdentity: (options) => {
+                          this.requireCurrentSiteContext(
+                              webContents,
+                              activation,
+                          );
+                          return this.useSiteBrowserIdentity(
+                              webContents,
+                              options,
+                          );
+                      },
                   }
                 : undefined,
             actions: {
@@ -362,12 +380,12 @@ export class ProviderSiteHost {
             externalBrowser,
             cookies: permissions.has('cookies')
                 ? createSiteCookieStore(siteSession, () =>
-                      this.requireCurrentSiteContext(webContents),
+                      this.requireCurrentSiteContext(webContents, activation),
                   )
                 : undefined,
             logger,
             openExternal: (url) => {
-                this.requireCurrentSiteContext(webContents);
+                this.requireCurrentSiteContext(webContents, activation);
                 if (!/^https?:\/\//i.test(url))
                     throw new Error(
                         'Only HTTP(S) or Provider-relative HTML URLs are allowed.',
@@ -425,7 +443,10 @@ export class ProviderSiteHost {
     }
 
     /** Performs the activate site view operation. */
-    async activateSiteView(runtime: SiteRuntimeProfile): Promise<{
+    async activateSiteView(
+        runtime: SiteRuntimeProfile,
+        reusable: boolean,
+    ): Promise<{
         /** The site session value. */
         readonly siteSession: Session;
         /** The web contents value. */
@@ -440,47 +461,65 @@ export class ProviderSiteHost {
         await this.cancelExternalLogin(false);
         this.host.assertViewerRequestsAccepted();
         this.closeSitePopups();
-        this.destroySiteView();
-
         const siteSession = session.fromPartition(runtime.partition);
-        const siteView = new WebContentsView({
-            webPreferences: {
-                session: siteSession,
-                preload: path.resolve(__dirname, '../preload/viewer.js'),
-                contextIsolation: true,
-                nodeIntegration: false,
-                sandbox: true,
-                // Provider views are moved between native windows for unified PiP.
-                // Disable throttling at construction time so Chromium never starts a
-                // streaming document as backgrounded and lets sites pause its media or
-                // suspend its audio pipeline during a view/window transition.
-                backgroundThrottling: false,
-                // HTML5 fullscreen stays inside the host window. Native app fullscreen
-                // remains an explicit Kawaikara shortcut.
-                disableHtmlFullscreenWindowResize: true,
-            },
-        });
+        // Take first so parking the outgoing view cannot evict the requested one.
+        const retained = reusable
+            ? this.idleViews.take(runtime.siteId, siteSession)
+            : undefined;
+        // Even a non-cacheable departure supersedes any older idle view.
+        this.idleViews.clear();
+        this.releaseSiteView(
+            reusable && this.siteViewSiteId !== runtime.siteId,
+        );
+
+        const siteView =
+            retained ??
+            new WebContentsView({
+                webPreferences: {
+                    session: siteSession,
+                    preload: path.resolve(__dirname, '../preload/viewer.js'),
+                    contextIsolation: true,
+                    nodeIntegration: false,
+                    sandbox: true,
+                    // Provider views are moved between native windows for unified PiP.
+                    // Disable throttling at construction time so Chromium never starts a
+                    // streaming document as backgrounded and lets sites pause its media or
+                    // suspend its audio pipeline during a view/window transition.
+                    backgroundThrottling: false,
+                    // HTML5 fullscreen stays inside the host window. Native app fullscreen
+                    // remains an explicit Kawaikara shortcut.
+                    disableHtmlFullscreenWindowResize: true,
+                },
+            });
         // A new WebContentsView starts on Chromium's white about:blank surface.
         // Give it an application-colored native backing before it is attached so
         // Provider changes cannot expose a white transition frame.
         siteView.setBackgroundColor(this.host.getViewerSurfaceColor());
         siteView.setVisible(false);
 
+        this.activation = Symbol(runtime.siteId);
+        this.reusableSite = reusable;
         this.siteView = siteView;
         this.siteViewSiteId = runtime.siteId;
-        this.configureSiteSession(siteSession);
-        // Provider injections log with a stable prefix. Forward only those
-        // messages instead of every third-party site console line, which keeps
-        // the application log useful when diagnosing quality/ad playback.
-        this.logging.attachRenderer(
-            siteView.webContents,
-            'rendererSite',
-            (message) =>
-                message.includes('[Kawaikara/') ||
-                message.startsWith('[video-effects]'),
-            runtime.siteId,
-        );
-        this.attachSiteWebContents(siteView.webContents, siteSession);
+        if (retained) {
+            this.retiredSiteWebContentsIds.delete(siteView.webContents.id);
+            siteView.webContents.setAudioMuted(false);
+        } else {
+            this.configureSiteSession(siteSession);
+            // Provider injections log with a stable prefix. Forward only those
+            // messages instead of every third-party site console line, which keeps
+            // the application log useful when diagnosing quality/ad playback.
+            this.logging.attachRenderer(
+                siteView.webContents,
+                'rendererSite',
+                (message) =>
+                    message.includes('[Kawaikara/') ||
+                    message.startsWith('[video-effects]'),
+                runtime.siteId,
+            );
+            this.attachSiteWebContents(siteView.webContents, siteSession);
+        }
+        this.restoreSiteDevTools();
         attachWindowSurface(viewerWindow, siteView);
         this.siteViewAttached = true;
         this.syncSiteViewBounds();
@@ -526,13 +565,17 @@ export class ProviderSiteHost {
                 );
             }, 0);
         };
+        webContents.once('destroyed', () =>
+            this.retiredSiteWebContentsIds.delete(webContentsId),
+        );
         this.host.connectWindowInput(webContents, 'site');
         bindSiteSurfaceEvents(webContents, siteSession, {
             isCurrent: () =>
                 this.host.areViewerRequestsAccepted() &&
                 this.siteView?.webContents === webContents,
             getViewer: () => this.host.viewerWindow,
-            ready: (reason) => this.host.revealActiveSiteView(webContents, reason),
+            ready: (reason) =>
+                this.host.revealActiveSiteView(webContents, reason),
             applyTheme: (contents) => this.installRemoteThemeBridge(contents),
             refreshSurface: refreshSiteSurface,
             parseAction: (url) => this.parseSiteAction(url),
@@ -565,14 +608,15 @@ export class ProviderSiteHost {
             popupClosed: (popup) => this.sitePopupWindows.delete(popup),
             logger: this.logger,
         });
+    }
 
+    /** DevTools follow the active surface, including a reused view. */
+    private restoreSiteDevTools(): void {
         if (this.host.openDevToolsOnInitialSite) {
             this.host.openDevToolsOnInitialSite = false;
             this.host.keepSiteDevToolsOpen = true;
         }
         if (this.host.keepSiteDevToolsOpen) {
-            // A site switch replaces the WebContentsView. Reattach DevTools to the
-            // replacement instead of making developers reopen it for every Provider.
             queueMicrotask(() => this.host.openActiveSiteDevTools(false));
         }
     }
@@ -695,10 +739,18 @@ export class ProviderSiteHost {
 
     /** Performs the destroy site view operation. */
     destroySiteView(): void {
+        this.idleViews.clear();
+        this.releaseSiteView(false);
+    }
+
+    /** Only completed remote views are candidates for a future home navigation. */
+    private releaseSiteView(allowReuse: boolean): void {
         const siteView = this.siteView;
+        const siteId = this.siteViewSiteId;
+        this.activation = undefined;
         this.siteView = undefined;
         this.siteViewSiteId = undefined;
-        if (!siteView) return;
+        if (!siteView || siteView.webContents.isDestroyed()) return;
         const webContentsId = siteView.webContents.id;
         this.retiredSiteWebContentsIds.add(webContentsId);
         if (siteView.webContents.isDevToolsOpened()) {
@@ -728,18 +780,34 @@ export class ProviderSiteHost {
         }
         this.siteViewAttached = false;
         if (!siteView.webContents.isDestroyed()) {
-            // Closing the retired native document stops media without asking its JS
-            // renderer to respond first; no old network/cleanup wait gates the new URL.
-            siteView.webContents.setAudioMuted(true);
-            siteView.webContents.stop();
-            siteView.webContents.close();
+            const contents = siteView.webContents;
+            contents.setAudioMuted(true);
+            if (
+                allowReuse &&
+                this.reusableSite &&
+                siteId &&
+                !contents.isCrashed() &&
+                !contents.isDevToolsOpened() &&
+                !contents.isLoadingMainFrame() &&
+                /^https?:\/\//i.test(contents.getURL())
+            ) {
+                siteView.setVisible(false);
+                this.idleViews.park(siteId, siteView);
+            } else {
+                contents.stop();
+                contents.close();
+            }
         }
     }
 
     /** A captured outgoing capability must never operate on successor-owned state. */
-    requireCurrentSiteContext(webContents: WebContents): void {
+    requireCurrentSiteContext(
+        webContents: WebContents,
+        activation = this.activation,
+    ): void {
         this.host.assertViewerRequestsAccepted();
         if (
+            activation !== this.activation ||
             webContents.isDestroyed() ||
             this.siteView?.webContents !== webContents
         ) {
@@ -753,9 +821,10 @@ export class ProviderSiteHost {
         permissions: ReadonlySet<string>,
         runtime?: SiteRuntimeProfile,
     ): SiteViewer {
+        const activation = this.activation;
         /** Returns the web contents. */
         const getWebContents = () => {
-            this.requireCurrentSiteContext(webContents);
+            this.requireCurrentSiteContext(webContents, activation);
             return webContents;
         };
         return {
@@ -881,8 +950,9 @@ export class ProviderSiteHost {
     /** Prepares the viewer transition. */
     async prepareViewerTransition(webContents: WebContents): Promise<void> {
         this.requireCurrentSiteContext(webContents);
+        const activation = this.activation;
         await this.host.exitPictureInPictureForTransition();
-        this.requireCurrentSiteContext(webContents);
+        this.requireCurrentSiteContext(webContents, activation);
         this.closeSitePopups();
         await prepareCurrentDocumentForNavigation(webContents);
     }

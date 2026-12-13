@@ -1,3 +1,4 @@
+import { PREFERENCE_DEFAULTS } from '../../../Common/PreferenceDefaults';
 import { isBundleIdentifier } from '../../../Common/TextValidation';
 import {
     isFiniteNumber,
@@ -14,7 +15,6 @@ import {
 import { validateProviderSettings } from './ProviderPreferences';
 import { clamp } from '../../Math/Scalar';
 import {
-    DEFAULT_APP_WINDOW,
     validateAppWindow,
     validateAppWindowLastPosition,
 } from '../../../Common/AppWindow';
@@ -29,15 +29,8 @@ import type {
     ScopedLocale,
 } from '../../../Common/IPC';
 import { APPLICATION_LOG_SOURCE_IDS } from '../../../Common/Logging';
+import { validateKawaiShortcutDelaySeconds } from '../../../Common/KawaiShortcut';
 import {
-    DEFAULT_KAWAI_SHORTCUT_DELAY_SECONDS,
-    validateKawaiShortcutDelaySeconds,
-} from '../../../Common/KawaiShortcut';
-import {
-    DEFAULT_PICTURE_IN_PICTURE_PLACEMENT,
-    DEFAULT_PICTURE_IN_PICTURE_PORTRAIT_SIZE,
-    DEFAULT_PICTURE_IN_PICTURE_SIZE,
-    DEFAULT_PICTURE_IN_PICTURE_SUBTITLE_SCALE,
     validatePictureInPictureSubtitleScale,
     validatePictureInPicturePlacement,
     validatePictureInPicturePortraitSize,
@@ -59,40 +52,20 @@ const LOG_SOURCES = new Set<string>(APPLICATION_LOG_SOURCE_IDS);
 
 /** Startup defaults used when stored preferences are absent or invalid. */
 export const DEFAULT_PREFERENCES: PreferenceState = {
-    appWindow: DEFAULT_APP_WINDOW,
+    ...PREFERENCE_DEFAULTS.general,
+    ...PREFERENCE_DEFAULTS.profiles,
+    ...PREFERENCE_DEFAULTS.shortcuts,
+    ...PREFERENCE_DEFAULTS.advanced,
+    ...PREFERENCE_DEFAULTS.bundles,
+    ...PREFERENCE_DEFAULTS.developer,
+    ...PREFERENCE_DEFAULTS['app-info'],
     alwaysOnTop: false,
-    kawaiShortcutEnabled: true,
-    kawaiShortcutDelaySeconds: DEFAULT_KAWAI_SHORTCUT_DELAY_SECONDS,
-    // Unlimited selection is opt-in; preserve the existing timed default.
-    kawaiShortcutUnlimitedWait: false,
-    graphicsMode: 'capture',
-    openMenuOnStartup: false,
     closeMenuOnEscape: true,
     closeMenuOnOutsideClick: true,
-    automaticUpdates: false,
     updateChannel: __KAWAIKARA_BUILD_CHANNEL__,
-    defaultSiteId: 'kawaikara.youtube',
-    devToolsMode: 'detach',
-    openDevToolsAutomatically: false,
-    developmentMode: false,
-    developmentInspectorEnabled: false,
-    developmentInspectorPort: 9230,
-    appLocale: 'system',
-    appTheme: 'dark',
-    pictureInPicturePlacement: DEFAULT_PICTURE_IN_PICTURE_PLACEMENT,
-    pictureInPicturePortraitSize: DEFAULT_PICTURE_IN_PICTURE_PORTRAIT_SIZE,
-    pictureInPictureSize: DEFAULT_PICTURE_IN_PICTURE_SIZE,
-    pictureInPictureSubtitleScale: DEFAULT_PICTURE_IN_PICTURE_SUBTITLE_SCALE,
     pluginLocales: {},
     siteLocales: {},
     browserProfiles: [],
-    siteBrowserProfiles: {},
-    providerSettings: {},
-    menuCategoryOrder: [],
-    menuSiteOrder: [],
-    logLevel: 'info',
-    logSources: 'all',
-    shortcuts: {},
 };
 
 /** Merges the validated preferences. */

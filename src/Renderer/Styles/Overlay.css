@@ -939,6 +939,26 @@ img {
     flex: 0 0 auto;
 }
 
+.preference-section-reset {
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.preference-reset-dialog:not([open]) {
+    display: none;
+}
+
+.preference-reset-dialog[open] {
+    margin: auto;
+    color: inherit;
+    text-align: left;
+    max-width: calc(100vw - 32px);
+}
+
+.preference-reset-dialog::backdrop {
+    background: rgb(0 0 0 / 66%);
+}
+
 .preference-view {
     width: 100%;
     min-height: 0;

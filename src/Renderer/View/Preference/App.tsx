@@ -1,7 +1,12 @@
+import { SectionReset } from './SectionReset';
+import {
+    PREFERENCE_DEFAULTS,
+    type PreferenceSection,
+} from '../../../Common/PreferenceDefaults';
 import { WebExtensionApproval } from './WebExtensionApproval';
 import { Button, Flex, Head, Text } from '@kawaikara/kawai-ui';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useBundleActions } from './Hooks/useBundleActions';
 import { useDevelopmentActions } from './Hooks/useDevelopmentActions';
 import { useGraphicsModeChange } from './Hooks/useGraphicsModeChange';
@@ -29,6 +34,7 @@ export function PreferenceView({
     onPreferencesChange,
     onThemePreview,
 }: PreferenceViewProps) {
+    const [section, setSection] = useState<PreferenceSection>('general');
     const preferenceState = usePreferenceState({
         initialMessages,
         initialLogViewerMessages,
@@ -161,18 +167,32 @@ export function PreferenceView({
                             {messages.general.configureViewer}
                         </Text>
                     </div>
-                    <Button
-                        className="overlay-icon-button preference-nav-button"
-                        aria-label={messages.common.closePreferences}
-                        size="icon"
-                        variant="ghost"
-                        onClick={requestBack}>
-                        <span
-                            aria-hidden="true"
-                            className="overlay-button-glyph">
-                            ×
-                        </span>
-                    </Button>
+                    <Flex align="center" gap="sm">
+                        {draftPreferences && (
+                            <SectionReset
+                                section={section}
+                                messages={messages}
+                                dialog={preferenceState.resetDialog}
+                                disabled={
+                                    saving ||
+                                    Boolean(preferenceState.dataActionId)
+                                }
+                                onReset={updateDraft}
+                            />
+                        )}
+                        <Button
+                            className="overlay-icon-button preference-nav-button"
+                            aria-label={messages.common.closePreferences}
+                            size="icon"
+                            variant="ghost"
+                            onClick={requestBack}>
+                            <span
+                                aria-hidden="true"
+                                className="overlay-button-glyph">
+                                ×
+                            </span>
+                        </Button>
+                    </Flex>
                 </Flex>
 
                 <div className="preference-view">
@@ -188,6 +208,10 @@ export function PreferenceView({
                             {...developmentActions}
                             {...preferenceApplicationActions}
                             draftPreferences={draftPreferences}
+                            onSectionChange={(value) => {
+                                if (Object.hasOwn(PREFERENCE_DEFAULTS, value))
+                                    setSection(value as PreferenceSection);
+                            }}
                             siteOptions={siteOptions}
                             sites={sites}
                         />

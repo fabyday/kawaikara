@@ -116,6 +116,22 @@ async function main() {
         value: 'fake-unrelated-token',
         secure: true,
     });
+    // The shared profile already has a host-only third-party cookie. Importing
+    // a second copy with domain scope used to fail strict verification.
+    await session.cookies.set({
+        url: 'https://www.google.com/',
+        name: 'ThirdPartyProbe',
+        value: 'fake-existing',
+        secure: true,
+    });
+    const captured = [
+        ...source,
+        ...Array.from({ length: 7 }, (_, index) => ({
+            ...source[0],
+            name: 'Auxiliary' + index,
+        })),
+        { ...source[0], domain: 'www.google.com', name: 'ThirdPartyProbe' },
+    ];
     const manager = new ExternalBrowserManager();
     const before = await session.cookies.get({});
     await assert.rejects(
@@ -137,8 +153,14 @@ async function main() {
         'invalid source does not destroy existing cookies',
     );
 
+    const eligible = await manager.captureSettledCookies(
+        { cookies: async () => captured },
+        0,
+        ['netflix.com'],
+    );
+    assert.equal(eligible.length, 10);
     await manager.replaceSessionLogin(
-        source,
+        eligible,
         session,
         win.webContents,
         origins,
@@ -163,6 +185,11 @@ async function main() {
         jar.find((cookie) => cookie.name === 'OtherSiteAuth').value,
         'fake-unrelated-token',
         'shared-profile unrelated cookies remain intact',
+    );
+    assert.deepEqual(
+        jar.filter((entry) => entry.name === 'ThirdPartyProbe'),
+        before.filter((entry) => entry.name === 'ThirdPartyProbe'),
+        'Netflix login must leave third-party cookies untouched',
     );
     const host = jar.find((cookie) => cookie.name === '__Host-Probe');
     assert.equal(host.hostOnly, true);

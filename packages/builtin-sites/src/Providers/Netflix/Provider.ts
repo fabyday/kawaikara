@@ -84,6 +84,8 @@ export class NetflixProvider extends AbstractUrlProvider {
         // its login cookies to be written from an HTTPS domain scope; keeping
         // Patchright host-only scope can leave a conflicting Electron cookie.
         cookieImportMode: 'domain-scoped-https',
+        // Third-party cookies can already exist with a different scope in a shared profile.
+        cookieImportDomains: ['netflix.com'],
         // Replace Netflix's stale device/session state, not unrelated sites in
         // a user-assigned shared profile. Validate both auth cookies first.
         resetSessionOrigins: ['https://netflix.com', 'https://www.netflix.com'],

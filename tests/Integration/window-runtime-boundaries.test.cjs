@@ -206,15 +206,6 @@ function playbackFixture() {
                     isHardwareAccelerationEnabled: () => true,
                 },
             },
-            'electron-mpv-video': {
-                createMpvMain: () => ({
-                    attachWindow: (host) => attached.push(host),
-                    detachWindow: async (host) => detached.push(host),
-                    dispose: async () => {
-                        disposed++;
-                    },
-                }),
-            },
         },
     );
     function view(id) {
@@ -227,6 +218,18 @@ function playbackFixture() {
         replacements = 0,
         replace;
     const runtime = new VideoPlaybackRuntime({
+        loadModule(name) {
+            assert.equal(name, 'electron-mpv-video');
+            return {
+                createMpvMain: () => ({
+                    attachWindow: (host) => attached.push(host),
+                    detachWindow: async (host) => detached.push(host),
+                    dispose: async () => {
+                        disposed++;
+                    },
+                }),
+            };
+        },
         platform: process.platform, arch: process.arch, gpuAccelerationEnabled: true,
         logger: { warn() {}, error() {} }, resolveAsset: () => '/fixture/addon.node', environment: () => undefined,
         currentViewId: () => current?.webContents.id,

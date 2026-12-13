@@ -93,6 +93,7 @@ type PreferenceTabsProps = Pick<
         ReturnType<typeof usePreferenceApplicationActions>,
         'openDevTools' | 'openLogDirectory'
     > & {
+        readonly onSectionChange: (section: string) => void;
         /** The draftPreferences value for this section. */
         readonly draftPreferences: NonNullable<
             ReturnType<typeof usePreferenceState>['draftPreferences']
@@ -109,6 +110,7 @@ type PreferenceTabsProps = Pick<
 /** Renders the PreferenceTabs section of this View. */
 export function PreferenceTabs({
     messages,
+    onSectionChange,
     logViewerMessages,
     resolvedLocale,
     setBundleTabActivation,
@@ -167,6 +169,7 @@ export function PreferenceTabs({
         <Tabs
             className="preference-tabs"
             defaultValue="general"
+            onValueChange={onSectionChange}
             orientation="vertical"
             variant="pill">
             <TabList className="preference-tab-list">

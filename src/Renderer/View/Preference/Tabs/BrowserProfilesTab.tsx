@@ -312,34 +312,6 @@ export function BrowserProfilesTab({
 
             <section>
                 <Stack gap="sm">
-                    <div className="application-data-row">
-                        <div className="application-data-copy">
-                            <Text weight="semibold">
-                                {messages.profiles.restoreDefaultProfiles}
-                            </Text>
-                            <Text size="xs" tone="muted">
-                                {
-                                    messages.profiles
-                                        .restoreDefaultProfilesDescription
-                                }
-                            </Text>
-                        </div>
-                        <Button
-                            disabled={
-                                saving ||
-                                Object.keys(preferences.siteBrowserProfiles)
-                                    .length === 0
-                            }
-                            size="sm"
-                            variant="secondary"
-                            onClick={() =>
-                                onUpdate({
-                                    siteBrowserProfiles: {},
-                                })
-                            }>
-                            {messages.profiles.restoreDefaultProfiles}
-                        </Button>
-                    </div>
                     <div className="application-data-row is-danger">
                         <div className="application-data-copy">
                             <Text weight="semibold">

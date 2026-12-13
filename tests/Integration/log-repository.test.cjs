@@ -271,6 +271,42 @@ test('source summaries preserve real error and stack lines without promoting sou
     );
 });
 
+test('certificate diagnostics omit certificate chains and PEM but retain the error and URL', () => {
+    const { sanitizeLogValue } = load('src/Main/Functional/Logging/Logging.ts');
+    const pem =
+        '-----BEGIN CERTIFICATE-----\nfake-certificate-body\n-----END CERTIFICATE-----';
+    const certificate = {
+        data: pem,
+        subjectName: 'example.test',
+        issuerCert: { data: pem },
+    };
+    const message = {
+        url: 'https://example.test/video?token=private',
+        error: 'net::ERR_CERT_DATE_INVALID',
+        certificate,
+    };
+    assert.deepEqual(sanitizeLogValue(message), {
+        url: 'https://example.test/video?[REDACTED]',
+        error: 'net::ERR_CERT_DATE_INVALID',
+        certificate: '[Certificate omitted]',
+    });
+    assert.equal(sanitizeLogValue(certificate), '[Certificate omitted]');
+    assert.equal(
+        sanitizeLogValue('TLS failed ' + pem + ' diagnostic'),
+        'TLS failed [Certificate omitted] diagnostic',
+    );
+    assert.equal(
+        sanitizeLogValue(pem.replaceAll('\n', '\\n')),
+        '[Certificate omitted]',
+    );
+    assert.equal(
+        sanitizeLogValue('-----BEGIN CERTIFICATE-----\ntruncated'),
+        '[Certificate omitted]',
+    );
+    assert.equal(message.certificate, certificate);
+    assert.equal(certificate.data, pem);
+});
+
 test('renderer duplicates are counted and flushed on message change and destruction', () => {
     const web = new EventEmitter();
     const calls = [];

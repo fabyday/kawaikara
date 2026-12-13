@@ -2,6 +2,11 @@ import { summarizeLogText } from './LogMessageSummary';
 import { app } from 'electron';
 import type { LogLevelPreference } from '../../../Common/IPC';
 
+const CERTIFICATE_OMITTED = '[Certificate omitted]';
+const CERTIFICATE_PEM_PATTERN =
+    /-----BEGIN CERTIFICATE-----[\s\S]*?(?:-----END CERTIFICATE-----|$)/g;
+const CERTIFICATE_KEY = /^(?:certificate|issuerCert|peerCertificate)$/i;
+
 const AUTHORIZATION_SECRET_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 const QUERY_SECRET_PATTERN =
     /([?&](?:access_token|refresh_token|id_token|token|code|password|secret|api_key)=)[^&#\s]+/gi;
@@ -81,14 +86,24 @@ export function sanitizeLogValue(
             .map((entry) => sanitizeLogValue(entry, seen, depth + 1));
     }
 
+    if (
+        'data' in value &&
+        typeof value.data === 'string' &&
+        value.data.includes('-----BEGIN CERTIFICATE-----')
+    ) {
+        return CERTIFICATE_OMITTED;
+    }
+
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) return value;
     return Object.fromEntries(
         Object.entries(value).map(([key, entry]) => [
             key,
-            SENSITIVE_KEY.test(key)
-                ? '[REDACTED]'
-                : sanitizeLogValue(entry, seen, depth + 1),
+            CERTIFICATE_KEY.test(key)
+                ? CERTIFICATE_OMITTED
+                : SENSITIVE_KEY.test(key)
+                  ? '[REDACTED]'
+                  : sanitizeLogValue(entry, seen, depth + 1),
         ]),
     );
 }
@@ -114,7 +129,9 @@ export function resolvePreferenceLogLevel(
 }
 
 function sanitizeString(value: string): string {
-    return summarizeLogText(value)
+    return summarizeLogText(
+        value.replace(CERTIFICATE_PEM_PATTERN, CERTIFICATE_OMITTED),
+    )
         .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, sanitizeUrlText)
         .replace(AUTHORIZATION_SECRET_PATTERN, '$1 [REDACTED]')
         .replace(QUERY_SECRET_PATTERN, '$1[REDACTED]')

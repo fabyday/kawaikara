@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
     ApplicationInfo,
     ApplicationUpdateCheckResult,
@@ -24,6 +24,7 @@ export function usePreferenceState({
     initialLogViewerMessages,
     initialLocale,
 }: PreferenceStateOptions) {
+    const resetDialog = useRef<HTMLDialogElement>(null);
     const [savedPreferences, setSavedPreferences] = useState<PreferenceState>();
 
     const [draftPreferences, setDraftPreferences] = useState<PreferenceState>();
@@ -91,6 +92,7 @@ export function usePreferenceState({
     const [logViewerOpen, setLogViewerOpen] = useState(false);
 
     return {
+        resetDialog,
         savedPreferences,
         setSavedPreferences,
         draftPreferences,

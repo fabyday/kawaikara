@@ -148,6 +148,7 @@ test('Netflix opts into scoped reset, cookie stabilization, required auth pair, 
     await provider.beforeLoad();
     await provider.onAction('login');
     assert.deepEqual(options.resetSessionOrigins, origins);
+    assert.deepEqual(options.cookieImportDomains, ['netflix.com']);
     assert.deepEqual(options.requiredCookies, required);
     assert.equal(options.cookieSettleMs, 750);
     assert.equal(options.strictCookieSynchronization, true);
@@ -370,6 +371,56 @@ test('cookie stability capture waits after the last jar change; defaults still c
     reads = 0;
     await manager.captureSettledCookies(context, 0);
     assert.equal(reads, 1);
+});
+
+test('Netflix imports only its domain tree without touching shared-profile cookies', async (t) => {
+    const manager = new ExternalBrowserManager();
+    const captured = [
+        ...authCookies(),
+        cookie('Host', { domain: 'www.netflix.com' }),
+        cookie('OtherSite', { domain: 'other.example' }),
+        cookie('Suffix', { domain: 'notnetflix.com' }),
+        cookie('Prefix', { domain: 'netflix.com.example' }),
+        cookie('ThirdParty', {
+            domain: '.google.com',
+            partitionKey: 'https://netflix.com',
+        }),
+    ];
+    const browser = browserFixture(t, captured);
+    const session = sessionFixture();
+    assert.deepEqual(
+        await manager.captureSettledCookies(browser.context, 0),
+        captured,
+    );
+    const result = await manager.waitForLogin(
+        browser.context,
+        browser.page,
+        browser.profile,
+        /\/browse/,
+        'https://www.netflix.com/login',
+        session,
+        {},
+        origins,
+        false,
+        'domain-scoped-https',
+        false,
+        30,
+        undefined,
+        required,
+        true,
+        ['netflix.com'],
+    );
+    assert.equal(result, 'completed');
+    assert.deepEqual(
+        session.events
+            .filter((event) => event[0] === 'set')
+            .map((event) => event[1]),
+        ['NetflixId', 'SecureNetflixId', 'Host'],
+    );
+    assert.equal(
+        session.jar.find((entry) => entry.name === 'OtherSite').value,
+        'unrelated-session',
+    );
 });
 
 function browserFixture(t, cookies) {

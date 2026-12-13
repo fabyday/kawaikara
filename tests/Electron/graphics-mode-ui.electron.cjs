@@ -12,7 +12,8 @@ const profile = fs.mkdtempSync(
 );
 app.setPath('userData', profile);
 app.disableHardwareAcceleration();
-const script = buildSync({
+const { outputFiles } = buildSync({
+    outfile: 'fixture.js',
     stdin: {
         resolveDir: root,
         loader: 'jsx',
@@ -22,7 +23,12 @@ const script = buildSync({
   import {GraphicsModeControl} from './src/Renderer/View/Preference/GraphicsModeControl';
   import {getApplicationMessages} from './src/Main/Functional/Localization/AppCatalog';
   import {installKawaikaraMock,STORY_MESSAGES} from './stories/Mocks/KawaikaraMock';
-  const api=installKawaikaraMock(); window.labels=STORY_MESSAGES; window.graphicsUpdates=[];
+  const api=installKawaikaraMock({preferences:{
+    shortcuts:{'app.toggle-fullscreen':'Ctrl+K','site:kawaikara.youtube':''},
+    automaticUpdates:true, kawaiShortcutEnabled:false,
+    browserProfiles:[{id:'test',name:'Test',persistent:true}],
+    siteBrowserProfiles:{'kawaikara.youtube':'user:test'},
+  }}); window.labels=STORY_MESSAGES; window.graphicsUpdates=[];
   const updatePreferences=api.preferences.update;
   api.preferences.update=async(patch,options)=>{
     window.graphicsUpdates.push({patch,options});return updatePreferences(patch,options);
@@ -47,13 +53,19 @@ const script = buildSync({
     jsx: 'automatic',
     loader: { '.png': 'dataurl' },
     define: { 'process.env.NODE_ENV': '"production"' },
-}).outputFiles[0].text;
-const css = [
-    require.resolve('@kawaikara/kawai-ui/styles.css'),
-    path.join(root, 'src/Renderer/Styles/Overlay.css'),
-]
-    .map((file) => fs.readFileSync(file, 'utf8'))
-    .join('\n');
+});
+const script = outputFiles.find((file) => file.path.endsWith('.js')).text;
+const css =
+    [
+        require.resolve('@kawaikara/kawai-ui/styles.css'),
+        path.join(root, 'src/Renderer/Styles/Overlay.css'),
+    ]
+        .map((file) => fs.readFileSync(file, 'utf8'))
+        .join('\n') +
+    outputFiles
+        .filter((file) => file.path.endsWith('.css'))
+        .map((file) => file.text)
+        .join('\n');
 const fixture = path.join(profile, 'fixture.html');
 fs.writeFileSync(
     fixture,
@@ -131,6 +143,96 @@ app.whenReady()
                 },
             );
         }
+
+        // Cancelling leaves the draft untouched. Confirm only changes the active tab.
+        const resetTab = async (tab, confirm = true) => {
+            await evaluate(`clickLabel(labels.app.${tab})`);
+            await waitFor(
+                `document.querySelector(".preference-section-reset").textContent.includes(labels.app.${tab})`,
+            );
+            await evaluate(
+                'document.querySelector(".preference-section-reset").click()',
+            );
+            await waitFor(
+                `document.querySelector(".preference-reset-dialog[open] #reset-section-title")?.textContent.includes(labels.app.${tab})`,
+            );
+            await evaluate(
+                `clickLabel(labels.app.common.${confirm ? 'confirmReset' : 'cancel'},document.querySelector("dialog[open]"))`,
+            );
+            await waitFor('!document.querySelector("dialog[open]")');
+        };
+        const saveDraft = async () => {
+            await waitFor('document.querySelector(".preference-save-bar")');
+            await evaluate('clickLabel(labels.app.common.saveChanges)');
+        };
+        await resetTab('keyboard.shortcuts', false);
+        assert.equal(
+            await evaluate('!!document.querySelector(".preference-save-bar")'),
+            false,
+        );
+        await resetTab('keyboard.shortcuts');
+        assert.equal(
+            await evaluate('graphicsUpdates.length'),
+            beforeUpdates + 3,
+        );
+        await saveDraft();
+        await waitFor('!document.querySelector(".preference-save-bar")');
+        const shortcutsReset = await evaluate('graphicsUpdates.at(-1).patch');
+        assert.deepEqual(shortcutsReset.shortcuts, {});
+        assert.equal(shortcutsReset.openMenuOnStartup, true);
+        assert.equal(shortcutsReset.automaticUpdates, true);
+        assert.equal(
+            shortcutsReset.siteBrowserProfiles['kawaikara.youtube'],
+            'user:test',
+        );
+        assert.equal(shortcutsReset.kawaiShortcutEnabled, false);
+        assert.equal(shortcutsReset.developmentMode, true);
+        assert.ok(shortcutsReset.providerSettings['kawaikara.youtube']);
+
+        for (const tab of [
+            'profiles.browserProfiles',
+            'general.advanced',
+            'bundle.bundles',
+            'development.developer',
+        ])
+            await resetTab(tab);
+        await evaluate('clickLabel(labels.app.about.appInfo)');
+        await waitFor('!document.querySelector(".preference-section-reset")');
+        await saveDraft();
+        await waitFor('!document.querySelector(".preference-save-bar")');
+        const reset = await evaluate('graphicsUpdates.at(-1).patch');
+        assert.deepEqual(reset.siteBrowserProfiles, {});
+        assert.deepEqual(reset.browserProfiles, shortcutsReset.browserProfiles);
+        assert.equal(reset.browserProfiles[0].id, 'test');
+        assert.deepEqual(reset.providerSettings, {});
+        assert.equal(reset.automaticUpdates, true);
+        assert.equal(reset.kawaiShortcutEnabled, true);
+        assert.equal(reset.developmentMode, false);
+        assert.equal(reset.openMenuOnStartup, true);
+
+        await evaluate('clickLabel(labels.app.general.general)');
+        await evaluate(
+            'document.querySelectorAll(".graphics-mode-control [role=radio]")[2].click()',
+        );
+        await waitFor('document.querySelector("#graphics-restart-title")');
+        await evaluate('clickLabel(labels.app.general.applyAndRestart)');
+        await waitFor('!document.querySelector("#graphics-restart-title")');
+        await resetTab('general.general');
+        await saveDraft();
+        await waitFor('document.querySelector("#graphics-restart-title")');
+        assert.equal(
+            await evaluate('graphicsUpdates.at(-1).patch.graphicsMode'),
+            'software',
+        );
+        await evaluate('clickLabel(labels.app.general.applyAndRestart)');
+        await waitFor('!document.querySelector("#graphics-restart-title")');
+        const general = await evaluate('graphicsUpdates.at(-1)');
+        assert.equal(general.patch.graphicsMode, 'capture');
+        assert.equal(general.options.restartForGraphicsChange, true);
+        assert.equal(general.patch.openMenuOnStartup, false);
+        console.log(
+            'Six sections reset with confirmation. App Info has no reset action.',
+        );
 
         for (const locale of ['ko-KR', 'en-US', 'ja-JP'])
             for (const width of [300, 420, 600]) {

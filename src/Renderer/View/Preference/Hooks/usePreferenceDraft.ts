@@ -12,6 +12,8 @@ import { type usePreferenceState } from './usePreferenceState';
 /** Inputs used by usePreferenceDraft. */
 type PreferenceDraftOptions = Pick<
     ReturnType<typeof usePreferenceState>,
+    | 'resetDialog'
+    | 'setGraphicsRestartRequest'
     | 'savedPreferences'
     | 'draftPreferences'
     | 'setError'
@@ -34,6 +36,8 @@ type PreferenceDraftOptions = Pick<
 
 /** Coordinates preference draft behavior for this View. */
 export function usePreferenceDraft({
+    resetDialog,
+    setGraphicsRestartRequest,
     savedPreferences,
     draftPreferences,
     onThemePreview,
@@ -94,6 +98,10 @@ export function usePreferenceDraft({
     }, [onBack, onThemePreview, savedPreferences]);
 
     const requestBack = useCallback(() => {
+        if (resetDialog.current?.open) {
+            resetDialog.current.close();
+            return;
+        }
         if (logViewerOpen) {
             setLogViewerOpen(false);
             return;
@@ -103,7 +111,7 @@ export function usePreferenceDraft({
             return;
         }
         completeBack();
-    }, [completeBack, hasChanges, logViewerOpen]);
+    }, [completeBack, hasChanges, logViewerOpen, resetDialog]);
 
     useEffect(() => {
         onBackHandlerChange?.(requestBack);
@@ -114,6 +122,14 @@ export function usePreferenceDraft({
     const save = async (): Promise<PreferenceState | undefined> => {
         if (!draftPreferences) return undefined;
         if (!hasChanges) return draftPreferences;
+        // A General reset can stage a graphics change without touching the radio control.
+        if (
+            savedPreferences &&
+            savedPreferences.graphicsMode !== draftPreferences.graphicsMode
+        ) {
+            setGraphicsRestartRequest(draftPreferences.graphicsMode);
+            return undefined;
+        }
         setSaving(true);
         setError(undefined);
         try {

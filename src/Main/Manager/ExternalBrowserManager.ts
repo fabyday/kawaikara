@@ -97,6 +97,7 @@ export class ExternalBrowserManager {
                 options.autoActivate,
                 options.requiredCookies,
                 options.strictCookieSynchronization,
+                options.cookieImportDomains,
             );
             return result;
         } catch (error) {
@@ -162,6 +163,7 @@ export class ExternalBrowserManager {
         autoActivate?: ExternalLoginOptions['autoActivate'],
         requiredCookies: ExternalLoginOptions['requiredCookies'] = [],
         strictCookieSynchronization = false,
+        cookieImportDomains?: readonly string[],
     ): Promise<ExternalLoginResult> {
         let settled = false;
         let emptyWindowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -228,6 +230,7 @@ export class ExternalBrowserManager {
                         cookies = await this.captureSettledCookies(
                             browserContext,
                             cookieSettleMs,
+                            cookieImportDomains,
                         );
                         const googleCookieCount =
                             cookies.filter(isGoogleLoginCookie).length;
@@ -592,13 +595,27 @@ export class ExternalBrowserManager {
         }
     }
 
-    /** Performs the capture settled cookies operation. */
+    /** Only consider cookies eligible for import when waiting for login to settle. */
     private async captureSettledCookies(
         browserContext: BrowserContext,
         stabilityMs: number,
+        cookieImportDomains?: readonly string[],
     ): Promise<Cookie[]> {
+        const domains = cookieImportDomains
+            ?.map(normalizeCookieDomain)
+            .filter(Boolean);
+        const readCookies = async (): Promise<Cookie[]> => {
+            const cookies = await browserContext.cookies();
+            if (!domains) return cookies;
+            return cookies.filter((cookie) => {
+                const host = normalizeCookieDomain(cookie.domain);
+                return domains.some(
+                    (domain) => host === domain || host.endsWith('.' + domain),
+                );
+            });
+        };
         const requiredStabilityMs = clamp(stabilityMs, 0, 10_000);
-        if (requiredStabilityMs === 0) return await browserContext.cookies();
+        if (requiredStabilityMs === 0) return readCookies();
 
         const startedAt = Date.now();
         const maximumWaitMs = clamp(requiredStabilityMs * 4, 2_000, 10_000);
@@ -607,7 +624,7 @@ export class ExternalBrowserManager {
         let latestCookies: Cookie[] = [];
 
         while (Date.now() - startedAt < maximumWaitMs) {
-            latestCookies = await browserContext.cookies();
+            latestCookies = await readCookies();
             const fingerprint = createCookieJarFingerprint(latestCookies);
             const sampledAt = Date.now();
             if (fingerprint !== previousFingerprint) {

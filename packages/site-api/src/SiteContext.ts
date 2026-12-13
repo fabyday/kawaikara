@@ -62,6 +62,8 @@ export interface ExternalLoginOptions {
      * services whose anti-bot cookies depend on Chromium's HTTPS source scope.
      */
     readonly cookieImportMode?: 'preserve-source' | 'domain-scoped-https';
+    /** Limit imported cookies to these domains and their subdomains. Omit to import all domains. */
+    readonly cookieImportDomains?: readonly string[];
     /** Wait for the external browser process to close before restoring the viewer. */
     readonly awaitBrowserCleanup?: boolean;
     /** Milliseconds the captured cookie jar must remain unchanged before import. */
